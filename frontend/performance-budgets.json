@@ -1,0 +1,16 @@
+{
+  "$schema": "https://example.invalid/performance-budgets/v1",
+  "comment": "Gzipped JS chunk budgets in KB. Calibrate after first build — fail CI if exceeded. Add per-chunk overrides as the app grows.",
+  "budgets": [
+    { "match": "index-*.js", "maxKB": 200 },
+    { "match": "vendor-react-*.js", "maxKB": 80 },
+    { "match": "vendor-supabase-*.js", "maxKB": 80 },
+    { "match": "vendor-query-*.js", "maxKB": 40 },
+    { "match": "vendor-ui-*.js", "maxKB": 120 },
+    { "match": "vendor-sentry-*.js", "maxKB": 80 },
+    { "match": "vendor-sqlite-*.js", "maxKB": 200, "optional": true },
+    { "match": "vendor-*.js", "maxKB": 150 },
+    { "match": "*.js", "maxKB": 200 }
+  ],
+  "defaults": { "maxKB": 250 }
+}
