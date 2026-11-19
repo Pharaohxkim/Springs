@@ -1,0 +1,63 @@
+{% if block.type == 'paragraph' %}
+  <p class="para{% if block.emphasis == 'strong' %} strong{% elif block.emphasis == 'muted' %} muted{% endif %}">{{ block.text }}</p>
+
+{% elif block.type == 'heading' %}
+  <h{{ block.level + 1 }}>{{ block.text }}</h{{ block.level + 1 }}>
+
+{% elif block.type == 'table' %}
+  <table>
+    <thead>
+      <tr>
+        {% for col in block.columns %}
+          <th class="align-{{ col.align or 'left' }}">{{ col.label }}</th>
+        {% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in block.rows %}
+        <tr>
+          {% for cell in row %}
+            {% set col = block.columns[loop.index0] %}
+            <td class="align-{{ col.align or 'left' }}{% if col.mono %} mono{% endif %}">{{ cell }}</td>
+          {% endfor %}
+        </tr>
+      {% endfor %}
+    </tbody>
+    {% if block.footerRow %}
+      <tfoot>
+        <tr class="{% if block.totalRow %}total{% endif %}">
+          {% for cell in block.footerRow %}
+            {% set col = block.columns[loop.index0] %}
+            <td class="align-{{ col.align or 'left' }}{% if col.mono %} mono{% endif %}">{{ cell }}</td>
+          {% endfor %}
+        </tr>
+      </tfoot>
+    {% endif %}
+  </table>
+
+{% elif block.type == 'kv' %}
+  <dl class="kv">
+    {% for item in block.items %}
+      <dt>{{ item.label }}</dt>
+      <dd{% if item.mono %} class="mono"{% endif %}>{{ item.value }}</dd>
+    {% endfor %}
+  </dl>
+
+{% elif block.type == 'spacer' %}
+  <div style="height: {{ block.height }}px"></div>
+
+{% elif block.type == 'divider' %}
+  <hr>
+
+{% elif block.type == 'signature' %}
+  <div class="signature">
+    {% set sig_url = branding.signature_primary_url if block.useSignaturePrimary else branding.signature_secondary_url %}
+    {% if sig_url %}<img src="{{ sig_url }}" alt="">{% endif %}
+    <div class="sig-line"></div>
+    <p class="sig-name">{{ block.name or '' }}</p>
+    <p class="sig-label">{{ block.label }}</p>
+  </div>
+
+{% elif block.type == 'page-break' %}
+  <div class="page-break"></div>
+{% endif %}

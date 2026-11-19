@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{{ document.title }}</title>
+</head>
+<body>
+  <header class="doc-header">
+    <div class="crest-row">
+      <div class="identity">
+        {% if branding.crest_url %}
+          <img src="{{ branding.crest_url }}" class="crest" alt="">
+        {% endif %}
+        <div>
+          <p class="school-name">{{ branding.school_name }}</p>
+          {% if branding.motto %}
+            <p class="motto">{{ branding.motto }}</p>
+          {% endif %}
+          <div class="contact">
+            {% if branding.address %}<p>{{ branding.address }}</p>{% endif %}
+            {% if branding.phone or branding.email %}
+              <p>{{ branding.phone or '' }}{% if branding.phone and branding.email %} · {% endif %}{{ branding.email or '' }}</p>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% if document.meta %}
+        <dl class="meta">
+          {% for m in document.meta %}
+            <div class="meta-row">
+              <dt>{{ m.label }}</dt>
+              <dd>{{ m.value }}</dd>
+            </div>
+          {% endfor %}
+        </dl>
+      {% endif %}
+    </div>
+
+    <div class="title-block">
+      <h1>{{ document.title }}</h1>
+      {% if document.subtitle %}<p class="subtitle">{{ document.subtitle }}</p>{% endif %}
+      {% if document.reference %}<p class="reference">{{ document.reference }}</p>{% endif %}
+    </div>
+  </header>
+
+  <main>
+    {% for block in document.blocks %}
+      {% include "_block.html" %}
+    {% endfor %}
+  </main>
+
+  <footer class="doc-footer">
+    <div>
+      <p>{{ branding.school_name }}</p>
+      {% if document.footer %}<p>{{ document.footer }}</p>{% endif %}
+      {% if document.confidential %}<p class="confidential">Confidential</p>{% endif %}
+    </div>
+    <div class="right">
+      <p>Generated {{ now_eat }}</p>
+    </div>
+  </footer>
+</body>
+</html>

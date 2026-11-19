@@ -1,0 +1,41 @@
+app = "springs-connect-backend"
+primary_region = "jnb"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[processes]
+  web    = "uvicorn app.main:app --host 0.0.0.0 --port 8080"
+  worker = "python -m app.jobs.worker"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 1
+  processes = ["web"]
+
+[[vm]]
+  cpu_kind = "shared"
+  cpus = 1
+  memory_mb = 512
+
+[checks.health]
+  type = "http"
+  port = 8080
+  path = "/health"
+  interval = "30s"
+  timeout = "5s"
+  grace_period = "15s"
+
+[checks.version]
+  type = "http"
+  port = 8080
+  path = "/version"
+  interval = "60s"
+  timeout = "5s"
+
+# The worker has no HTTP surface; it needs a long-lived machine that stays warm.
+[[restart]]
+  policy = "always"

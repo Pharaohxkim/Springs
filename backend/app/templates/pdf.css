@@ -1,0 +1,171 @@
+@font-face {
+  font-family: 'Fraunces';
+  src: url('fonts/Fraunces.ttf') format('truetype');
+  font-weight: 100 900;
+}
+@font-face {
+  font-family: 'Public Sans';
+  src: url('fonts/PublicSans.ttf') format('truetype');
+  font-weight: 100 900;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('fonts/JetBrainsMono.ttf') format('truetype');
+  font-weight: 100 900;
+}
+
+@page {
+  size: A4;
+  margin: 15mm;
+  background: #FAF7F0;
+
+  @bottom-center {
+    content: counter(page) " / " counter(pages);
+    font-family: 'Public Sans', 'DejaVu Sans', sans-serif;
+    font-size: 8pt;
+    color: #8B8378;
+  }
+}
+
+body {
+  font-family: 'Public Sans', 'DejaVu Sans', sans-serif;
+  font-size: 10pt;
+  line-height: 1.55;
+  color: #1A1714;
+  background: #FAF7F0;
+}
+
+p { margin: 0 0 8pt 0; }
+
+h1 {
+  font-family: 'Fraunces', 'DejaVu Serif', serif;
+  font-size: 20pt;
+  font-weight: 500;
+  color: #1F3A38;
+  margin: 0 0 2pt 0;
+  letter-spacing: -0.02em;
+}
+h2 {
+  font-family: 'Fraunces', 'DejaVu Serif', serif;
+  font-size: 14pt;
+  font-weight: 500;
+  color: #1A1714;
+  margin: 14pt 0 6pt 0;
+}
+h3 {
+  font-family: 'Fraunces', 'DejaVu Serif', serif;
+  font-size: 12pt;
+  font-weight: 500;
+  color: #1A1714;
+  margin: 12pt 0 4pt 0;
+}
+
+.doc-header {
+  border-bottom: 2px solid #A87537;
+  padding-bottom: 12pt;
+  margin-bottom: 16pt;
+}
+
+.crest-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16pt;
+}
+
+.identity { display: flex; gap: 10pt; align-items: flex-start; }
+.crest { width: 48pt; height: 48pt; object-fit: contain; }
+
+.school-name {
+  font-family: 'Fraunces', 'DejaVu Serif', serif;
+  font-size: 13pt;
+  color: #1F3A38;
+  font-weight: 500;
+  margin: 0;
+}
+.motto {
+  font-size: 8pt;
+  font-style: italic;
+  color: #5C554B;
+  margin: 1pt 0 2pt 0;
+}
+.contact { font-size: 8pt; color: #5C554B; line-height: 1.4; }
+.contact p { margin: 0; }
+
+.meta { font-size: 8pt; text-align: right; min-width: 140pt; }
+.meta-row { display: flex; justify-content: flex-end; gap: 6pt; }
+.meta dt { color: #8B8378; text-transform: uppercase; letter-spacing: 0.06em; }
+.meta dd { margin: 0; font-family: 'JetBrains Mono', 'DejaVu Sans Mono', monospace; }
+
+.title-block { margin-top: 14pt; }
+.subtitle { font-size: 10pt; color: #5C554B; margin: 2pt 0 0 0; }
+.reference { font-family: 'JetBrains Mono', 'DejaVu Sans Mono', monospace; font-size: 9pt; color: #5C554B; margin: 2pt 0 0 0; }
+
+.para { font-size: 10pt; }
+.para.strong { font-weight: 500; }
+.para.muted { color: #5C554B; font-size: 9pt; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 9pt;
+  margin: 8pt 0;
+}
+th {
+  font-family: 'Public Sans', 'DejaVu Sans', sans-serif;
+  font-size: 8pt;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: #8B8378;
+  font-weight: 500;
+  padding: 5pt 4pt;
+  border-bottom: 1.5pt solid #B8AC97;
+}
+td { padding: 5pt 4pt; border-bottom: 0.5pt solid #D8CFBE; }
+tr:last-child td { border-bottom: none; }
+td.mono { font-family: 'JetBrains Mono', 'DejaVu Sans Mono', monospace; }
+.align-right { text-align: right; }
+.align-center { text-align: center; }
+.align-left { text-align: left; }
+tfoot tr.total td {
+  border-top: 1.5pt solid #B8AC97;
+  background: #EDE5D6;
+  font-weight: 500;
+}
+
+.kv {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 3pt 16pt;
+  margin: 4pt 0 10pt 0;
+  font-size: 10pt;
+}
+.kv dt { color: #5C554B; margin: 0; }
+.kv dd { margin: 0; }
+.kv dd.mono { font-family: 'JetBrains Mono', 'DejaVu Sans Mono', monospace; }
+
+hr {
+  border: none;
+  border-top: 0.5pt solid #D8CFBE;
+  margin: 14pt 0;
+}
+
+.signature { margin-top: 24pt; page-break-inside: avoid; }
+.signature img { height: 30pt; object-fit: contain; margin-bottom: 4pt; }
+.sig-line { width: 160pt; border-top: 0.5pt solid #1A1714; margin-bottom: 3pt; }
+.sig-name { font-size: 10pt; color: #1A1714; margin: 0; }
+.sig-label { font-size: 8pt; color: #5C554B; margin: 0; }
+
+.page-break { page-break-after: always; }
+
+.doc-footer {
+  margin-top: 24pt;
+  padding-top: 8pt;
+  border-top: 0.5pt solid #D8CFBE;
+  font-size: 8pt;
+  color: #8B8378;
+  display: flex;
+  justify-content: space-between;
+}
+.doc-footer p { margin: 0; }
+.doc-footer .confidential { color: #9A3A2A; text-transform: uppercase; letter-spacing: 0.08em; margin-top: 2pt; }

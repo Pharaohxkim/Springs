@@ -1,0 +1,17 @@
+node_modules/
+frontend/dist/
+frontend/dist-ssr/
+frontend/.vite/
+frontend/src-tauri/target/
+backend/.venv/
+backend/__pycache__/
+backend/.pytest_cache/
+backend/.ruff_cache/
+.env
+.env.local
+*.log
+.DS_Store
+supabase/.branches/
+supabase/.temp/
+frontend/android/
+frontend/ios/
