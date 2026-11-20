@@ -1,89 +1,166 @@
-// details on a particular event of an academic year
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
+import { Plus } from '@phosphor-icons/react';
+import { PageHeader, Button, EmptyState, ErrorState, Field, Input, StampBadge, Toggle, RuledRule, Skeleton, useToast } from '@/foundation/design';
 import { Can } from '@/foundation/permissions';
+import { PageWrapper, FormDrawer } from '@/domains/_shared/ui';
 import { useEventTypes, useCreateEventType, useSetEventTypeActive } from '../hooks';
 
 export default function EventTypesPage() {
-  const { data, isLoading, error } = useEventTypes();
+  const toast = useToast();
+  const { data, isLoading, error, refetch } = useEventTypes();
   const create = useCreateEventType();
   const setActive = useSetEventTypeActive();
+  const [showNew, setShowNew] = useState(false);
   const [code, setCode] = useState('');
   const [label, setLabel] = useState('');
 
-  const handleCreate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!code || !label) return;
-    await create.mutateAsync({ code: code.toLowerCase().replace(/[^a-z0-9_]/g, '_'), label });
-    setCode('');
-    setLabel('');
-  };
-
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-4 p-4 sm:p-6">
-      <header>
-        <h1 className="text-xl font-semibold">Event types</h1>
-        <p className="mt-1 text-sm opacity-70">
-          System types are always available. Custom types can be added and deactivated.
-        </p>
-      </header>
+    <PageWrapper size="narrow">
+      <PageHeader
+        title="Event types"
+        subtitle="System types are always available. Add custom types for activities unique to your school."
+        breadcrumb={[
+          { label: 'Home', to: '/' },
+          { label: 'Academic', to: '/academic' },
+          { label: 'Event types' },
+        ]}
+        actions={
+          <Can permission="academic.calendar.manage">
+            <Button variant="primary" size="md" onClick={() => setShowNew(true)}>
+              <Plus size={16} weight="bold" />
+              New type
+            </Button>
+          </Can>
+        }
+      />
 
-      {isLoading ? <p className="text-sm opacity-70">Loading…</p> : null}
-      {error ? <p className="text-sm">Failed to load event types.</p> : null}
-
-      {data ? (
-        <ul className="flex flex-col gap-2">
-          {data.map((t) => (
-            <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3 text-sm">
-              <div>
-                <span className="font-medium">{t.label}</span>
-                <span className="ml-2 font-mono text-xs opacity-60">{t.code}</span>
-                {t.is_system ? (
-                  <span className="ml-2 rounded-md border px-1.5 py-0.5 text-xs opacity-70">system</span>
-                ) : null}
-              </div>
-              <Can permission="academic.calendar.manage">
-                {t.is_system ? (
-                  <span className="text-xs opacity-60">cannot deactivate</span>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => setActive.mutate({ typeId: t.id, isActive: !t.is_active })}
-                    className="rounded-md border px-2 py-0.5 text-xs"
-                  >
-                    {t.is_active ? 'Deactivate' : 'Reactivate'}
-                  </button>
-                )}
-              </Can>
-            </li>
+      {isLoading ? (
+        <div role="status" aria-label="Loading event types" className="bg-paper-raised border border-line rounded-md overflow-hidden">
+          {Array.from({ length: 5 }, (_, index) => (
+            <div key={index} className="flex items-center justify-between gap-4 px-4 py-4 border-t border-line first:border-t-0">
+              <Skeleton className="h-4 w-1/3" />
+              <Skeleton className="h-6 w-10" />
+            </div>
           ))}
-        </ul>
+        </div>
+      ) : error ? (
+        <ErrorState
+          title="Couldn't load event types"
+          message={error instanceof Error ? error.message : 'Check your connection and try again.'}
+          onRetry={() => { void refetch(); }}
+        />
+      ) : !data || data.length === 0 ? (
+        <EmptyState
+          title="No event types yet"
+          description="Create a custom type to describe school events."
+          action={
+            <Can permission="academic.calendar.manage">
+              <Button variant="primary" size="md" onClick={() => setShowNew(true)}>
+                New type
+              </Button>
+            </Can>
+          }
+        />
+      ) : (
+        <div className="bg-paper-raised border border-line rounded-md overflow-hidden">
+          <ul>
+            {(data ?? []).map((t) => (
+              <li
+                key={t.id}
+                className="flex items-center justify-between gap-3 px-4 py-3 border-t border-line first:border-t-0"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <span className="text-small font-medium text-ink">{t.label}</span>
+                  <span className="font-mono text-caption text-ink-muted">{t.code}</span>
+                  {t.is_system ? <StampBadge tone="draft">system</StampBadge> : <StampBadge tone="success">custom</StampBadge>}
+                </div>
+                <Can permission="academic.calendar.manage">
+                  {t.is_system ? (
+                    <span className="text-caption text-ink-muted">locked</span>
+                  ) : (
+                    <Toggle
+                      checked={t.is_active}
+                      disabled={setActive.isPending}
+                      onCheckedChange={(v: boolean) =>
+                        setActive.mutate(
+                          { typeId: t.id, isActive: v },
+                          { onSuccess: () => toast.success(v ? 'Reactivated' : 'Deactivated', t.label) },
+                        )
+                      }
+                      aria-label={`Toggle ${t.label}`}
+                    />
+                  )}
+                </Can>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {!isLoading && !error && data ? (
+        <>
+          <RuledRule className="mt-6" />
+          <p className="text-caption text-ink-muted mt-4">
+            {data.length} total · {data.filter((t) => t.is_system).length} system, {data.filter((t) => !t.is_system).length} custom
+          </p>
+        </>
       ) : null}
 
-      <Can permission="academic.calendar.manage">
-        <form onSubmit={handleCreate} className="flex flex-wrap items-end gap-2 rounded-md border p-3">
-          <label className="flex flex-col gap-1 text-sm">
-            <span className="font-medium">Code</span>
-            <input
+      <FormDrawer
+        open={showNew}
+        onClose={() => setShowNew(false)}
+        title="New event type"
+        footer={
+          <>
+            <Button type="button" variant="secondary" size="md" onClick={() => setShowNew(false)}>Cancel</Button>
+            <Button
+              type="submit"
+              form="new-event-type-form"
+              variant="primary"
+              size="md"
+              loading={create.isPending}
+            >
+              Create
+            </Button>
+          </>
+        }
+      >
+        <form
+          id="new-event-type-form"
+          className="flex flex-col gap-4"
+          onSubmit={(event: FormEvent<HTMLFormElement>) => {
+            event.preventDefault();
+            create.mutate(
+              { code: code.toLowerCase().replace(/[^a-z0-9_]/g, '_'), label },
+              {
+                onSuccess: () => {
+                  toast.success('Event type created', label);
+                  setShowNew(false);
+                  setCode('');
+                  setLabel('');
+                },
+                onError: (err) => toast.error('Could not create', err.message),
+              },
+            );
+          }}
+        >
+          <Field label="Code" required>
+            <Input
               value={code}
               onChange={(e) => setCode(e.target.value)}
-              className="rounded-md border px-2 py-1.5 font-mono"
               placeholder="parent_workshop"
+              className="font-mono"
             />
-          </label>
-          <label className="flex flex-col gap-1 text-sm">
-            <span className="font-medium">Label</span>
-            <input
+          </Field>
+          <Field label="Label" required>
+            <Input
               value={label}
               onChange={(e) => setLabel(e.target.value)}
-              className="rounded-md border px-2 py-1.5"
               placeholder="Parent workshop"
             />
-          </label>
-          <button type="submit" className="rounded-md border px-3 py-1.5 text-sm font-medium">
-            Add custom type
-          </button>
+          </Field>
         </form>
-      </Can>
-    </div>
+      </FormDrawer>
+    </PageWrapper>
   );
 }

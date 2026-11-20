@@ -152,6 +152,13 @@
 }
 
 @layer utilities {
+  @media (hover: none) {
+    .touch-target {
+      min-width: 44px;
+      min-height: 44px;
+    }
+  }
+
   /* Tabular figures for money and IDs. */
   .tabular {
     font-variant-numeric: tabular-nums;

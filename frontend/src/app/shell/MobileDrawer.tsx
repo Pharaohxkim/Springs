@@ -1,6 +1,6 @@
 import { NavLink } from 'react-router-dom';
 import { Sheet } from '@/foundation/design/overlays/Sheet';
-import { getVisibleRoutes } from '@/foundation/routing/routes';
+import { getNavigationGroups, type RouteMeta } from '@/foundation/routing/routes';
 import { useCan } from '@/foundation/permissions/useMyPermissions';
 
 interface MobileDrawerProps {
@@ -9,31 +9,51 @@ interface MobileDrawerProps {
 }
 
 export function MobileDrawer({ open, onOpenChange }: MobileDrawerProps) {
-  const routes = getVisibleRoutes().filter((r) => r.nav === 'side');
+  const groups = getNavigationGroups();
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange} title="Menu" side="right">
-      <ul className="flex flex-col gap-0.5">
-        {routes.map((r) => {
-          const { allowed } = useCan(r.permission ?? 'identity.user.read');
-          if (r.permission !== null && !allowed) return null;
-          return (
-            <li key={r.path}>
-              <NavLink
-                to={r.path}
-                onClick={() => onOpenChange(false)}
-                className={({ isActive }) =>
-                  `block px-3 py-2.5 rounded-md text-small transition-colors duration-fast ${
-                    isActive ? 'bg-paper-sunk text-ink font-medium' : 'text-ink-muted hover:text-ink hover:bg-paper-sunk'
-                  }`
-                }
-              >
-                {r.label}
-              </NavLink>
-            </li>
-          );
-        })}
-      </ul>
+    <Sheet open={open} onOpenChange={onOpenChange} title="More navigation" side="right">
+      <div className="flex flex-col gap-6">
+        {groups.map((group) => (
+          <section key={group.label}>
+            <h2 className="px-3 mb-1 text-micro font-medium uppercase tracking-[0.08em] text-ink-faint">
+              {group.label}
+            </h2>
+            <ul className="flex flex-col gap-0.5">
+              {group.routes.map((route) => (
+                <MobileDrawerItem key={route.path} route={route} onOpenChange={onOpenChange} />
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
     </Sheet>
+  );
+}
+
+function MobileDrawerItem({
+  route,
+  onOpenChange,
+}: {
+  route: RouteMeta;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const { allowed } = useCan(route.permission ?? 'identity.user.read');
+  if (route.permission !== null && !allowed) return null;
+
+  return (
+    <li>
+      <NavLink
+        to={route.path}
+        onClick={() => onOpenChange(false)}
+        className={({ isActive }) =>
+          `flex min-h-11 items-center px-3 py-2.5 rounded-md text-small transition-colors duration-fast ${
+            isActive ? 'bg-paper-sunk text-ink font-medium' : 'text-ink-muted hover:text-ink hover:bg-paper-sunk'
+          }`
+        }
+      >
+        {route.label}
+      </NavLink>
+    </li>
   );
 }

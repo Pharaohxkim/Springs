@@ -8,6 +8,6 @@ export { IconButton, type IconButtonProps } from './IconButton';
 export { Input, Textarea } from './Input';
 export { Label, Field } from './Field';
 export { Select, type SelectOption } from './Select';
-export { Checkbox, Radio, Switch } from './Toggle';
+export { Checkbox, Radio, Switch, Switch as Toggle } from './Toggle';
 export { ProgressBar } from './ProgressBar';
-export { Separator } from './Separator';
+export { RuledRule, Separator } from './Separator';

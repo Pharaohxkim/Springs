@@ -76,7 +76,7 @@ export default function ReferenceFormPage() {
           <div className="flex flex-col gap-2">
             {lines.map((line, idx) => (
               <div key={line.id} className="grid grid-cols-[1fr_1fr_auto] gap-2 items-end">
-                <Field label={idx === 0 ? 'Vote head' : ''}>
+                <Field label={`Vote head ${idx + 1}`}>
                   <Select
                     value={line.head}
                     onValueChange={(v) =>
@@ -90,7 +90,7 @@ export default function ReferenceFormPage() {
                     ]}
                   />
                 </Field>
-                <Field label={idx === 0 ? 'Amount (KES)' : ''}>
+                <Field label={`Amount (KES) ${idx + 1}`}>
                   <Input
                     type="number"
                     value={line.amount}

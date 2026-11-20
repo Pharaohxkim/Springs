@@ -23,7 +23,7 @@ export function PageHeader({ title, subtitle, breadcrumb, actions, back }: PageH
         </Link>
       )}
       {breadcrumb && breadcrumb.length > 0 && (
-        <nav className="flex items-center gap-1.5 text-caption text-ink-muted mb-2" aria-label="Breadcrumb">
+        <nav className="flex items-center gap-1.5 text-caption text-ink-muted mb-2 md:hidden" aria-label="Breadcrumb">
           {breadcrumb.map((crumb, i) => (
             <span key={`${crumb.label}-${i}`} className="flex items-center gap-1.5">
               {crumb.to ? (

@@ -8,7 +8,7 @@ type BadgeTone = 'neutral' | 'petrol' | 'brass' | 'success' | 'warning' | 'dange
 const BADGE_TONES: Record<BadgeTone, string> = {
   neutral: 'bg-paper-sunk text-ink-muted',
   petrol: 'bg-petrol/10 text-petrol',
-  brass: 'bg-brass-soft text-[#7A5525]',
+  brass: 'bg-brass-soft text-brass-ink',
   success: 'bg-state-ok/10 text-state-ok',
   warning: 'bg-state-warn/10 text-state-warn',
   danger: 'bg-state-danger/10 text-state-danger',
@@ -36,7 +36,7 @@ const STAMP_TONES: Record<StampTone, string> = {
   draft: 'border-line-strong text-ink-muted',
   info: 'border-petrol text-petrol',
   success: 'border-state-ok text-state-ok',
-  warning: 'border-brass text-brass',
+  warning: 'border-brass text-brass-ink',
   danger: 'border-state-danger text-state-danger',
 };
 
@@ -52,7 +52,7 @@ export function StampBadge({ tone = 'info', rotate = false, children }: StampBad
       className={cn(
         'inline-flex items-center justify-center',
         'border rounded-sm px-2.5 py-1',
-        'text-micro font-semibold uppercase tracking-[0.1em]',
+        'text-stamp font-semibold uppercase tracking-[0.1em]',
         STAMP_TONES[tone],
         rotate && '-rotate-1',
       )}

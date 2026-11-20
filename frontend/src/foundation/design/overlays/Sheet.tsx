@@ -46,7 +46,7 @@ export function Sheet({ open, onOpenChange, title, children, side = 'bottom', wi
             <Dialog.Close asChild>
               <button
                 type="button"
-                className="text-ink-muted hover:text-ink rounded-md p-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+                className="inline-flex h-11 w-11 items-center justify-center text-ink-muted hover:text-ink rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
                 aria-label="Close"
               >
                 <X size={16} weight="bold" />

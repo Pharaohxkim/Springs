@@ -37,8 +37,8 @@ export function SyncPill() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className={`press text-caption border rounded-md px-3 py-1.5 hover:border-line-strong transition-colors duration-fast ${toneClass}`}
-        aria-label="Open sync queue"
+        className={`touch-target press max-w-28 sm:max-w-none truncate text-caption border rounded-md px-3 py-1.5 hover:border-line-strong transition-colors duration-fast ${toneClass}`}
+        aria-label={`Open sync queue: ${label}`}
       >
         {label}
       </button>

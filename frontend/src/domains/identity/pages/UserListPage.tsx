@@ -1,108 +1,210 @@
-import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Plus, DotsThreeVertical, ShieldCheck } from '@phosphor-icons/react';
+import {
+  PageHeader, Button, IconButton, Select, StampBadge, Avatar, ContextMenu,
+  RuledRule, useToast,
+} from '@/foundation/design';
 import { Can } from '@/foundation/permissions';
+import { PageWrapper, SearchInput, DataTable, MobileFAB, useKeyboardShortcuts } from '@/domains/_shared/ui';
 import { useUsers, useRoles } from '../hooks';
-import { UserStatusBadge } from '../components/UserStatusBadge';
-import { RoleBadge } from '../components/RoleBadge';
+import type { User } from '../types';
+
+function statusTone(status: User['status']): 'success' | 'warning' | 'danger' {
+  if (status === 'active') return 'success';
+  if (status === 'invited') return 'warning';
+  return 'danger';
+}
 
 export default function UserListPage() {
+  const nav = useNavigate();
+  const toast = useToast();
   const [search, setSearch] = useState('');
-  const [roleCode, setRoleCode] = useState<string>('');
-  const [status, setStatus] = useState<string>('');
+  const [roleCode, setRoleCode] = useState('all');
+  const [status, setStatus] = useState('all');
 
-  const { data, isLoading, error } = useUsers({
-    search: search || undefined,
-    role_code: roleCode || null,
-    status: status || null,
+  const { data, isLoading, error, refetch } = useUsers({
+    ...(search ? { search } : {}),
+    role_code: roleCode === 'all' ? null : roleCode,
+    status: status === 'all' ? null : status,
   });
   const roles = useRoles();
 
-  const items = useMemo(() => data?.items ?? [], [data]);
+  useKeyboardShortcuts({
+    n: () => nav('/identity/users/invite'),
+  });
+
+  const items = data?.items ?? [];
+  const total = data?.total ?? 0;
+  const hasFilters = search !== '' || roleCode !== 'all' || status !== 'all';
+
+  const roleOptions = [
+    { value: 'all', label: 'All roles' },
+    ...(roles.data ?? []).map((r) => ({ value: r.code, label: r.name })),
+  ];
+
+  const statusOptions = [
+    { value: 'all', label: 'Any status' },
+    { value: 'active', label: 'Active' },
+    { value: 'invited', label: 'Invited' },
+    { value: 'disabled', label: 'Disabled' },
+  ];
 
   return (
-    <div className="flex flex-col gap-4 p-6">
-      <header className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">Users</h1>
-        <Can permission="identity.user.create">
-          <Link to="/identity/users/invite" className="rounded-md border px-3 py-1.5 text-sm font-medium">
-            Invite user
-          </Link>
-        </Can>
-      </header>
+    <PageWrapper>
+      <PageHeader
+        title="Users"
+        subtitle="Every staff, guardian, and student account in the school."
+        breadcrumb={[{ label: 'Home', to: '/' }, { label: 'Identity' }, { label: 'Users' }]}
+        actions={
+          <Can permission="identity.user.create">
+            <Button variant="primary" size="md" onClick={() => nav('/identity/users/invite')}>
+              <Plus size={16} weight="bold" />
+              Invite user
+            </Button>
+          </Can>
+        }
+      />
 
-      <div className="flex flex-wrap gap-2">
-        <input
+      <div className="flex flex-wrap items-center gap-3 mb-6">
+        <SearchInput
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search email or name"
-          className="min-w-[14rem] rounded-md border px-3 py-1.5 text-sm"
+          onChange={setSearch}
+          placeholder="Search by email or name…"
         />
-        <select
-          value={roleCode}
-          onChange={(e) => setRoleCode(e.target.value)}
-          className="rounded-md border px-3 py-1.5 text-sm"
-        >
-          <option value="">All roles</option>
-          {(roles.data ?? []).map((r) => (
-            <option key={r.id} value={r.code}>{r.name}</option>
-          ))}
-        </select>
-        <select
-          value={status}
-          onChange={(e) => setStatus(e.target.value)}
-          className="rounded-md border px-3 py-1.5 text-sm"
-        >
-          <option value="">Any status</option>
-          <option value="active">Active</option>
-          <option value="invited">Invited</option>
-          <option value="disabled">Disabled</option>
-        </select>
+        <div className="w-40">
+          <Select
+            value={roleCode}
+            onValueChange={setRoleCode}
+            options={roleOptions}
+            aria-label="Filter users by role"
+          />
+        </div>
+        <div className="w-36">
+          <Select
+            value={status}
+            onValueChange={setStatus}
+            options={statusOptions}
+            aria-label="Filter users by status"
+          />
+        </div>
       </div>
 
-      {isLoading && <div className="text-sm opacity-70">Loading…</div>}
-      {error && <div className="text-sm">Failed to load users.</div>}
+      <DataTable
+        loading={isLoading}
+        error={error}
+        onRetry={() => { void refetch(); }}
+        rows={items}
+        rowKey={(u) => u.id}
+        rowLink={(u) => `/identity/users/${u.id}`}
+        empty={{
+          title: hasFilters ? 'No users match your filters' : 'No users yet',
+          description: hasFilters ? 'Try clearing filters.' : 'Invite the first user to get started.',
+          action: hasFilters ? (
+            <Button
+              variant="secondary"
+              size="md"
+              onClick={() => {
+                setSearch('');
+                setRoleCode('all');
+                setStatus('all');
+              }}
+            >
+              Clear filters
+            </Button>
+          ) : (
+              <Can permission="identity.user.create">
+                <Button variant="primary" size="md" onClick={() => nav('/identity/users/invite')}>
+                  Invite user
+                </Button>
+              </Can>
+            ),
+        }}
+        columns={[
+          {
+            key: 'name',
+            header: 'Name',
+            cell: (u) => (
+              <div className="flex items-center gap-2.5">
+                <Avatar name={u.full_name ?? u.email} seed={u.id} size={32} />
+                <span className="text-small text-ink truncate">
+                  {u.full_name ?? '(no name)'}
+                </span>
+              </div>
+            ),
+          },
+          {
+            key: 'email',
+            header: 'Email',
+            cell: (u) => <span className="text-small text-ink-muted">{u.email}</span>,
+            hideOnMobile: true,
+          },
+          {
+            key: 'roles',
+            header: 'Roles',
+            cell: (u) => (
+              <div className="flex flex-wrap gap-1">
+                {u.roles.length === 0 ? (
+                  <span className="text-caption text-ink-muted">—</span>
+                ) : (
+                  u.roles.map((r) => (
+                    <StampBadge key={r.id} tone="draft">
+                      {r.role_name}
+                      {r.sub_role ? ` · ${r.sub_role}` : ''}
+                    </StampBadge>
+                  ))
+                )}
+              </div>
+            ),
+            hideOnMobile: true,
+          },
+          {
+            key: 'status',
+            header: 'Status',
+            cell: (u) => <StampBadge tone={statusTone(u.status)}>{u.status}</StampBadge>,
+          },
+        ]}
+        rowActions={(u) => (
+          <ContextMenu
+            trigger={
+              <IconButton aria-label="Row actions" size="sm">
+                <DotsThreeVertical size={16} weight="bold" />
+              </IconButton>
+            }
+            items={[
+              { label: 'View profile', onSelect: () => nav(`/identity/users/${u.id}`) },
+              {
+                label: 'Preview as user',
+                onSelect: () => toast.info('Impersonation preview', 'Opens from the user detail page.'),
+              },
+              {
+                label: 'Copy email',
+                onSelect: () => {
+                  void navigator.clipboard.writeText(u.email);
+                  toast.success('Copied', u.email);
+                },
+              },
+            ]}
+          />
+        )}
+        footer={
+          <>
+            <RuledRule className="mb-3" />
+            <span>
+              {items.length} of {total} users
+              {hasFilters ? ' · filtered' : ''}
+            </span>
+          </>
+        }
+      />
 
-      {!isLoading && !error && (
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b text-left">
-              <th className="py-2">Name</th>
-              <th>Email</th>
-              <th>Roles</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((u) => (
-              <tr key={u.id} className="border-b">
-                <td className="py-2">
-                  <Link to={`/identity/users/${u.id}`} className="underline">
-                    {u.full_name ?? '(no name)'}
-                  </Link>
-                </td>
-                <td>{u.email}</td>
-                <td>
-                  <div className="flex flex-wrap gap-1">
-                    {u.roles.map((r) => (
-                      <RoleBadge key={r.id} code={r.role_code} name={r.role_name} subRole={r.sub_role} />
-                    ))}
-                  </div>
-                </td>
-                <td><UserStatusBadge status={u.status} /></td>
-              </tr>
-            ))}
-            {items.length === 0 && (
-              <tr><td colSpan={4} className="py-4 text-center opacity-70">No users found.</td></tr>
-            )}
-          </tbody>
-        </table>
-      )}
-
-      {data && data.total > items.length && (
-        <div className="text-xs opacity-70">
-          Showing {items.length} of {data.total}
-        </div>
-      )}
-    </div>
+      <Can permission="identity.user.create">
+        <MobileFAB
+          onClick={() => nav('/identity/users/invite')}
+          icon={<ShieldCheck size={22} weight="fill" />}
+          label="Invite user"
+        />
+      </Can>
+    </PageWrapper>
   );
 }

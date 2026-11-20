@@ -1,81 +1,135 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Can, ActionButton } from '@/foundation/permissions';
+import { useState, type FormEvent } from 'react';
+import { Plus } from '@phosphor-icons/react';
+import { PageHeader, Button, Field, Input, StampBadge, RuledRule, useToast } from '@/foundation/design';
+import { Can } from '@/foundation/permissions';
+import { PageWrapper, DataTable, FormDrawer, useKeyboardShortcuts } from '@/domains/_shared/ui';
 import { useRoles, useCreateRole } from '../hooks';
 
 export default function RoleListPage() {
-  const { data, isLoading, error } = useRoles();
+  const toast = useToast();
+  const { data, isLoading, error, refetch } = useRoles();
   const create = useCreateRole();
-  const [showForm, setShowForm] = useState(false);
+  const [showNew, setShowNew] = useState(false);
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
 
-  return (
-    <div className="flex flex-col gap-4 p-6">
-      <header className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">Roles</h1>
-        <Can permission="identity.role.manage">
-          <ActionButton permission="identity.role.manage" onClick={() => setShowForm((s) => !s)}>
-            {showForm ? 'Close' : 'New role'}
-          </ActionButton>
-        </Can>
-      </header>
+  useKeyboardShortcuts({ n: () => setShowNew(true) });
 
-      {showForm && (
+  const roles = data ?? [];
+
+  return (
+    <PageWrapper>
+      <PageHeader
+        title="Roles"
+        subtitle="Permission bundles. System roles are fixed; custom roles are yours."
+        breadcrumb={[
+          { label: 'Home', to: '/' },
+          { label: 'Identity', to: '/identity/users' },
+          { label: 'Roles' },
+        ]}
+        actions={
+          <Can permission="identity.role.manage">
+            <Button variant="primary" size="md" onClick={() => setShowNew(true)}>
+              <Plus size={16} weight="bold" />
+              New role
+            </Button>
+          </Can>
+        }
+      />
+
+      <DataTable
+        loading={isLoading}
+        error={error}
+        onRetry={() => { void refetch(); }}
+        rows={roles}
+        rowKey={(r) => r.id}
+        rowLink={(r) => `/identity/roles/${r.id}`}
+        empty={{
+          title: 'No roles yet',
+          description: 'Create a role to define a reusable set of permissions.',
+          action: (
+            <Can permission="identity.role.manage">
+              <Button variant="primary" size="md" onClick={() => setShowNew(true)}>
+                Create role
+              </Button>
+            </Can>
+          ),
+        }}
+        columns={[
+          { key: 'name', header: 'Name', cell: (r) => <span className="text-small text-ink">{r.name}</span> },
+          { key: 'code', header: 'Code', cell: (r) => <span className="font-mono text-caption text-ink-muted">{r.code}</span>, hideOnMobile: true },
+          { key: 'perms', header: 'Permissions', align: 'right', cell: (r) => <span className="text-small tabular-nums">{r.permission_count}</span> },
+          { key: 'users', header: 'Users', align: 'right', cell: (r) => <span className="text-small tabular-nums">{r.user_count}</span>, hideOnMobile: true },
+          {
+            key: 'type',
+            header: 'Type',
+            cell: (r) => <StampBadge tone={r.is_system ? 'draft' : 'success'}>{r.is_system ? 'System' : 'Custom'}</StampBadge>,
+          },
+        ]}
+        footer={
+          <>
+            <RuledRule className="mb-3" />
+            <span>{roles.length} roles · {roles.filter((r) => r.is_system).length} system, {roles.filter((r) => !r.is_system).length} custom</span>
+          </>
+        }
+      />
+
+      <FormDrawer
+        open={showNew}
+        onClose={() => setShowNew(false)}
+        title="New role"
+        description="Role codes are immutable. You'll add permissions on the role detail page."
+        footer={
+          <>
+            <Button type="button" variant="secondary" size="md" onClick={() => setShowNew(false)}>Cancel</Button>
+            <Button
+              type="submit"
+              form="new-role-form"
+              variant="primary"
+              size="md"
+              loading={create.isPending}
+            >
+              Create
+            </Button>
+          </>
+        }
+      >
         <form
-          className="flex flex-wrap items-end gap-2 rounded-md border p-3"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!code || !name) return;
-            create.mutate({ code, name, permissionCodes: [] });
-            setCode(''); setName(''); setShowForm(false);
+          id="new-role-form"
+          className="flex flex-col gap-4"
+          onSubmit={(event: FormEvent<HTMLFormElement>) => {
+            event.preventDefault();
+            create.mutate(
+              { code, name, permissionCodes: [] },
+              {
+                onSuccess: () => {
+                  toast.success('Role created', name);
+                  setCode('');
+                  setName('');
+                  setShowNew(false);
+                },
+                onError: (err) => toast.error('Could not create role', err.message),
+              },
+            );
           }}
         >
-          <label className="flex flex-col gap-1 text-sm">
-            <span className="font-medium">Code</span>
-            <input value={code} onChange={(e) => setCode(e.target.value)}
-              className="rounded-md border px-2 py-1.5 font-mono" />
-          </label>
-          <label className="flex flex-col gap-1 text-sm">
-            <span className="font-medium">Name</span>
-            <input value={name} onChange={(e) => setName(e.target.value)}
-              className="rounded-md border px-2 py-1.5" />
-          </label>
-          <button type="submit" className="rounded-md border px-3 py-1.5 text-sm font-medium">
-            Create
-          </button>
+          <Field label="Code" required>
+            <Input
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              placeholder="e.g. head_of_department"
+              className="font-mono"
+            />
+          </Field>
+          <Field label="Name" required>
+            <Input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="e.g. Head of Department"
+            />
+          </Field>
         </form>
-      )}
-
-      {isLoading && <div className="text-sm opacity-70">Loading…</div>}
-      {error && <div className="text-sm">Failed to load roles.</div>}
-
-      {data && (
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b text-left">
-              <th className="py-2">Name</th>
-              <th>Code</th>
-              <th>Permissions</th>
-              <th>Users</th>
-              <th>Type</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.map((r) => (
-              <tr key={r.id} className="border-b">
-                <td className="py-2">
-                  <Link to={`/identity/roles/${r.id}`} className="underline">{r.name}</Link>
-                </td>
-                <td className="font-mono text-xs">{r.code}</td>
-                <td>{r.permission_count}</td>
-                <td>{r.user_count}</td>
-                <td>{r.is_system ? 'System' : 'Custom'}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-    </div>
+      </FormDrawer>
+    </PageWrapper>
   );
 }

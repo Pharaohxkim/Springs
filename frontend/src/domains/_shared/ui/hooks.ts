@@ -1,4 +1,31 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+
+export function useMediaQuery(query: string): boolean {
+  const [matches, setMatches] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return window.matchMedia(query).matches;
+  });
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mql = window.matchMedia(query);
+    const handler = (e: MediaQueryListEvent) => setMatches(e.matches);
+    if (mql.addEventListener) {
+      mql.addEventListener('change', handler);
+      return () => mql.removeEventListener('change', handler);
+    }
+    mql.addListener(handler);
+    return () => mql.removeListener(handler);
+  }, [query]);
+  return matches;
+}
+
+export function useIsDesktop(): boolean {
+  return useMediaQuery('(min-width: 1024px)');
+}
+
+export function useIsMobile(): boolean {
+  return useMediaQuery('(max-width: 767px)');
+}
 
 export type ShortcutMap = Record<string, (e: KeyboardEvent) => void>;
 
@@ -11,24 +38,14 @@ function isTextInputFocused(): boolean {
   return false;
 }
 
-/**
- * Bind a map of single-key shortcuts to a page.
- * Keys are case-insensitive letters/numbers, or special keys like 'Escape',
- * 'ArrowLeft', 'ArrowRight', '/'.
- * Shortcuts do NOT fire while typing into an input/textarea/select.
- * A shortcut that needs modifier keys uses the e.metaKey / e.ctrlKey
- * directly in its handler; only bare-key matches are tracked here.
- */
 export function useKeyboardShortcuts(shortcuts: ShortcutMap, enabled = true): void {
   const ref = useRef(shortcuts);
   ref.current = shortcuts;
-
   useEffect(() => {
     if (!enabled) return;
     const handler = (e: KeyboardEvent) => {
       if (isTextInputFocused()) return;
       if (e.metaKey || e.ctrlKey || e.altKey) return;
-
       const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
       const fn = ref.current[key];
       if (fn) {

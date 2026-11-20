@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
-import { submitJob } from '../data/jobs.data';
+import { submitJob } from './data/jobs.data';
 import type { Job } from '../types';
 
 const BUCKET = 'suzzie-springs-documents';

@@ -1,174 +1,374 @@
-import { useParams } from 'react-router-dom';
-import { Can, ActionButton } from '@/foundation/permissions';
-import { DetailSlots } from '@/foundation/slots';
-import {
-  useUser, useRoles, useUpdateUser, useToggleUserStatus,
-  useAssignRole, useUnassignRole, useGrantOverride, useRevokeOverride,
-} from '../hooks';
-import { UserStatusBadge } from '../components/UserStatusBadge';
-import { RoleBadge } from '../components/RoleBadge';
-import { SubRolePicker } from '../components/SubRolePicker';
 import { useState } from 'react';
+import { useParams, useNavigate, Link } from 'react-router-dom';
+import { Trash, Plus, ShieldCheck } from '@phosphor-icons/react';
+import {
+  PageHeader, Button, Field, Input, Select, StampBadge, Avatar, Separator, RuledRule,
+  EmptyState, ErrorState, Skeleton, useToast,
+} from '@/foundation/design';
+import { Can, ActionButton } from '@/foundation/permissions';
+import { isPermission } from '@/foundation/permissions/catalog';
+import { DetailSlots } from '@/foundation/slots';
+import { PageWrapper, DetailLayout } from '@/domains/_shared/ui';
+import {
+  useUser, useRoles, useToggleUserStatus, useAssignRole, useUnassignRole,
+  useGrantOverride, useRevokeOverride,
+} from '../hooks';
 import { subRolesFor } from '../constants';
 
 export default function UserDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const { data: user, isLoading, error } = useUser(id);
+  const nav = useNavigate();
+  const toast = useToast();
+  const { data: user, isLoading, error, refetch } = useUser(id);
   const roles = useRoles();
-  const updateUser = useUpdateUser();
   const toggleStatus = useToggleUserStatus();
   const assignRole = useAssignRole();
   const unassignRole = useUnassignRole();
   const grantOverride = useGrantOverride();
   const revokeOverride = useRevokeOverride();
 
-  const [pickedRole, setPickedRole] = useState<string>('');
+  const [pickedRole, setPickedRole] = useState('');
   const [pickedSubRole, setPickedSubRole] = useState<string | null>(null);
   const [reason, setReason] = useState('');
+  const [permissionCode, setPermissionCode] = useState('');
+  const [permissionReason, setPermissionReason] = useState('');
 
-  if (isLoading) return <div className="p-6 text-sm opacity-70">Loading…</div>;
-  if (error || !user) return <div className="p-6 text-sm">User not found.</div>;
+  if (isLoading) {
+    return (
+      <PageWrapper>
+        <Skeleton className="h-8 w-64 mb-4" />
+        <Skeleton className="h-4 w-96 mb-8" />
+        <Skeleton className="h-64 w-full" />
+      </PageWrapper>
+    );
+  }
+  if (error) {
+    return (
+      <PageWrapper>
+        <ErrorState
+          title="Couldn't load this user"
+          message={error.message}
+          onRetry={() => { void refetch(); }}
+        />
+      </PageWrapper>
+    );
+  }
+  if (!user) {
+    return (
+      <PageWrapper>
+        <EmptyState
+          title="User not found"
+          description="The user may have been removed."
+          action={<Button variant="secondary" onClick={() => nav('/identity/users')}>Back to users</Button>}
+        />
+      </PageWrapper>
+    );
+  }
 
   const availableRoles = (roles.data ?? []).filter(
-    (r) => !user.roles.some((ur) => ur.role_code === r.code),
+    (r) => !user.roles.some((ur) => ur.role_code === r.code) && r.code !== 'super_admin',
   );
+  const showSubRolePicker = pickedRole && subRolesFor(pickedRole);
 
   return (
-    <div className="flex flex-col gap-6 p-6">
-      <header className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <h1 className="text-xl font-semibold">{user.full_name ?? '(no name)'}</h1>
-          <div className="text-sm opacity-70">{user.email}</div>
-        </div>
-        <div className="flex items-center gap-2">
-          <UserStatusBadge status={user.status} />
+    <PageWrapper>
+      <PageHeader
+        title={user.full_name ?? '(no name)'}
+        subtitle={user.email}
+        breadcrumb={[
+          { label: 'Home', to: '/' },
+          { label: 'Identity', to: '/identity/users' },
+          { label: 'Users', to: '/identity/users' },
+          { label: user.full_name ?? 'User' },
+        ]}
+        actions={
           <Can permission="identity.user.disable">
             <ActionButton
               permission="identity.user.disable"
-              onClick={() =>
-                toggleStatus.mutate({ userId: user.id, disable: user.status !== 'disabled' })
-              }
+              onClick={() => {
+                toggleStatus.mutate(
+                  { userId: user.id, disable: user.status !== 'disabled' },
+                  {
+                    onSuccess: () =>
+                      toast.success(
+                        user.status === 'disabled' ? 'User enabled' : 'User disabled',
+                        user.email,
+                      ),
+                  },
+                );
+              }}
             >
               {user.status === 'disabled' ? 'Enable' : 'Disable'}
             </ActionButton>
           </Can>
-        </div>
-      </header>
+        }
+      />
 
-      <section className="rounded-md border p-4">
-        <h2 className="mb-2 text-sm font-semibold">Roles</h2>
-        <div className="flex flex-wrap gap-2">
-          {user.roles.map((r) => (
-            <div key={r.id} className="flex items-center gap-1">
-              <RoleBadge code={r.role_code} name={r.role_name} subRole={r.sub_role} />
+      <DetailLayout
+        main={
+          <>
+            <section className="bg-paper-raised border border-line rounded-md p-5">
+              <h2 className="text-h4 font-display text-ink mb-4">Roles</h2>
+              {user.roles.length === 0 ? (
+                <p className="text-small text-ink-muted">No roles assigned.</p>
+              ) : (
+                <ul className="flex flex-col gap-2">
+                  {user.roles.map((r) => (
+                    <li
+                      key={r.id}
+                      className="flex items-center justify-between gap-3 py-2 border-t border-line first:border-t-0 first:pt-0"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <ShieldCheck size={16} className="text-petrol shrink-0" />
+                        <span className="text-small text-ink">{r.role_name}</span>
+                        {r.sub_role ? (
+                          <StampBadge tone="draft">{r.sub_role}</StampBadge>
+                        ) : null}
+                      </div>
+                      <Can permission="identity.role.manage">
+                        <ActionButton
+                          permission="identity.role.manage"
+                          onClick={() => {
+                            const why = window.prompt('Reason for unassigning this role?') ?? '';
+                            if (why.length >= 3) {
+                              unassignRole.mutate(
+                                { userId: user.id, roleCode: r.role_code, reason: why },
+                                { onSuccess: () => toast.success('Role removed', r.role_name) },
+                              );
+                            }
+                          }}
+                          className="text-small"
+                        >
+                          <Trash size={14} weight="bold" />
+                          Remove
+                        </ActionButton>
+                      </Can>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
               <Can permission="identity.role.manage">
-                <ActionButton
-                  permission="identity.role.manage"
-                  onClick={() => {
-                    const why = window.prompt('Reason for unassigning this role?') ?? '';
-                    if (why.length >= 3) {
-                      unassignRole.mutate({ userId: user.id, roleCode: r.role_code, reason: why });
-                    }
+                <Separator className="my-4" />
+                <form
+                  className="flex flex-wrap items-end gap-3"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    assignRole.mutate(
+                      { userId: user.id, roleCode: pickedRole, subRole: pickedSubRole, reason },
+                      {
+                        onSuccess: () => {
+                          toast.success('Role assigned', pickedRole);
+                          setPickedRole('');
+                          setPickedSubRole(null);
+                          setReason('');
+                        },
+                        onError: (err) => toast.error('Could not assign', err.message),
+                      },
+                    );
                   }}
                 >
-                  Remove
-                </ActionButton>
+                  <Field label="Add role" required className="flex-1 min-w-[180px]">
+                    <Select
+                      value={pickedRole}
+                      onValueChange={(v) => { setPickedRole(v); setPickedSubRole(null); }}
+                      required
+                      options={[
+                        { value: '', label: 'Choose…' },
+                        ...availableRoles.map((r) => ({ value: r.code, label: r.name })),
+                      ]}
+                    />
+                  </Field>
+                  {showSubRolePicker ? (
+                    <Field label="Sub-role" className="w-40">
+                      <Select
+                        value={pickedSubRole ?? ''}
+                        onValueChange={(v) => setPickedSubRole(v || null)}
+                        options={[
+                          { value: '', label: '—' },
+                          ...subRolesFor(pickedRole)!.map((s) => ({ value: s, label: s })),
+                        ]}
+                      />
+                    </Field>
+                  ) : null}
+                  <Field label="Reason" hint="At least 3 characters." required className="w-full sm:w-48">
+                    <Input
+                      value={reason}
+                      onChange={(e) => setReason(e.target.value)}
+                      minLength={3}
+                      required
+                    />
+                  </Field>
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    size="md"
+                    loading={assignRole.isPending}
+                  >
+                    <Plus size={16} weight="bold" />
+                    Assign
+                  </Button>
+                </form>
               </Can>
-            </div>
-          ))}
-          {user.roles.length === 0 && <div className="text-sm opacity-70">No roles.</div>}
-        </div>
+            </section>
 
-        <Can permission="identity.role.manage">
-          <div className="mt-4 flex flex-wrap items-end gap-2">
-            <label className="flex flex-col gap-1 text-sm">
-              <span className="font-medium">Add role</span>
-              <select
-                value={pickedRole}
-                onChange={(e) => { setPickedRole(e.target.value); setPickedSubRole(null); }}
-                className="rounded-md border px-2 py-1.5"
-              >
-                <option value="">—</option>
-                {availableRoles.map((r) => (
-                  <option key={r.id} value={r.code}>{r.name}</option>
-                ))}
-              </select>
-            </label>
-            {pickedRole && subRolesFor(pickedRole) ? (
-              <SubRolePicker roleCode={pickedRole} value={pickedSubRole} onChange={setPickedSubRole} />
-            ) : null}
-            <input
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              placeholder="Reason (≥3 chars)"
-              className="rounded-md border px-2 py-1.5 text-sm"
-            />
-            <ActionButton
-              permission="identity.role.manage"
-              onClick={() => {
-                if (!pickedRole || reason.length < 3) return;
-                assignRole.mutate({
-                  userId: user.id, roleCode: pickedRole,
-                  subRole: pickedSubRole, reason,
-                });
-                setPickedRole(''); setPickedSubRole(null); setReason('');
-              }}
-            >
-              Assign
-            </ActionButton>
-          </div>
-        </Can>
-      </section>
+            <section className="bg-paper-raised border border-line rounded-md p-5">
+              <h2 className="text-h4 font-display text-ink mb-4">Direct permission overrides</h2>
+              <p className="text-caption text-ink-muted mb-4">
+                Additive grants extend role permissions; revokes subtract. Roles remain the source of truth.
+              </p>
+              {user.permission_grants.length + user.permission_revokes.length === 0 ? (
+                <p className="text-small text-ink-muted">No direct overrides.</p>
+              ) : (
+                <ul className="flex flex-col gap-2">
+                  {user.permission_grants.map((g) => (
+                    <li key={g.id} className="flex items-center justify-between gap-3 py-1.5">
+                      <span className="font-mono text-small text-state-ok">+ {g.permission_code}</span>
+                      <ActionButton
+                        permission="identity.permission.grant"
+                        className="text-small"
+                        onClick={() => {
+                          const why = window.prompt('Reason for lifting this grant?') ?? '';
+                          if (why.length >= 3) {
+                            revokeOverride.mutate(
+                              { userId: user.id, permission: g.permission_code as never, reason: why },
+                              { onSuccess: () => toast.success('Grant revoked', g.permission_code) },
+                            );
+                          }
+                        }}
+                      >
+                        Revoke
+                      </ActionButton>
+                    </li>
+                  ))}
+                  {user.permission_revokes.map((r) => (
+                    <li key={r.id} className="flex items-center justify-between gap-3 py-1.5">
+                      <span className="font-mono text-small text-state-danger">− {r.permission_code}</span>
+                      <span className="text-caption text-ink-muted truncate">{r.reason}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <Can permission="identity.permission.grant">
+                <Separator className="my-4" />
+                <form
+                  className="flex flex-wrap items-end gap-3"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    const code = permissionCode.trim();
+                    if (!isPermission(code)) {
+                      toast.error('Unknown permission', 'Enter a permission from the catalog.');
+                      return;
+                    }
+                    grantOverride.mutate(
+                      { userId: user.id, permission: code, reason: permissionReason },
+                      {
+                        onSuccess: () => {
+                          toast.success('Granted', code);
+                          setPermissionCode('');
+                          setPermissionReason('');
+                        },
+                        onError: (err) => toast.error('Could not grant', err.message),
+                      },
+                    );
+                  }}
+                >
+                  <Field label="Grant permission" required className="flex-1 min-w-[220px]">
+                    <Input
+                      value={permissionCode}
+                      onChange={(e) => setPermissionCode(e.target.value)}
+                      placeholder="e.g. finance.invoice.read"
+                      className="font-mono"
+                      required
+                    />
+                  </Field>
+                  <Field label="Reason" hint="At least 3 characters." required className="flex-1 min-w-[180px]">
+                    <Input
+                      value={permissionReason}
+                      onChange={(e) => setPermissionReason(e.target.value)}
+                      minLength={3}
+                      required
+                    />
+                  </Field>
+                  <Button
+                    type="submit"
+                    variant="secondary"
+                    size="md"
+                    loading={grantOverride.isPending}
+                  >
+                    Grant
+                  </Button>
+                </form>
+              </Can>
+            </section>
 
-      <section className="rounded-md border p-4">
-        <h2 className="mb-2 text-sm font-semibold">Direct permission overrides</h2>
-        <ul className="flex flex-col gap-1 text-sm">
-          {user.permission_grants.map((g) => (
-            <li key={g.id} className="flex items-center justify-between">
-              <span className="font-mono text-xs">+ {g.permission_code}</span>
-              <ActionButton
-                permission="identity.permission.grant"
-                onClick={() => {
-                  const why = window.prompt('Reason for lifting this grant?') ?? '';
-                  if (why.length >= 3) {
-                    revokeOverride.mutate({ userId: user.id, permission: g.permission_code as never, reason: why });
-                  }
-                }}
-              >
-                Revoke
-              </ActionButton>
-            </li>
-          ))}
-          {user.permission_revokes.map((r) => (
-            <li key={r.id} className="flex items-center justify-between">
-              <span className="font-mono text-xs">− {r.permission_code} — {r.reason}</span>
-            </li>
-          ))}
-          {user.permission_grants.length + user.permission_revokes.length === 0 && (
-            <li className="opacity-70">No overrides.</li>
-          )}
-        </ul>
-        <Can permission="identity.permission.grant">
-          <div className="mt-3 flex items-center gap-2">
-            <input
-              placeholder="permission.code"
-              className="rounded-md border px-2 py-1.5 text-sm font-mono"
-              onKeyDown={(e) => {
-                if (e.key !== 'Enter') return;
-                const code = (e.target as HTMLInputElement).value.trim();
-                if (!code) return;
-                const why = window.prompt('Reason for granting?') ?? '';
-                if (why.length >= 3) {
-                  grantOverride.mutate({ userId: user.id, permission: code as never, reason: why });
-                  (e.target as HTMLInputElement).value = '';
-                }
-              }}
-            />
-          </div>
-        </Can>
-      </section>
+            <DetailSlots entity="user" entityId={user.id} entityData={user} />
+          </>
+        }
+        sidebar={
+          <>
+            <section className="bg-paper-raised border border-line rounded-md p-4">
+              <div className="flex items-center gap-3 mb-4">
+                <Avatar name={user.full_name ?? user.email} seed={user.id} size={48} />
+                <div className="min-w-0">
+                  <div className="text-small font-medium text-ink truncate">
+                    {user.full_name ?? '(no name)'}
+                  </div>
+                  <div className="text-caption text-ink-muted truncate">{user.email}</div>
+                </div>
+              </div>
+              <dl className="flex flex-col gap-2 text-small">
+                <div className="flex items-center justify-between">
+                  <dt className="text-caption text-ink-muted">Status</dt>
+                  <dd>
+                    <StampBadge
+                      tone={
+                        user.status === 'active' ? 'success'
+                        : user.status === 'invited' ? 'warning'
+                        : 'danger'
+                      }
+                    >
+                      {user.status}
+                    </StampBadge>
+                  </dd>
+                </div>
+                <div className="flex items-center justify-between">
+                  <dt className="text-caption text-ink-muted">Roles</dt>
+                  <dd className="text-ink">{user.roles.length}</dd>
+                </div>
+                <div className="flex items-center justify-between">
+                  <dt className="text-caption text-ink-muted">Overrides</dt>
+                  <dd className="text-ink">
+                    {user.permission_grants.length + user.permission_revokes.length}
+                  </dd>
+                </div>
+              </dl>
+              <RuledRule className="my-3" />
+              <div className="text-caption text-ink-muted">
+                <div>Created</div>
+                <div className="text-ink">
+                  {new Date(user.created_at).toLocaleDateString()}
+                </div>
+              </div>
+              <div className="text-caption text-ink-muted mt-2">
+                <div>User ID</div>
+                <div className="font-mono text-ink truncate">{user.id}</div>
+              </div>
+            </section>
 
-      <DetailSlots entity="user" entityId={user.id} entityData={user} />
-    </div>
+            <section className="bg-paper-raised border border-line rounded-md p-4">
+              <div className="text-micro uppercase tracking-[0.08em] text-ink-muted font-medium mb-2">
+                Quick links
+              </div>
+              <ul className="flex flex-col gap-2 text-small">
+                <li><Link to="/identity/audit" className="text-petrol hover:underline">View audit log</Link></li>
+                <li><Link to="/identity/roles" className="text-petrol hover:underline">Manage roles</Link></li>
+                <li><Link to="/identity/permissions" className="text-petrol hover:underline">Permission catalog</Link></li>
+              </ul>
+            </section>
+          </>
+        }
+      />
+    </PageWrapper>
   );
 }

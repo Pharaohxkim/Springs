@@ -14,7 +14,7 @@ const baseInputClasses = cn(
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(
   ({ className, ...rest }, ref) => (
-    <input ref={ref} className={cn(baseInputClasses, 'px-3 py-2.5 h-10', className)} {...rest} />
+    <input ref={ref} className={cn(baseInputClasses, 'touch-target px-3 py-2.5 h-10', className)} {...rest} />
   ),
 );
 Input.displayName = 'Input';

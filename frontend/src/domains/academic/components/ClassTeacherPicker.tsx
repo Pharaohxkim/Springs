@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { Button, Field, Select } from '@/foundation/design';
 import { useUsers } from '@/domains/identity/hooks';
 
 export interface ClassTeacherPickerProps {
@@ -13,22 +14,27 @@ export function ClassTeacherPicker({ value, onChange, disabled }: ClassTeacherPi
   const users = useMemo(() => query.data?.items ?? [], [query.data]);
 
   return (
-    <label className="flex flex-col gap-1 text-sm">
-      <span className="font-medium">Class teacher</span>
-      <select
-        value={value ?? ''}
-        onChange={(e) => onChange(e.target.value || null)}
-        disabled={disabled || query.isLoading}
-        className="rounded-md border px-2 py-1.5"
+    <div className="flex flex-col gap-2">
+      <Field
+        label="Class teacher"
+        {...(query.isLoading ? { hint: 'Loading staff…' } : {})}
+        {...(query.error ? { error: 'Could not load staff.' } : {})}
       >
-        <option value="">— None —</option>
-        {users.map((u) => (
-          <option key={u.id} value={u.id}>
-            {u.full_name ?? u.email}
-          </option>
-        ))}
-      </select>
-      {query.isLoading ? <span className="text-xs opacity-60">Loading staff…</span> : null}
-    </label>
+        <Select
+        value={value ?? ''}
+        onValueChange={(next) => onChange(next || null)}
+        disabled={disabled || query.isLoading || !!query.error}
+        options={[
+          { value: '', label: '— None —' },
+          ...users.map((user) => ({ value: user.id, label: user.full_name ?? user.email })),
+        ]}
+        />
+      </Field>
+      {query.error ? (
+        <Button type="button" variant="secondary" size="sm" onClick={() => { void query.refetch(); }}>
+          Retry staff list
+        </Button>
+      ) : null}
+    </div>
   );
 }

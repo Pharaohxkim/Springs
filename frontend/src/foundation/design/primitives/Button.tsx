@@ -21,8 +21,8 @@ const buttonVariants = cva(
         'destructive-ghost': 'text-state-danger hover:bg-state-danger/5',
       },
       size: {
-        sm: 'text-small px-3 h-8',
-        md: 'text-small px-4 h-10',
+        sm: 'touch-target text-small px-3 h-8',
+        md: 'touch-target text-small px-4 h-10',
         lg: 'text-body px-6 h-12',
       },
     },
@@ -45,6 +45,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       ref={ref}
       className={cn(buttonVariants({ variant, size }), className)}
       disabled={disabled || loading}
+      aria-busy={loading || undefined}
       {...rest}
     >
       {loading ? (

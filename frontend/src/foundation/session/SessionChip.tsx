@@ -14,7 +14,7 @@ export function SessionChip() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="press text-caption text-ink-muted hover:text-ink border border-line rounded-md px-3 py-1.5 hover:border-line-strong transition-colors duration-fast"
+        className="touch-target press text-caption text-ink-muted hover:text-ink border border-line rounded-md px-3 py-1.5 hover:border-line-strong transition-colors duration-fast"
         aria-label="Manage devices"
       >
         {label}

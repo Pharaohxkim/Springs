@@ -1,269 +1,329 @@
-// details on a stream on a particular grade 
-import { useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useMemo, useState, type FormEvent } from 'react';
+import { Plus, Copy } from '@phosphor-icons/react';
+import { PageHeader, Button, Field, Input, Select, StampBadge, RuledRule, useToast } from '@/foundation/design';
 import { Can } from '@/foundation/permissions';
-import {
-  useStreams,
-  useGrades,
-  useYears,
-  useCreateStream,
-  useCloneStreams,
-} from '../hooks';
-import { StreamFormDialog } from '../components/StreamFormDialog';
-import { Dialog } from '../components/Dialog';
-import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts';
-import { useIsDesktop } from '../hooks/useMediaQuery';
-
-function CloneDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const years = useYears();
-  const clone = useCloneStreams();
-  const [fromId, setFromId] = useState('');
-  const [toId, setToId] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<number | null>(null);
-
-  const handleRun = async () => {
-    setError(null);
-    setResult(null);
-    if (!fromId || !toId || fromId === toId) {
-      setError('Pick two different years.');
-      return;
-    }
-    try {
-      const inserted = await clone.mutateAsync({ fromYearId: fromId, toYearId: toId });
-      setResult(inserted);
-    } catch (err) {
-      setError((err as Error).message);
-    }
-  };
-
-  return (
-    <Dialog open={open} onClose={onClose} title="Clone streams to another year">
-      <div className="flex flex-col gap-3">
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">From year</span>
-          <select
-            value={fromId}
-            onChange={(e) => setFromId(e.target.value)}
-            className="rounded-md border px-2 py-1.5"
-          >
-            <option value="">—</option>
-            {(years.data ?? []).map((y) => (
-              <option key={y.id} value={y.id}>{y.name}</option>
-            ))}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="font-medium">To year</span>
-          <select
-            value={toId}
-            onChange={(e) => setToId(e.target.value)}
-            className="rounded-md border px-2 py-1.5"
-          >
-            <option value="">—</option>
-            {(years.data ?? []).map((y) => (
-              <option key={y.id} value={y.id}>{y.name}</option>
-            ))}
-          </select>
-        </label>
-        {error ? <p className="text-sm">{error}</p> : null}
-        {result !== null ? (
-          <p className="text-sm">Inserted {result} new stream{result === 1 ? '' : 's'}.</p>
-        ) : null}
-        <div className="flex justify-end gap-2">
-          <button type="button" onClick={onClose} className="rounded-md border px-3 py-1.5 text-sm">
-            Close
-          </button>
-          <button
-            type="button"
-            onClick={handleRun}
-            disabled={clone.isPending}
-            className="rounded-md border px-3 py-1.5 text-sm font-medium"
-          >
-            {clone.isPending ? 'Cloning…' : 'Clone'}
-          </button>
-        </div>
-      </div>
-    </Dialog>
-  );
-}
+import { PageWrapper, DataTable, FormDrawer, MobileFAB, useKeyboardShortcuts } from '@/domains/_shared/ui';
+import { useStreams, useGrades, useYears, useCreateStream, useCloneStreams, useSuggestStreamName } from '../hooks';
 
 export default function StreamsPage() {
-  const isDesktop = useIsDesktop();
+  const toast = useToast();
   const years = useYears();
   const grades = useGrades();
-  const [yearId, setYearId] = useState<string>('');
-  const [gradeId, setGradeId] = useState<string>('');
-  const [activeOnly, setActiveOnly] = useState(true);
-  const [showCreate, setShowCreate] = useState(false);
-  const [showClone, setShowClone] = useState(false);
-
   const create = useCreateStream();
-
-  const streams = useStreams({
-    year_id: yearId || null,
-    grade_id: gradeId || null,
-    active: activeOnly,
-  });
-
-  useKeyboardShortcuts({
-    n: () => setShowCreate(true),
-    c: () => setShowClone(true),
-  });
+  const clone = useCloneStreams();
+  const suggest = useSuggestStreamName();
 
   const currentYear = useMemo(() => {
     const list = years.data ?? [];
     return list.find((y) => y.is_current) ?? list[0] ?? null;
   }, [years.data]);
 
+  const [yearId, setYearId] = useState('');
+  const [gradeId, setGradeId] = useState('');
   const effectiveYearId = yearId || currentYear?.id || '';
   const effectiveYear = (years.data ?? []).find((y) => y.id === effectiveYearId);
   const yearLocked = !!effectiveYear?.locked_at;
 
-  return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-4 p-4 sm:p-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold">Streams</h1>
-        <div className="flex flex-wrap gap-2">
-          <Can permission="academic.stream.manage">
-            <button
-              type="button"
-              onClick={() => setShowCreate(true)}
-              disabled={!effectiveYearId}
-              className="rounded-md border px-3 py-1.5 text-sm font-medium"
-            >
-              New stream <span className="opacity-60">(n)</span>
-            </button>
-          </Can>
-          <Can permission="academic.stream.manage">
-            <button
-              type="button"
-              onClick={() => setShowClone(true)}
-              className="rounded-md border px-3 py-1.5 text-sm"
-            >
-              Clone <span className="opacity-60">(c)</span>
-            </button>
-          </Can>
-        </div>
-      </header>
+  const streams = useStreams({
+    year_id: effectiveYearId || null,
+    grade_id: gradeId || null,
+    active: true,
+  });
 
-      <div className="flex flex-wrap items-end gap-2 text-sm">
-        <label className="flex flex-col gap-1">
-          <span className="text-xs opacity-70">Year</span>
-          <select
+  const [showNew, setShowNew] = useState(false);
+  const [showClone, setShowClone] = useState(false);
+
+  // New stream form state
+  const [pickedGradeId, setPickedGradeId] = useState('');
+  const [pickedName, setPickedName] = useState('');
+  const [pickedCapacity, setPickedCapacity] = useState('');
+
+  // Clone form state
+  const [fromYear, setFromYear] = useState('');
+  const [toYear, setToYear] = useState('');
+  const [cloneError, setCloneError] = useState('');
+
+  useKeyboardShortcuts({
+    n: () => setShowNew(true),
+    c: () => setShowClone(true),
+  });
+
+  const openNew = () => {
+    setPickedGradeId('');
+    setPickedName('');
+    setPickedCapacity('');
+    setShowNew(true);
+  };
+
+  const onPickGrade = (gid: string) => {
+    setPickedGradeId(gid);
+    if (!gid) return;
+    suggest.mutate({ yearId: effectiveYearId, gradeId: gid }, {
+      onSuccess: (name) => setPickedName(name),
+    });
+  };
+
+  const rows = streams.data ?? [];
+
+  return (
+    <PageWrapper>
+      <PageHeader
+        title="Streams"
+        subtitle={`Class streams for ${effectiveYear?.name ?? 'the current year'}.`}
+        breadcrumb={[
+          { label: 'Home', to: '/' },
+          { label: 'Academic', to: '/academic' },
+          { label: 'Streams' },
+        ]}
+        actions={
+          <>
+            <Can permission="academic.stream.manage">
+              <Button variant="secondary" size="md" onClick={() => setShowClone(true)}>
+                <Copy size={16} weight="bold" />
+                Clone to year
+              </Button>
+            </Can>
+            <Can permission="academic.stream.manage">
+              <Button variant="primary" size="md" onClick={openNew} disabled={!effectiveYearId || yearLocked}>
+                <Plus size={16} weight="bold" />
+                New stream
+              </Button>
+            </Can>
+          </>
+        }
+      />
+
+      <div className="flex flex-wrap gap-3 mb-6">
+        <Field label="Year" className="w-56">
+          <Select
             value={effectiveYearId}
-            onChange={(e) => setYearId(e.target.value)}
-            className="rounded-md border px-2 py-1.5"
-          >
-            {(years.data ?? []).map((y) => (
-              <option key={y.id} value={y.id}>
-                {y.name}{y.is_current ? ' · current' : ''}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1">
-          <span className="text-xs opacity-70">Grade</span>
-          <select
-            value={gradeId}
-            onChange={(e) => setGradeId(e.target.value)}
-            className="rounded-md border px-2 py-1.5"
-          >
-            <option value="">All grades</option>
-            {(grades.data ?? []).map((g) => (
-              <option key={g.id} value={g.id}>{g.name}</option>
-            ))}
-          </select>
-        </label>
-        <label className="flex items-center gap-2 text-xs">
-          <input
-            type="checkbox"
-            checked={activeOnly}
-            onChange={(e) => setActiveOnly(e.target.checked)}
+            onValueChange={setYearId}
+            placeholder="Choose a year"
+            options={(years.data ?? []).map((y) => ({
+              value: y.id,
+              label: `${y.name}${y.is_current ? ' · current' : ''}`,
+            }))}
           />
-          <span>Active only</span>
-        </label>
+        </Field>
+        <Field label="Grade" className="w-48">
+          <Select
+            value={gradeId}
+            onValueChange={setGradeId}
+            options={[
+              { value: '', label: 'All grades' },
+              ...(grades.data ?? []).map((g) => ({ value: g.id, label: g.name })),
+            ]}
+          />
+        </Field>
       </div>
 
-      {streams.isLoading ? <p className="text-sm opacity-70">Loading…</p> : null}
-      {streams.error ? <p className="text-sm">Failed to load streams.</p> : null}
-
-      {streams.data && isDesktop ? (
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b text-left">
-              <th className="py-2">Name</th>
-              <th>Grade</th>
-              <th>Class teacher</th>
-              <th>Capacity</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {streams.data.map((s) => (
-              <tr key={s.id} className="border-b">
-                <td className="py-2">
-                  <Link to={`/academic/streams/${s.id}`} className="underline">
-                    {s.name}
-                  </Link>
-                </td>
-                <td>{s.grade_name}</td>
-                <td className="text-xs">{s.class_teacher_name ?? '—'}</td>
-                <td>{s.capacity ?? '—'}</td>
-                <td className="text-xs">{s.is_active ? 'active' : 'inactive'}</td>
-              </tr>
-            ))}
-            {streams.data.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="py-6 text-center opacity-70">
-                  No streams for this year/filter.
-                </td>
-              </tr>
-            ) : null}
-          </tbody>
-        </table>
-      ) : null}
-
-      {streams.data && !isDesktop ? (
-        <ul className="flex flex-col gap-2">
-          {streams.data.map((s) => (
-            <li key={s.id} className="rounded-md border p-3">
-              <Link to={`/academic/streams/${s.id}`} className="font-medium underline">
-                {s.name}
-              </Link>
-              <div className="mt-1 text-xs opacity-70">
-                {s.grade_name} · {s.class_teacher_name ?? 'no class teacher'} · {s.capacity ?? 'no'} capacity
-              </div>
-              <div className="mt-1 text-xs">
-                {s.is_active ? 'active' : 'inactive'}
-              </div>
-            </li>
-          ))}
-          {streams.data.length === 0 ? (
-            <li className="rounded-md border p-6 text-center opacity-70">
-              No streams for this year/filter.
-            </li>
-          ) : null}
-        </ul>
-      ) : null}
-
-      <StreamFormDialog
-        open={showCreate}
-        onClose={() => setShowCreate(false)}
-        onSubmit={async (values) => {
-          await create.mutateAsync({
-            year_id: values.year_id,
-            grade_id: values.grade_id,
-            name: values.name,
-            capacity: values.capacity,
-            class_teacher_id: values.class_teacher_id,
-          });
+      <DataTable
+        loading={streams.isLoading}
+        error={streams.error ?? years.error ?? grades.error}
+        onRetry={() => {
+          void Promise.all([streams.refetch(), years.refetch(), grades.refetch()]);
         }}
-        yearId={effectiveYearId}
-        yearLocked={yearLocked}
-        mode="create"
+        rows={rows}
+        rowKey={(s) => s.id}
+        rowLink={(s) => `/academic/streams/${s.id}`}
+        empty={{
+          title: 'No streams yet',
+          description: 'Create the first stream for this year.',
+          action: (
+            <Can permission="academic.stream.manage">
+              <Button variant="primary" size="md" onClick={openNew} disabled={yearLocked}>
+                Create stream
+              </Button>
+            </Can>
+          ),
+        }}
+        columns={[
+          {
+            key: 'name',
+            header: 'Name',
+            cell: (s) => <span className="text-small font-medium text-ink">{s.name}</span>,
+          },
+          {
+            key: 'grade',
+            header: 'Grade',
+            cell: (s) => <span className="text-small text-ink-muted">{s.grade_name}</span>,
+          },
+          {
+            key: 'teacher',
+            header: 'Class teacher',
+            cell: (s) => (
+              <span className="text-small text-ink-muted">{s.class_teacher_name ?? '—'}</span>
+            ),
+          },
+          {
+            key: 'capacity',
+            header: 'Capacity',
+            align: 'right',
+            cell: (s) => <span className="text-small tabular-nums text-ink-muted">{s.capacity ?? '—'}</span>,
+            hideOnMobile: true,
+          },
+          {
+            key: 'status',
+            header: 'Status',
+            cell: (s) => <StampBadge tone={s.is_active ? 'success' : 'draft'}>{s.is_active ? 'active' : 'inactive'}</StampBadge>,
+            hideOnMobile: true,
+          },
+        ]}
+        footer={
+          <>
+            <RuledRule className="mb-3" />
+            <span>
+              {rows.length} stream{rows.length === 1 ? '' : 's'}
+              {gradeId ? ' · filtered by grade' : ''}
+            </span>
+          </>
+        }
       />
-      <CloneDialog open={showClone} onClose={() => setShowClone(false)} />
-    </div>
+
+      <Can permission="academic.stream.manage">
+        <MobileFAB onClick={openNew} icon={<Plus size={22} weight="bold" />} label="New stream" />
+      </Can>
+
+      <FormDrawer
+        open={showNew}
+        onClose={() => setShowNew(false)}
+        title="New stream"
+        {...(yearLocked ? { description: 'Year is locked; new streams cannot be created.' } : {})}
+        footer={
+          <>
+            <Button type="button" variant="secondary" size="md" onClick={() => setShowNew(false)}>Cancel</Button>
+            <Button
+              type="submit"
+              form="new-stream-form"
+              variant="primary"
+              size="md"
+              loading={create.isPending}
+              disabled={yearLocked}
+            >
+              Create
+            </Button>
+          </>
+        }
+      >
+        <form
+          id="new-stream-form"
+          className="flex flex-col gap-4"
+          onSubmit={(event: FormEvent<HTMLFormElement>) => {
+            event.preventDefault();
+            create.mutate(
+              {
+                year_id: effectiveYearId,
+                grade_id: pickedGradeId,
+                name: pickedName,
+                capacity: pickedCapacity ? Number(pickedCapacity) : null,
+                class_teacher_id: null,
+              },
+              {
+                onSuccess: () => {
+                  toast.success('Stream created', pickedName);
+                  setShowNew(false);
+                },
+                onError: (err) => toast.error('Could not create', err.message),
+              },
+            );
+          }}
+        >
+          <Field label="Grade" required>
+            <Select
+              value={pickedGradeId}
+              onValueChange={onPickGrade}
+              options={[
+                { value: '', label: 'Choose…' },
+                ...(grades.data ?? []).filter((g) => g.is_active).map((g) => ({ value: g.id, label: g.name })),
+              ]}
+            />
+          </Field>
+          <Field label="Name" required>
+            <Input
+              value={pickedName}
+              onChange={(e) => setPickedName(e.target.value)}
+            />
+          </Field>
+          <Field label="Capacity" hint="Optional; enter a whole number.">
+            <Input
+              type="number"
+              min={1}
+              step={1}
+              value={pickedCapacity}
+              onChange={(e) => setPickedCapacity(e.target.value)}
+              placeholder="30"
+            />
+          </Field>
+        </form>
+      </FormDrawer>
+
+      <FormDrawer
+        open={showClone}
+        onClose={() => setShowClone(false)}
+        title="Clone streams"
+        description="Copies stream names and capacities from one year to another, skipping duplicates."
+        footer={
+          <>
+            <Button type="button" variant="secondary" size="md" onClick={() => setShowClone(false)}>Close</Button>
+            <Button
+              type="submit"
+              form="clone-streams-form"
+              variant="primary"
+              size="md"
+              loading={clone.isPending}
+            >
+              Clone
+            </Button>
+          </>
+        }
+      >
+        <form
+          id="clone-streams-form"
+          className="flex flex-col gap-4"
+          onSubmit={(event: FormEvent<HTMLFormElement>) => {
+            event.preventDefault();
+            if (fromYear === toYear) {
+              setCloneError('Choose two different academic years.');
+              return;
+            }
+            clone.mutate(
+              { fromYearId: fromYear, toYearId: toYear },
+              {
+                onSuccess: (n) => {
+                  toast.success('Streams cloned', `${n} new stream${n === 1 ? '' : 's'} created.`);
+                  setShowClone(false);
+                },
+                onError: (err) => toast.error('Could not clone', err.message),
+              },
+            );
+          }}
+        >
+          <Field label="From year" required>
+            <Select
+              value={fromYear}
+              onValueChange={(value) => {
+                setFromYear(value);
+                setCloneError('');
+              }}
+              options={[{ value: '', label: 'Choose…' }, ...(years.data ?? []).map((y) => ({ value: y.id, label: y.name }))]}
+            />
+          </Field>
+          <Field
+            label="To year"
+            required
+            {...(cloneError ? { error: cloneError } : {})}
+          >
+            <Select
+              value={toYear}
+              onValueChange={(value) => {
+                setToYear(value);
+                setCloneError('');
+              }}
+              options={[{ value: '', label: 'Choose…' }, ...(years.data ?? []).map((y) => ({ value: y.id, label: y.name }))]}
+            />
+          </Field>
+        </form>
+      </FormDrawer>
+    </PageWrapper>
   );
 }

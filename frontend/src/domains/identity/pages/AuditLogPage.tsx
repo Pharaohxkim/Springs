@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { ExportButton } from '@/foundation/export';
+import { PageHeader, RuledRule } from '@/foundation/design';
+import { PageWrapper, SearchInput, DataTable } from '@/domains/_shared/ui';
 import { useAuditLog } from '../hooks';
 
 export default function AuditLogPage() {
   const [eventType, setEventType] = useState('');
-  const { data, isLoading, error } = useAuditLog({ event_type: eventType || null });
+  const { data, isLoading, error, refetch } = useAuditLog({ event_type: eventType || null });
   const items = data?.items ?? [];
 
   const csvRows = items.map((e) => ({
@@ -16,59 +18,88 @@ export default function AuditLogPage() {
   }));
 
   return (
-    <div className="flex flex-col gap-4 p-6">
-      <header className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">Audit log</h1>
-        <ExportButton
-          filename="identity-audit.csv"
-          rows={csvRows}
-          columns={[
-            { key: 'created_at', label: 'Time' },
-            { key: 'event_type', label: 'Event' },
-            { key: 'actor_id', label: 'Actor' },
-            { key: 'subject_user_id', label: 'Subject' },
-            { key: 'target_ref', label: 'Target' },
-          ]}
-        />
-      </header>
-
-      <input
-        value={eventType}
-        onChange={(e) => setEventType(e.target.value)}
-        placeholder="Filter by event type (e.g. role.granted)"
-        className="max-w-md rounded-md border px-3 py-1.5 text-sm"
+    <PageWrapper>
+      <PageHeader
+        title="Audit log"
+        subtitle="Every mutating action across the system, with actor, target, and timestamp."
+        breadcrumb={[
+          { label: 'Home', to: '/' },
+          { label: 'Identity', to: '/identity/users' },
+          { label: 'Audit' },
+        ]}
+        actions={
+          <ExportButton
+            label="Export CSV"
+            csv={{
+              filename: `audit-${new Date().toISOString().slice(0, 10)}.csv`,
+              columns: [
+                { key: 'created_at', label: 'Time' },
+                { key: 'event_type', label: 'Event' },
+                { key: 'actor_id', label: 'Actor' },
+                { key: 'subject_user_id', label: 'Subject' },
+                { key: 'target_ref', label: 'Target' },
+              ],
+              rows: csvRows,
+            }}
+          />
+        }
       />
 
-      {isLoading && <div className="text-sm opacity-70">Loading…</div>}
-      {error && <div className="text-sm">Failed to load audit log.</div>}
+      <div className="mb-6">
+        <SearchInput
+          value={eventType}
+          onChange={setEventType}
+          placeholder="Filter by event type (e.g. role.granted)…"
+          className="relative min-w-[240px] max-w-md"
+        />
+      </div>
 
-      {!isLoading && !error && (
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b text-left">
-              <th className="py-2">Time</th>
-              <th>Event</th>
-              <th>Actor</th>
-              <th>Subject</th>
-              <th>Target</th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((e) => (
-              <tr key={e.id} className="border-b">
-                <td className="py-1 text-xs">{new Date(e.created_at).toLocaleString()}</td>
-                <td className="font-mono text-xs">{e.event_type}</td>
-                <td className="font-mono text-xs">{e.actor_id?.slice(0, 8) ?? '—'}</td>
-                <td className="font-mono text-xs">{e.subject_user_id?.slice(0, 8) ?? '—'}</td>
-                <td className="text-xs">{e.target_ref ?? '—'}</td>
-              </tr>
-            ))}
-            {items.length === 0 && (
-              <tr><td colSpan={5} className="py-4 text-center opacity-70">No entries.</td></tr>
-            )}
-          </tbody>
-        </table>
-      )}
-    </div>
+      <DataTable
+        loading={isLoading}
+        error={error}
+        onRetry={() => { void refetch(); }}
+        rows={items}
+        rowKey={(e) => e.id}
+        empty={{
+          title: 'No audit entries',
+          description: 'Actions appear here as they happen across every domain.',
+        }}
+        columns={[
+          {
+            key: 'created',
+            header: 'Time',
+            cell: (e) => <span className="text-caption tabular-nums text-ink-muted">{new Date(e.created_at).toLocaleString()}</span>,
+          },
+          {
+            key: 'event',
+            header: 'Event',
+            cell: (e) => <span className="text-small font-mono text-ink">{e.event_type}</span>,
+          },
+          {
+            key: 'actor',
+            header: 'Actor',
+            cell: (e) => <span className="text-caption font-mono text-ink-muted">{e.actor_id?.slice(0, 8) ?? '—'}</span>,
+            hideOnMobile: true,
+          },
+          {
+            key: 'subject',
+            header: 'Subject',
+            cell: (e) => <span className="text-caption font-mono text-ink-muted">{e.subject_user_id?.slice(0, 8) ?? '—'}</span>,
+            hideOnMobile: true,
+          },
+          {
+            key: 'target',
+            header: 'Target',
+            cell: (e) => <span className="text-caption text-ink-muted">{e.target_ref ?? '—'}</span>,
+          },
+        ]}
+        footer={
+          <>
+            <RuledRule className="mb-3" />
+            <span>{items.length} entries{eventType ? ` · filtered by "${eventType}"` : ''}</span>
+          </>
+        }
+      />
+    </PageWrapper>
   );
 }

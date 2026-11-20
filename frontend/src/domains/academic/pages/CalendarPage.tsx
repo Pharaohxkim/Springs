@@ -1,65 +1,49 @@
-// Caleder page for the events, dates and school days
 import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
+import { CaretLeft, CaretRight, Plus, CalendarBlank } from '@phosphor-icons/react';
+import { PageHeader, Button, EmptyState, ErrorState, Skeleton, StampBadge } from '@/foundation/design';
 import { Can } from '@/foundation/permissions';
-import { useYears, useCurrentAcademicContext, useCalendarEvents } from '../hooks';
+import { PageWrapper, MobileFAB, useKeyboardShortcuts } from '@/domains/_shared/ui';
+import { useCurrentAcademicContext, useYears, useCalendarEvents } from '../hooks';
 import { CalendarGrid } from '../components/CalendarGrid';
 import { CalendarEventDialog } from '../components/CalendarEventDialog';
 import { SchoolDayOverrideDialog } from '../components/SchoolDayOverrideDialog';
-import { useKeyboardShortcuts } from '../hooks/useKeyboardShortcuts';
-import { useIsDesktop } from '../hooks/useMediaQuery';
 import type { CalendarEvent } from '../types';
 
-function monthRange(year: number, month: number): { from: string; to: string } {
-  const first = new Date(year, month, 1);
-  const last = new Date(year, month + 1, 0);
+function monthRange(y: number, m: number): { from: string; to: string } {
+  const first = new Date(y, m, 1);
+  const last = new Date(y, m + 1, 0);
   const iso = (d: Date) => d.toISOString().slice(0, 10);
   return { from: iso(first), to: iso(last) };
 }
 
 const MONTH_NAMES = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
+  'January','February','March','April','May','June',
+  'July','August','September','October','November','December',
 ];
 
 export default function CalendarPage() {
-  const isDesktop = useIsDesktop();
+  const navigate = useNavigate();
   const current = useCurrentAcademicContext();
   const years = useYears();
+  const queryClient = useQueryClient();
 
   const [viewYear, setViewYear] = useState(() => new Date().getFullYear());
   const [viewMonth, setViewMonth] = useState(() => new Date().getMonth());
   const [dialogOpen, setDialogOpen] = useState(false);
   const [dialogDefaultDate, setDialogDefaultDate] = useState<string | undefined>();
   const [dialogExisting, setDialogExisting] = useState<CalendarEvent | null>(null);
-  const [overrideOpen, setOverrideOpen] = useState(false);
-  const [overrideDate, setOverrideDate] = useState<string>('');
+  const [overrideDate, setOverrideDate] = useState('');
 
-  const yearForEvents = current.year?.id ?? years.data?.[0]?.id ?? '';
+  const yearId = current.year?.id ?? years.data?.[0]?.id ?? '';
   const range = useMemo(() => monthRange(viewYear, viewMonth), [viewYear, viewMonth]);
-  const events = useCalendarEvents({
-    year_id: yearForEvents,
-    from_date: range.from,
-    to_date: range.to,
-  });
+  const events = useCalendarEvents({ year_id: yearId, from_date: range.from, to_date: range.to });
+  const yearLocked = !!years.data?.find((y) => y.id === yearId)?.locked_at;
+  const dataError = current.error ?? years.error ?? events.error;
 
-  const yearLocked = !!years.data?.find((y) => y.id === yearForEvents)?.locked_at;
-
-  const goPrev = () => {
-    if (viewMonth === 0) {
-      setViewMonth(11);
-      setViewYear((y) => y - 1);
-    } else {
-      setViewMonth((m) => m - 1);
-    }
-  };
-  const goNext = () => {
-    if (viewMonth === 11) {
-      setViewMonth(0);
-      setViewYear((y) => y + 1);
-    } else {
-      setViewMonth((m) => m + 1);
-    }
-  };
+  const goPrev = () => (viewMonth === 0 ? (setViewMonth(11), setViewYear((y) => y - 1)) : setViewMonth((m) => m - 1));
+  const goNext = () => (viewMonth === 11 ? (setViewMonth(0), setViewYear((y) => y + 1)) : setViewMonth((m) => m + 1));
   const goToday = () => {
     const now = new Date();
     setViewYear(now.getFullYear());
@@ -73,125 +57,195 @@ export default function CalendarPage() {
     ArrowRight: goNext,
   });
 
-  const openNewOnDate = (iso: string) => {
-    setDialogExisting(null);
-    setDialogDefaultDate(iso);
-    setDialogOpen(true);
-  };
-
-  const openExisting = (evt: CalendarEvent) => {
-    setDialogExisting(evt);
-    setDialogDefaultDate(undefined);
-    setDialogOpen(true);
-  };
-
-  const openOverride = (iso: string) => {
-    setOverrideDate(iso);
-    setOverrideOpen(true);
-  };
-
-  if (!yearForEvents) {
+  if (current.isLoading || years.isLoading) {
     return (
-      <div className="mx-auto max-w-4xl p-4 sm:p-6">
-        <h1 className="text-xl font-semibold">Calendar</h1>
-        <p className="mt-2 text-sm opacity-70">
-          Create an academic year first.
-        </p>
-      </div>
+      <PageWrapper>
+        <PageHeader title="Calendar" subtitle="Loading the academic calendar…" />
+        <Skeleton className="h-96 w-full" />
+      </PageWrapper>
     );
   }
 
-  const sortedEvents = (events.data ?? []).slice().sort((a, b) => a.start_date.localeCompare(b.start_date));
+  if (dataError) {
+    return (
+      <PageWrapper>
+        <PageHeader title="Calendar" />
+        <ErrorState
+          title="Couldn't load the academic calendar"
+          message={dataError.message}
+          onRetry={() => { void queryClient.invalidateQueries({ queryKey: ['academic'] }); }}
+        />
+      </PageWrapper>
+    );
+  }
+
+  if (!yearId) {
+    return (
+      <PageWrapper>
+        <PageHeader title="Calendar" subtitle="The school calendar starts with an academic year." />
+        <EmptyState
+          title="No academic year available"
+          description="Create an academic year before adding calendar events."
+          action={
+            <Can permission="academic.year.manage">
+              <Button variant="primary" size="md" onClick={() => navigate('/academic/years')}>
+                Create academic year
+              </Button>
+            </Can>
+          }
+        />
+      </PageWrapper>
+    );
+  }
+
+  if (events.isLoading) {
+    return (
+      <PageWrapper>
+        <PageHeader title="Calendar" subtitle={`Events for ${current.year?.name ?? 'this year'}.`} />
+        <Skeleton className="h-96 w-full" />
+      </PageWrapper>
+    );
+  }
+
+  const sorted = (events.data ?? []).slice().sort((a, b) => a.start_date.localeCompare(b.start_date));
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-4 p-4 sm:p-6">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <button type="button" onClick={goPrev} className="rounded-md border px-2 py-1 text-sm">
-            ←
-          </button>
-          <h1 className="text-xl font-semibold">
-            {MONTH_NAMES[viewMonth]} {viewYear}
-          </h1>
-          <button type="button" onClick={goNext} className="rounded-md border px-2 py-1 text-sm">
-            →
-          </button>
-          <button type="button" onClick={goToday} className="rounded-md border px-2 py-1 text-xs">
-            Today <span className="opacity-60">(t)</span>
-          </button>
-        </div>
-        <div className="flex flex-wrap gap-2">
+    <PageWrapper>
+      <PageHeader
+        title="Calendar"
+        subtitle={`Events for ${current.year?.name ?? 'this year'}.`}
+        breadcrumb={[
+          { label: 'Home', to: '/' },
+          { label: 'Academic', to: '/academic' },
+          { label: 'Calendar' },
+        ]}
+        actions={
           <Can permission="academic.calendar.manage">
-            <button
-              type="button"
+            <Button
+              variant="primary"
+              size="md"
               onClick={() => { setDialogExisting(null); setDialogDefaultDate(undefined); setDialogOpen(true); }}
-              className="rounded-md border px-3 py-1.5 text-sm font-medium"
             >
-              New event <span className="opacity-60">(n)</span>
-            </button>
+              <Plus size={16} weight="bold" />
+              New event
+            </Button>
           </Can>
+        }
+      />
+
+      <div className="flex items-center justify-between mb-6 gap-3 flex-wrap">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={goPrev}
+            aria-label="Previous month"
+            className="rounded-md border border-line p-2 text-ink-muted hover:bg-paper-sunk transition-colors duration-fast press"
+          >
+            <CaretLeft size={16} weight="bold" />
+          </button>
+          <h2 className="text-h3 font-display text-ink tabular-nums min-w-[180px] text-center">
+            {MONTH_NAMES[viewMonth]} {viewYear}
+          </h2>
+          <button
+            type="button"
+            onClick={goNext}
+            aria-label="Next month"
+            className="rounded-md border border-line p-2 text-ink-muted hover:bg-paper-sunk transition-colors duration-fast press"
+          >
+            <CaretRight size={16} weight="bold" />
+          </button>
+          <Button variant="ghost" size="sm" onClick={goToday}>Today</Button>
         </div>
-      </header>
+      </div>
 
-      {events.isLoading ? <p className="text-sm opacity-70">Loading…</p> : null}
-      {events.error ? <p className="text-sm">Failed to load calendar.</p> : null}
-
-      {isDesktop ? (
+      <div className="hidden md:block">
         <CalendarGrid
           year={viewYear}
           month={viewMonth}
           events={events.data ?? []}
           onDayClick={(iso) => {
-            if (!yearLocked) openNewOnDate(iso);
+            if (yearLocked) return;
+            setDialogExisting(null);
+            setDialogDefaultDate(iso);
+            setDialogOpen(true);
           }}
-          onEventClick={openExisting}
+          onEventClick={(e) => { setDialogExisting(e); setDialogDefaultDate(undefined); setDialogOpen(true); }}
         />
-      ) : (
-        <ul className="flex flex-col gap-2">
-          {sortedEvents.map((evt) => (
-            <li key={evt.id}>
-              <button
-                type="button"
-                onClick={() => openExisting(evt)}
-                className="flex w-full flex-col items-stretch gap-1 rounded-md border p-3 text-left text-sm"
-              >
-                <div className="text-xs opacity-70">{evt.start_date} – {evt.end_date}</div>
-                <div className="font-medium">{evt.title}</div>
-                <div className="text-xs opacity-70">{evt.event_type_label}{evt.all_day ? '' : ` · ${evt.start_time ?? ''}–${evt.end_time ?? ''}`}</div>
-              </button>
-            </li>
-          ))}
-          {sortedEvents.length === 0 ? (
-            <li className="rounded-md border p-6 text-center opacity-70">No events this month.</li>
-          ) : null}
-        </ul>
-      )}
+      </div>
+
+      <ul className="md:hidden flex flex-col gap-2">
+        {sorted.map((evt) => (
+          <li key={evt.id}>
+            <button
+              type="button"
+              onClick={() => { setDialogExisting(evt); setDialogDefaultDate(undefined); setDialogOpen(true); }}
+              className="w-full bg-paper-raised border border-line rounded-md p-4 text-left press"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="text-caption tabular-nums text-ink-muted">
+                    {evt.start_date}
+                    {evt.end_date !== evt.start_date ? ` → ${evt.end_date}` : ''}
+                  </div>
+                  <div className="text-body font-medium text-ink mt-1 truncate">{evt.title}</div>
+                  <div className="text-caption text-ink-muted mt-1">{evt.event_type_label}</div>
+                </div>
+                <StampBadge tone={evt.visibility === 'admin' ? 'danger' : evt.visibility === 'staff' ? 'warning' : 'draft'}>
+                  {evt.visibility}
+                </StampBadge>
+              </div>
+            </button>
+          </li>
+        ))}
+        {sorted.length === 0 ? (
+          <li className="bg-paper-raised border border-line rounded-md p-6 text-center text-caption text-ink-muted">
+            No events this month.
+          </li>
+        ) : null}
+      </ul>
+
+      <div className="mt-6 flex flex-wrap items-center gap-3">
+        <Can permission="academic.calendar.manage">
+          <Button
+            variant="secondary"
+            size="md"
+            onClick={() => setOverrideDate(new Date().toISOString().slice(0, 10))}
+          >
+            <CalendarBlank size={16} weight="bold" />
+            School day override
+          </Button>
+        </Can>
+        <p className="text-caption text-ink-muted">
+          Shortcuts: <kbd className="rounded-sm border border-line px-1 font-mono">n</kbd> new ·{' '}
+          <kbd className="rounded-sm border border-line px-1 font-mono">←</kbd>{' '}
+          <kbd className="rounded-sm border border-line px-1 font-mono">→</kbd> navigate ·{' '}
+          <kbd className="rounded-sm border border-line px-1 font-mono">t</kbd> today
+        </p>
+      </div>
 
       <Can permission="academic.calendar.manage">
-        <button
-          type="button"
-          onClick={() => openOverride(new Date().toISOString().slice(0, 10))}
-          className="self-start rounded-md border px-3 py-1.5 text-xs"
-        >
-          School day override…
-        </button>
+        <MobileFAB
+          onClick={() => { setDialogExisting(null); setDialogDefaultDate(undefined); setDialogOpen(true); }}
+          icon={<Plus size={22} weight="bold" />}
+          label="New event"
+        />
       </Can>
 
       <CalendarEventDialog
         open={dialogOpen}
         onClose={() => setDialogOpen(false)}
-        yearId={yearForEvents}
+        yearId={yearId}
         yearLocked={yearLocked}
-        defaultDate={dialogDefaultDate}
+        {...(dialogDefaultDate ? { defaultDate: dialogDefaultDate } : {})}
         existing={dialogExisting}
       />
 
       <SchoolDayOverrideDialog
-        open={overrideOpen}
-        onClose={() => setOverrideOpen(false)}
+        open={!!overrideDate}
+        onClose={() => setOverrideDate('')}
         date={overrideDate}
         existing={null}
       />
-    </div>
+    </PageWrapper>
   );
 }

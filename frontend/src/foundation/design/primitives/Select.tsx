@@ -1,6 +1,6 @@
 import * as RadixSelect from '@radix-ui/react-select';
 import { Check, CaretDown } from '@phosphor-icons/react';
-import { forwardRef } from 'react';
+import { forwardRef, type AriaAttributes } from 'react';
 import { cn } from '../cn';
 
 export interface SelectOption {
@@ -15,6 +15,11 @@ export interface SelectProps {
   options: SelectOption[];
   placeholder?: string;
   disabled?: boolean;
+  required?: boolean;
+  id?: string;
+  'aria-describedby'?: string;
+  'aria-invalid'?: AriaAttributes['aria-invalid'];
+  'aria-required'?: boolean;
   className?: string;
   'aria-label'?: string;
 }
@@ -23,18 +28,30 @@ export function Select({
   value,
   onValueChange,
   options,
-  placeholder = 'Select…',
+  placeholder,
   disabled,
+  required,
+  id,
+  'aria-describedby': ariaDescribedBy,
+  'aria-invalid': ariaInvalid,
+  'aria-required': ariaRequired,
   className,
   'aria-label': ariaLabel,
 }: SelectProps) {
+  const emptyOption = options.find((option) => option.value === '');
+  const displayedOptions = options.filter((option) => option.value !== '');
+
   return (
-    <RadixSelect.Root value={value} onValueChange={onValueChange} disabled={disabled}>
+    <RadixSelect.Root value={value} onValueChange={onValueChange} disabled={disabled} required={required}>
       <RadixSelect.Trigger
+        id={id}
         aria-label={ariaLabel}
+        aria-describedby={ariaDescribedBy}
+        aria-invalid={ariaInvalid}
+        aria-required={ariaRequired}
         className={cn(
           'w-full bg-paper-sunk text-ink text-body rounded-md border border-line',
-          'px-3 h-10 flex items-center justify-between gap-2',
+          'touch-target px-3 h-10 flex items-center justify-between gap-2',
           'hover:border-line-strong',
           'focus:border-petrol focus:outline-none',
           'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]',
@@ -43,7 +60,7 @@ export function Select({
           className,
         )}
       >
-        <RadixSelect.Value placeholder={placeholder} />
+        <RadixSelect.Value placeholder={placeholder ?? emptyOption?.label ?? 'Select…'} />
         <RadixSelect.Icon>
           <CaretDown size={14} weight="bold" className="text-ink-muted" />
         </RadixSelect.Icon>
@@ -56,8 +73,12 @@ export function Select({
           className="z-50 bg-paper-raised border border-line rounded-md shadow-elev2 min-w-[var(--radix-select-trigger-width)] overflow-hidden"
         >
           <RadixSelect.Viewport className="p-1">
-            {options.map((opt) => (
-              <SelectItem key={opt.value} value={opt.value} disabled={opt.disabled}>
+            {displayedOptions.map((opt) => (
+              <SelectItem
+                key={opt.value}
+                value={opt.value}
+                {...(opt.disabled ? { disabled: true } : {})}
+              >
                 {opt.label}
               </SelectItem>
             ))}

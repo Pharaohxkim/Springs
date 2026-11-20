@@ -345,6 +345,7 @@ export function useCalendarEvents(args: api.ListCalendarArgs) {
       ttl_s: 900,
     },
     staleTime: 60_000,
+    enabled: !!args.year_id,
   });
 }
 

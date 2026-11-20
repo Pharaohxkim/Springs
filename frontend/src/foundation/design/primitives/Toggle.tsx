@@ -72,14 +72,16 @@ export interface SwitchProps {
   disabled?: boolean;
   label?: string;
   id?: string;
+  'aria-label'?: string;
 }
 
-export function Switch({ checked, onCheckedChange, disabled, label, id }: SwitchProps) {
+export function Switch({ checked, onCheckedChange, disabled, label, id, 'aria-label': ariaLabel }: SwitchProps) {
   const inputId = id ?? (label ? `switch-${label.replace(/\s+/g, '-').toLowerCase()}` : undefined);
   return (
     <label htmlFor={inputId} className="inline-flex items-center gap-3 cursor-pointer select-none">
       <RadixSwitch.Root
         id={inputId}
+        aria-label={ariaLabel}
         checked={checked}
         onCheckedChange={onCheckedChange}
         disabled={disabled}

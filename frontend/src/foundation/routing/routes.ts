@@ -17,6 +17,11 @@ export interface RouteMeta {
   devOnly?: boolean;
 }
 
+export interface NavigationGroup {
+  label: string;
+  routes: RouteMeta[];
+}
+
 export const ROUTES: RouteMeta[] = [
   {
     path: '/',
@@ -224,6 +229,25 @@ export const ROUTES: RouteMeta[] = [
 
 export function getVisibleRoutes(): RouteMeta[] {
   return ROUTES.filter((r) => !r.devOnly || import.meta.env.DEV);
+}
+
+export function getNavigationGroups(): NavigationGroup[] {
+  const grouped = new Map<string, RouteMeta[]>();
+
+  for (const route of getVisibleRoutes().filter((r) => r.nav === 'side')) {
+    const label = route.devOnly
+      ? 'Developer previews'
+      : route.path.startsWith('/identity')
+        ? 'People & access'
+        : route.path.startsWith('/academic')
+          ? 'Academic'
+          : 'Administration';
+    const group = grouped.get(label) ?? [];
+    group.push(route);
+    grouped.set(label, group);
+  }
+
+  return Array.from(grouped, ([label, routes]) => ({ label, routes }));
 }
 
 export function findRoute(path: string): RouteMeta | undefined {

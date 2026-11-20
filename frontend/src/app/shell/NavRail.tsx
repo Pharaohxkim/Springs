@@ -1,15 +1,22 @@
 import { NavLink } from 'react-router-dom';
-import { getVisibleRoutes } from '@/foundation/routing/routes';
+import { getNavigationGroups } from '@/foundation/routing/routes';
 import { useCan } from '@/foundation/permissions/useMyPermissions';
 
 export function NavRail() {
-  const visible = getVisibleRoutes().filter((r) => r.nav === 'side');
+  const groups = getNavigationGroups();
 
   return (
-    <nav className="hidden lg:flex flex-col w-56 border-r border-line bg-paper-sunk min-h-0">
-      <div className="py-3">
-        {visible.map((route) => (
-          <NavRailItem key={route.path} path={route.path} label={route.label} permission={route.permission} />
+    <nav aria-label="Primary navigation" className="hidden lg:flex flex-col w-56 border-r border-line bg-paper-sunk min-h-0 overflow-y-auto">
+      <div className="py-4">
+        {groups.map((group) => (
+          <section key={group.label} className="mb-4 last:mb-0">
+            <h2 className="px-6 pb-1 text-micro font-medium uppercase tracking-[0.08em] text-ink-faint">
+              {group.label}
+            </h2>
+            {group.routes.map((route) => (
+              <NavRailItem key={route.path} path={route.path} label={route.label} permission={route.permission} />
+            ))}
+          </section>
         ))}
       </div>
     </nav>

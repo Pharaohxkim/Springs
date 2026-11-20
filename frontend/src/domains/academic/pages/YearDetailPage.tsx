@@ -1,18 +1,15 @@
-// academic year detail page -> details on a particular academic year
-import { useEffect, useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { Lock, LockOpen, Pencil } from '@phosphor-icons/react';
+import { PageHeader, Button, Field, Input, StampBadge, Separator, RuledRule, Skeleton, EmptyState, ErrorState, useToast } from '@/foundation/design';
 import { Can } from '@/foundation/permissions';
-import {
-  useYear,
-  useUpdateYear,
-  useSetCurrentYear,
-  useLockYear,
-  useUnlockYear,
-} from '../hooks';
+import { PageWrapper, DetailLayout } from '@/domains/_shared/ui';
+import { useYear, useUpdateYear, useSetCurrentYear, useLockYear, useUnlockYear } from '../hooks';
 import { TermBadge } from '../components/Badges';
 
 export default function YearDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const toast = useToast();
   const { data, isLoading, error, refetch } = useYear(id);
   const update = useUpdateYear();
   const setCurrent = useSetCurrentYear();
@@ -23,167 +20,206 @@ export default function YearDetailPage() {
   const [name, setName] = useState('');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
-  const [notes, setNotes] = useState('');
 
-  useEffect(() => {
-    if (data) {
-      setName(data.name);
-      setStartDate(data.start_date);
-      setEndDate(data.end_date);
-      setNotes(data.notes ?? '');
-      setEditing(false);
-    }
-  }, [data?.id]);
-
-  if (isLoading) return <div className="p-6 text-sm opacity-70">Loading…</div>;
-  if (error || !data) return <div className="p-6 text-sm">Year not found.</div>;
-
-  const save = async () => {
-    await update.mutateAsync({
-      yearId: data.id,
-      patch: { name, start_date: startDate, end_date: endDate, notes: notes || null },
-    });
-    setEditing(false);
-    refetch();
-  };
+  if (isLoading) {
+    return (
+      <PageWrapper>
+        <Skeleton className="h-8 w-64 mb-6" />
+        <Skeleton className="h-64 w-full" />
+      </PageWrapper>
+    );
+  }
+  if (error) {
+    return (
+      <PageWrapper>
+        <ErrorState
+          title="Couldn't load this academic year"
+          message={error.message}
+          onRetry={() => { void refetch(); }}
+        />
+      </PageWrapper>
+    );
+  }
+  if (!data) {
+    return (
+      <PageWrapper>
+        <EmptyState title="Year not found" />
+      </PageWrapper>
+    );
+  }
 
   const isLocked = !!data.locked_at;
 
+  const beginEdit = () => {
+    setName(data.name);
+    setStartDate(data.start_date);
+    setEndDate(data.end_date);
+    setEditing(true);
+  };
+
+  const save = () => {
+    update.mutate(
+      { yearId: data.id, patch: { name, start_date: startDate, end_date: endDate } },
+      {
+        onSuccess: () => { toast.success('Year updated', name); setEditing(false); refetch(); },
+        onError: (err) => toast.error('Could not update', (err as Error).message),
+      },
+    );
+  };
+
   return (
-    <div className="mx-auto flex max-w-4xl flex-col gap-6 p-4 sm:p-6">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold">{data.name}</h1>
-          <div className="mt-1 text-sm opacity-70">
-            {data.start_date} – {data.end_date}
-          </div>
-          <div className="mt-1 text-xs">
-            {data.is_current ? 'Current year' : 'Not current'}
-            {isLocked ? ' · locked' : ''}
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Can permission="academic.year.manage">
-            {!data.is_current ? (
-              <button
-                type="button"
-                onClick={() => setCurrent.mutate(data.id)}
-                className="rounded-md border px-3 py-1.5 text-sm"
+    <PageWrapper>
+      <PageHeader
+        title={data.name}
+        subtitle={`${data.start_date} → ${data.end_date}`}
+        breadcrumb={[
+          { label: 'Home', to: '/' },
+          { label: 'Academic', to: '/academic' },
+          { label: 'Years', to: '/academic/years' },
+          { label: data.name },
+        ]}
+        actions={
+          <>
+            <Can permission="academic.year.manage">
+              {!data.is_current ? (
+                <Button
+                  variant="secondary"
+                  size="md"
+                  onClick={() => setCurrent.mutate(data.id, {
+                    onSuccess: () => toast.success('Set as current year', data.name),
+                  })}
+                >
+                  Set current
+                </Button>
+              ) : null}
+            </Can>
+            <Can permission="academic.year.manage">
+              <Button
+                variant="secondary"
+                size="md"
+                onClick={() =>
+                  (isLocked ? unlock : lock).mutate(data.id, {
+                    onSuccess: () => {
+                      toast.success(isLocked ? 'Year unlocked' : 'Year locked', data.name);
+                      refetch();
+                    },
+                  })
+                }
               >
-                Set current
-              </button>
-            ) : null}
-          </Can>
-          <Can permission="academic.year.manage">
-            {isLocked ? (
-              <button
-                type="button"
-                onClick={() => unlock.mutate(data.id)}
-                className="rounded-md border px-3 py-1.5 text-sm"
-              >
-                Unlock
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => lock.mutate(data.id)}
-                className="rounded-md border px-3 py-1.5 text-sm"
-              >
-                Lock
-              </button>
-            )}
-          </Can>
-          <Can permission="academic.year.manage">
-            <button
-              type="button"
-              onClick={() => setEditing((e) => !e)}
-              className="rounded-md border px-3 py-1.5 text-sm"
-            >
-              {editing ? 'Cancel edit' : 'Edit'}
-            </button>
-          </Can>
-        </div>
-      </header>
+                {isLocked ? <LockOpen size={16} weight="bold" /> : <Lock size={16} weight="bold" />}
+                {isLocked ? 'Unlock' : 'Lock'}
+              </Button>
+            </Can>
+            <Can permission="academic.year.manage">
+              {!editing && !isLocked ? (
+                <Button variant="primary" size="md" onClick={beginEdit}>
+                  <Pencil size={16} weight="bold" />
+                  Edit
+                </Button>
+              ) : null}
+            </Can>
+          </>
+        }
+      />
 
-      {editing ? (
-        <section className="flex flex-col gap-3 rounded-md border p-4">
-          <label className="flex flex-col gap-1 text-sm">
-            <span className="font-medium">Name</span>
-            <input
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="rounded-md border px-2 py-1.5"
-            />
-          </label>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <label className="flex flex-col gap-1 text-sm">
-              <span className="font-medium">Start date</span>
-              <input
-                type="date"
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-                className="rounded-md border px-2 py-1.5"
-              />
-            </label>
-            <label className="flex flex-col gap-1 text-sm">
-              <span className="font-medium">End date</span>
-              <input
-                type="date"
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-                className="rounded-md border px-2 py-1.5"
-              />
-            </label>
-          </div>
-          <label className="flex flex-col gap-1 text-sm">
-            <span className="font-medium">Notes</span>
-            <textarea
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              rows={2}
-              className="rounded-md border px-2 py-1.5"
-            />
-          </label>
-          <button
-            type="button"
-            onClick={save}
-            disabled={update.isPending}
-            className="self-end rounded-md border px-3 py-1.5 text-sm font-medium"
-          >
-            {update.isPending ? 'Saving…' : 'Save'}
-          </button>
-        </section>
-      ) : null}
-
-      <section>
-        <div className="mb-2 flex items-center justify-between">
-          <h2 className="text-sm font-semibold">Terms</h2>
-          <Link
-            to={`/academic/years/${data.id}/terms`}
-            className="text-xs underline opacity-70"
-          >
-            manage terms
-          </Link>
-        </div>
-        <ul className="flex flex-col gap-2">
-          {data.terms.map((t) => (
-            <li key={t.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3 text-sm">
-              <div>
-                <Link to={`/academic/terms/${t.id}`} className="font-medium underline">
-                  {t.name}
-                </Link>
-                <div className="mt-1 text-xs opacity-70">
-                  {t.start_date} – {t.end_date}
+      <DetailLayout
+        main={
+          <>
+            {editing ? (
+              <form
+                className="bg-paper-raised border border-line rounded-md p-5 flex flex-col gap-4"
+                onSubmit={(event: FormEvent<HTMLFormElement>) => {
+                  event.preventDefault();
+                  save();
+                }}
+              >
+                <Field label="Name" required>
+                  <Input value={name} onChange={(e) => setName(e.target.value)} />
+                </Field>
+                <div className="grid grid-cols-2 gap-3">
+                  <Field label="Start date" required>
+                    <Input
+                      type="date"
+                      value={startDate}
+                      onChange={(e) => setStartDate(e.target.value)}
+                      max={endDate || undefined}
+                    />
+                  </Field>
+                  <Field label="End date" required>
+                    <Input
+                      type="date"
+                      value={endDate}
+                      onChange={(e) => setEndDate(e.target.value)}
+                      min={startDate || undefined}
+                    />
+                  </Field>
                 </div>
+                <div className="flex justify-end gap-2">
+                  <Button type="button" variant="secondary" size="md" onClick={() => setEditing(false)}>Cancel</Button>
+                  <Button type="submit" variant="primary" size="md" loading={update.isPending}>Save</Button>
+                </div>
+              </form>
+            ) : null}
+
+            <section className="bg-paper-raised border border-line rounded-md p-5">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-h4 font-display text-ink">Terms</h2>
+                <Link to={`/academic/years/${data.id}/terms`} className="text-caption text-petrol hover:underline">
+                  manage terms
+                </Link>
               </div>
-              <TermBadge term={t} />
-            </li>
-          ))}
-          {data.terms.length === 0 ? (
-            <li className="rounded-md border p-3 text-sm opacity-70">No terms.</li>
-          ) : null}
-        </ul>
-      </section>
-    </div>
+              {data.terms.length === 0 ? (
+                <p className="text-small text-ink-muted">No terms in this year.</p>
+              ) : (
+                <ul className="flex flex-col">
+                  {data.terms.map((t) => (
+                    <li key={t.id} className="border-t border-line first:border-t-0">
+                      <Link
+                        to={`/academic/terms/${t.id}`}
+                        className="flex flex-wrap items-center justify-between gap-3 py-3 hover:bg-paper-sunk/40 transition-colors duration-fast rounded-sm px-2 -mx-2"
+                      >
+                        <div>
+                          <div className="text-small font-medium text-ink">{t.name}</div>
+                          <div className="text-caption tabular-nums text-ink-muted">
+                            {t.start_date} → {t.end_date}
+                          </div>
+                        </div>
+                        <TermBadge term={t} />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </>
+        }
+        sidebar={
+          <>
+            <section className="bg-paper-raised border border-line rounded-md p-4">
+              <dl className="flex flex-col gap-3 text-small">
+                <div className="flex items-center justify-between">
+                  <dt className="text-caption text-ink-muted">Status</dt>
+                  <dd className="flex gap-1">
+                    {data.is_current ? <StampBadge tone="success">current</StampBadge> : null}
+                    {isLocked ? <StampBadge tone="warning">locked</StampBadge> : null}
+                    {!data.is_current && !isLocked ? <span className="text-caption text-ink-muted">—</span> : null}
+                  </dd>
+                </div>
+                <Separator />
+                <div className="flex items-center justify-between">
+                  <dt className="text-caption text-ink-muted">Terms</dt>
+                  <dd className="tabular-nums text-ink">{data.terms.length}</dd>
+                </div>
+              </dl>
+              <RuledRule className="my-3" />
+              <div className="text-caption text-ink-muted">
+                <div>Created</div>
+                <div className="text-ink">{new Date(data.created_at).toLocaleDateString()}</div>
+              </div>
+            </section>
+          </>
+        }
+      />
+    </PageWrapper>
   );
 }

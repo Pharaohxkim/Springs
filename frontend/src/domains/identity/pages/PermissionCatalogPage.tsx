@@ -1,42 +1,77 @@
+import { useMemo } from 'react';
+import { PageHeader, StampBadge, Skeleton, RuledRule } from '@/foundation/design';
+import { PageWrapper } from '@/domains/_shared/ui';
 import { usePermissions } from '../hooks';
 
 export default function PermissionCatalogPage() {
-  const { data, isLoading, error } = usePermissions();
+  const { data, isLoading } = usePermissions();
 
-  if (isLoading) return <div className="p-6 text-sm opacity-70">Loading…</div>;
-  if (error) return <div className="p-6 text-sm">Failed to load permissions.</div>;
-
-  const grouped = (data ?? []).reduce<Record<string, typeof data>>((acc, p) => {
-    (acc[p.domain] ??= [] as never).push(p);
-    return acc;
-  }, {});
+  const grouped = useMemo(() => {
+    const map = new Map<string, typeof data>();
+    for (const p of data ?? []) {
+      const arr = map.get(p.domain) ?? [];
+      arr.push(p);
+      map.set(p.domain, arr);
+    }
+    return Array.from(map.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+  }, [data]);
 
   return (
-    <div className="flex flex-col gap-6 p-6">
-      <h1 className="text-xl font-semibold">Permission catalog</h1>
-      {Object.entries(grouped).sort().map(([domain, items]) => (
-        <section key={domain}>
-          <h2 className="mb-2 text-sm font-semibold capitalize">{domain}</h2>
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b text-left">
-                <th className="py-1">Code</th>
-                <th>Scope</th>
-                <th>Description</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(items ?? []).map((p) => (
-                <tr key={p.code} className="border-b">
-                  <td className="py-1 font-mono text-xs">{p.code}</td>
-                  <td className="text-xs">{p.scope_kind}</td>
-                  <td className="opacity-70">{p.description}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
-      ))}
-    </div>
+    <PageWrapper>
+      <PageHeader
+        title="Permission catalog"
+        subtitle="Every permission that exists in the system. Domains add to this catalog; nothing is repurposed."
+        breadcrumb={[
+          { label: 'Home', to: '/' },
+          { label: 'Identity', to: '/identity/users' },
+          { label: 'Permissions' },
+        ]}
+      />
+
+      {isLoading ? (
+        <div className="flex flex-col gap-6">
+          {[1, 2, 3].map((i) => <Skeleton key={i} className="h-32 w-full" />)}
+        </div>
+      ) : (
+        <div className="flex flex-col gap-8">
+          {grouped.map(([domain, perms]) => (
+            <section key={domain}>
+              <h2 className="text-h4 font-display text-ink mb-1 capitalize">{domain}</h2>
+              <p className="text-caption text-ink-muted mb-3">
+                {perms?.length ?? 0} permission{perms?.length === 1 ? '' : 's'}
+              </p>
+              <div className="bg-paper-raised border border-line rounded-md overflow-hidden">
+                <table className="w-full">
+                  <thead>
+                    <tr className="bg-paper-sunk text-left">
+                      <th className="px-4 py-2.5 text-micro uppercase tracking-[0.08em] text-ink-muted font-medium">Code</th>
+                      <th className="px-4 py-2.5 text-micro uppercase tracking-[0.08em] text-ink-muted font-medium">Scope</th>
+                      <th className="px-4 py-2.5 text-micro uppercase tracking-[0.08em] text-ink-muted font-medium">Description</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(perms ?? []).map((p) => (
+                      <tr key={p.code} className="border-t border-line hover:bg-paper-sunk/40 transition-colors duration-fast">
+                        <td className="px-4 py-3 text-small font-mono text-ink">{p.code}</td>
+                        <td className="px-4 py-3">
+                          <StampBadge tone={p.scope_kind === 'global' ? 'draft' : 'warning'}>
+                            {p.scope_kind}
+                          </StampBadge>
+                        </td>
+                        <td className="px-4 py-3 text-small text-ink-muted">{p.description}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          ))}
+          <RuledRule />
+          <p className="text-caption text-ink-muted">
+            {data?.length ?? 0} permissions across {grouped.length} domain{grouped.length === 1 ? '' : 's'}.
+          </p>
+        </div>
+      )}
+    </PageWrapper>
   );
 }

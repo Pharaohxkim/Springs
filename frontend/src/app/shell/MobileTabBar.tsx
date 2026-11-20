@@ -33,7 +33,7 @@ export function MobileTabBar() {
                 <NavLink
                   to={r.path.replace('/:section', '/profile')}
                   className={({ isActive }) =>
-                    `flex flex-col items-center gap-0.5 py-2 text-micro uppercase tracking-[0.06em] ${
+                    `flex min-h-11 flex-col items-center justify-center gap-0.5 py-2 text-micro uppercase tracking-[0.06em] ${
                       isActive ? 'text-petrol' : 'text-ink-muted'
                     }`
                   }
@@ -49,7 +49,7 @@ export function MobileTabBar() {
               <button
                 type="button"
                 onClick={() => setDrawerOpen(true)}
-                className="w-full flex flex-col items-center gap-0.5 py-2 text-micro uppercase tracking-[0.06em] text-ink-muted"
+                className="w-full min-h-11 flex flex-col items-center justify-center gap-0.5 py-2 text-micro uppercase tracking-[0.06em] text-ink-muted"
               >
                 More
               </button>

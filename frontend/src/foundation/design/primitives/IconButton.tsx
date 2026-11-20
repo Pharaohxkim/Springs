@@ -16,6 +16,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
         'transition-colors duration-fast',
         'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]',
         'disabled:opacity-50 disabled:pointer-events-none',
+        'touch-target',
         size === 'sm' ? 'h-8 w-8' : 'h-10 w-10',
         className,
       )}

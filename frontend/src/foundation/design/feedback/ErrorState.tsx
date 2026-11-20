@@ -9,7 +9,7 @@ export interface ErrorStateProps {
 
 export function ErrorState({ title = 'Something went wrong', message, onRetry }: ErrorStateProps) {
   return (
-    <div className="flex flex-col items-center text-center py-16 px-6 rounded-md border border-state-danger/30 bg-paper-raised">
+    <div role="alert" className="flex flex-col items-center text-center py-16 px-6 rounded-md border border-state-danger/30 bg-paper-raised">
       <WarningCircle size={40} weight="regular" className="text-state-danger" />
       <h3 className="font-display text-h3 text-ink mt-4">{title}</h3>
       <p className="text-small text-ink-muted mt-2 max-w-md">{message}</p>
