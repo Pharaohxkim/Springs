@@ -15,7 +15,8 @@ export function parseCsv(text: string): { headers: string[]; rows: Record<string
     return { headers: [], rows: [] };
   }
 
-  const [headerRow, ...dataRows] = lines;
+  const headerRow = lines[0] ?? [];
+  const dataRows = lines.slice(1);
   const headers = headerRow.map((h) => h.trim());
 
   const rows: Record<string, string>[] = [];
@@ -23,7 +24,8 @@ export function parseCsv(text: string): { headers: string[]; rows: Record<string
     if (cells.length === 1 && cells[0] === '') continue; // skip empty trailing lines
     const row: Record<string, string> = {};
     for (let i = 0; i < headers.length; i++) {
-      row[headers[i]] = cells[i] ?? '';
+      const header = headers[i];
+      if (header !== undefined) row[header] = cells[i] ?? '';
     }
     rows.push(row);
   }

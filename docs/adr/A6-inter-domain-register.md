@@ -94,6 +94,11 @@ where the dependency closes.
 | D-39 | `promotion_log.student_id` FK | 1 → 2 | Domain 2 freeze (additive migration `0016`) — closes D-01 |
 | D-40 | `useCurrentAcademicContext` hook for current year/term | all → 1 | **Resolved at Domain 1 freeze** |
 | D-41 | `academic_is_school_day(date)` helper | 5 → 1 | **Resolved at Domain 1 freeze** |
+| D-42 | `people_student_events` pg_notify channel | 8 → 2 | **Resolved at Domain 2 Part 2.1 freeze** |
+| D-43 | `people_guardian_events` pg_notify channel | 8 → 2 | Domain 2 Part 2.2 freeze |
+| D-44 | `people_list_stream_roster(stream_id)` helper for slot contributions | 1 → 2 | Domain 2 Part 2.5 freeze |
+| D-45 | Student self-service portal UI (relies on `students.profile_id`) | 2 internal | v2.1.x |
+| D-46 | Server-side PDF ID card via `render_pdf` job | 2 internal | v2.1.1 |
 
 
 ## Test fixture entries (T-series)
@@ -114,6 +119,7 @@ domain can be signed off. This series tracks the fixtures themselves.
 | T-08 | Non-admin trying to self-promote | Domain 0 test 7 | **Resolved at Domain 0 freeze** — `assign_role` / `identity_assign_role` / `grant_permission` block self-target |
 | T-09 | Real non-admin teacher seeing read-only academic views | Domain 1 test 2.10 | After Domain 1 + T-01 |
 | T-10 | Baseline academic year + 3 terms + 4 streams + 1 class teacher (teacher1@springs.test) | Domain 1 walkthrough, Domain 2, 3, 5 dev/test | **Resolved at Domain 1 freeze** — see `supabase/seed/academic-fixture.sql` |
+| T-05 | Student with self-access | Domain 5 test 5.14; Domain 4 student RLS test; Domain 6 student page | **Partially resolved at Domain 2 Part 2.1 freeze** — `student1@springs.test` fixture + `students.profile_id` linkage both live. Full resolution when Part 2.2 provides the guardian side of RLS testing. |
 
 Fixtures live in `supabase/seed/test-fixtures.sql` and are applied only to
 staging and test environments, never production.

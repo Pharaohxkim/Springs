@@ -43,7 +43,7 @@ class StudentsImport:
 
     def commit_row(self, parsed: dict) -> None:
         client = get_client()
-        client.rpc("create_student", {"p_payload": parsed}).execute()
+        client.rpc("people_create_student", {"p_payload": parsed}).execute()
 
 
 register(StudentsImport())

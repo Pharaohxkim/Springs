@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useNotes, useCreateNote, useUpdateNote, useDeleteNote } from '../hooks/useNotes';
+import { Button } from '@/foundation/design';
 import { PrintButton } from '@/foundation/documents';
 import { ExportButton } from '@/foundation/export';
 import { ImportWizard } from '@/foundation/imports';
@@ -18,7 +19,6 @@ export default function SmokePage() {
   const [newBody, setNewBody] = useState('');
   const [editing, setEditing] = useState<{ id: string; title: string; body: string } | null>(null);
   const [importOpen, setImportOpen] = useState(false);
-  const { refresh } = useNotes();
   const { otherEditing, broadcastEditing } = useNotesCrossDevice();
 
   const handleCreate = (e: FormEvent) => {

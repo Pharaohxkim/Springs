@@ -73,7 +73,7 @@ export function ImportWizard<T>({ open, onOpenChange, definition }: ImportWizard
     const updated = [...rows];
     for (let i = 0; i < updated.length; i++) {
       const row = updated[i];
-      if (row.state !== 'valid' || !row.parsed) continue;
+      if (!row || row.state !== 'valid' || row.parsed === null) continue;
       updated[i] = { ...row, state: 'committing' };
       setRows([...updated]);
       try {

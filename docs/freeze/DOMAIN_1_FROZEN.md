@@ -198,3 +198,31 @@ resolved at Domain 0 freeze.
 ## Revision history
 
 - v1.0.0 — 2026-11-18 — Initial freeze.
+
+
+
+
+
+
+
+
+
+
+## Revision history
+
+- v1.0.0 — 2026-11-18 — Initial freeze.
+- v1.1.0 — 2026-11-19 — UI redesign. No API, hook, RPC, or behavior changes.
+  All pages rebuilt against the design reference:
+  - `AcademicHomePage` — dashboard with setup checklist, stat cards, keyboard shortcuts hint
+  - `YearsPage` — DataTable + FormDrawer for create + mobile FAB
+  - `YearDetailPage` — `DetailLayout` (main = terms list, sidebar = status + metadata)
+  - `TermDetailPage` — `DetailLayout` with readiness panels in main, status in sidebar
+  - `GradesPage` — clean row list with Toggle switches
+  - `StreamsPage` — DataTable + FormDrawer for create + clone drawer + mobile FAB
+  - `StreamDetailPage` — `DetailLayout` (main = overview + slots, sidebar = status/metadata)
+  - `CalendarPage` — proper calendar grid on desktop, event list on mobile, FAB for new events
+  - `EventTypesPage` — clean row list with Toggle switches
+  - Deleted: `components/StreamFormDialog.tsx` (replaced by inline FormDrawer),
+    `hooks/useMediaQuery.ts` and `hooks/useKeyboardShortcuts.ts` (moved to `_shared/ui/hooks`).
+  - Note: `components/Dialog.tsx` retained for the four modal helpers
+    (TermCloseDialog, TermReopenDialog, CalendarEventDialog, SchoolDayOverrideDialog).

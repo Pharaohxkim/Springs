@@ -185,6 +185,66 @@ export const ROUTES: RouteMeta[] = [
   },
   // ---- End Domain 1 ------------------------------------------------------
 
+
+  // ---- Domain 2 — People (Part 2.1: Students core) -----------------------
+  {
+    path: '/people',
+    label: 'People',
+    permission: 'people.student.read',
+    nav: 'side',
+    component: lazy(() => import('@/domains/people/pages/PeopleHomePage')),
+  },
+  {
+    path: '/people/students',
+    label: 'Students',
+    permission: 'people.student.read',
+    nav: 'hidden',
+    component: lazy(() => import('@/domains/people/pages/StudentListPage')),
+    parentPath: '/people',
+  },
+  {
+    path: '/people/students/new',
+    label: 'New student',
+    permission: 'people.student.create',
+    nav: 'hidden',
+    component: lazy(() => import('@/domains/people/pages/StudentNewPage')),
+    parentPath: '/people/students',
+  },
+  {
+    path: '/people/students/:id',
+    label: 'Student',
+    permission: 'people.student.read',
+    nav: 'hidden',
+    component: lazy(() => import('@/domains/people/pages/StudentDetailPage')),
+    parentPath: '/people/students',
+    resolveCrumb: (params) => params.id ? `Student ${params.id.slice(0, 8)}` : 'Student',
+  },
+  {
+    path: '/people/students/:id/edit',
+    label: 'Edit student',
+    permission: 'people.student.update',
+    nav: 'hidden',
+    component: lazy(() => import('@/domains/people/pages/StudentEditPage')),
+    parentPath: '/people/students',
+  },
+  {
+    path: '/people/students/:id/id-card',
+    label: 'ID card',
+    permission: 'people.student.read',
+    nav: 'hidden',
+    component: lazy(() => import('@/domains/people/pages/StudentIdCardPage')),
+    parentPath: '/people/students',
+  },
+  {
+    path: '/people/alumni',
+    label: 'Alumni',
+    permission: 'people.student.read',
+    nav: 'hidden',
+    component: lazy(() => import('@/domains/people/pages/AlumniPage')),
+    parentPath: '/people',
+  },
+  // ---- End Domain 2 Part 2.1 ---------------------------------------------
+
   {
     path: '/_smoke',
     label: 'Smoke (dev)',

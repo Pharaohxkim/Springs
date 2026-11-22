@@ -1,0 +1,60 @@
+import type { StudentStatus } from './types';
+
+export const STUDENT_STATUSES: StudentStatus[] = [
+  'active',
+  'suspended',
+  'graduated',
+  'transferred',
+  'withdrawn',
+  'expelled',
+];
+
+export const EXIT_STATUSES: StudentStatus[] = [
+  'graduated',
+  'transferred',
+  'withdrawn',
+  'expelled',
+];
+
+export const STATUS_LABELS: Record<StudentStatus, string> = {
+  active: 'Active',
+  suspended: 'Suspended',
+  graduated: 'Graduated',
+  transferred: 'Transferred',
+  withdrawn: 'Withdrawn',
+  expelled: 'Expelled',
+};
+
+export const STATUS_TONES: Record<
+  StudentStatus,
+  'success' | 'warning' | 'danger' | 'neutral' | 'draft'
+> = {
+  active: 'success',
+  suspended: 'warning',
+  graduated: 'neutral',
+  transferred: 'neutral',
+  withdrawn: 'draft',
+  expelled: 'danger',
+};
+
+export const GENDER_LABELS: Record<string, string> = {
+  female: 'Female',
+  male: 'Male',
+  other: 'Other',
+  unspecified: 'Unspecified',
+};
+
+export function isExited(status: StudentStatus): boolean {
+  return EXIT_STATUSES.includes(status);
+}
+
+export function ageFromDob(dobIso: string): number {
+  const dob = new Date(dobIso);
+  const now = new Date();
+  let years = now.getFullYear() - dob.getFullYear();
+  const m = now.getMonth() - dob.getMonth();
+  if (m < 0 || (m === 0 && now.getDate() < dob.getDate())) {
+    years -= 1;
+  }
+  return years;
+}

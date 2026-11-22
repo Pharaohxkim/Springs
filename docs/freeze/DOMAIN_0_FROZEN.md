@@ -137,3 +137,27 @@ foundation-owned.
 ## Revision history
 
 - v1.0.0 — 2026-11-17 — Initial freeze.
+
+
+
+
+
+
+
+
+
+
+## Revision history
+
+- v1.1.0 — 2026-11-19 — UI redesign. No API, hook, RPC, or behavior changes.
+  All pages rebuilt against the design reference:
+  - `UserListPage` — page-header + filter toolbar + styled DataTable + ContextMenu row actions + mobile FAB
+  - `UserDetailPage` — `DetailLayout` (main = roles + overrides + slots, sidebar = profile card + quick links)
+  - `InviteUserPage` — inline form + pending list with cancel
+  - `RoleListPage` — DataTable + FormDrawer for create
+  - `RoleDetailPage` — `DetailLayout` with matrix + name + metadata sidebar
+  - `PermissionCatalogPage` — grouped sections with StampBadge scope indicators
+  - `AuditLogPage` — DataTable + filter
+  - `SchoolProfilePage` — grouped form fields, aligned with the reference pattern
+  - `_shared/ui/` created (PageWrapper, DataTable, FormDrawer, DetailLayout, SearchInput, MobileFAB, hooks).
+  - New UI conventions: toasts on successful mutations (previously silent), inline error messages.

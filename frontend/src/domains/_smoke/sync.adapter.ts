@@ -19,7 +19,7 @@ export const smokeSyncAdapter: SyncAdapter = {
   async push(item: OutboxItem): Promise<PushResult> {
     if (item.action === 'create') {
       const { title, body } = item.payload as CreatePayload;
-      const { data, error } = await supabase.rpc('create_smoke_note', { p_title: title, p_body: body });
+      const { error } = await supabase.rpc('create_smoke_note', { p_title: title, p_body: body });
       if (error) return classifyError(error);
       return { ok: true };
     }

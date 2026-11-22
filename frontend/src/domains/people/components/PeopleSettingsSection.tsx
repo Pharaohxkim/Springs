@@ -1,0 +1,10 @@
+import { Link } from 'react-router-dom';
+
+export function PeopleSettingsSection() {
+  return (
+    <div className="flex flex-col gap-2">
+      <Link to="/people/students" className="underline">Students</Link>
+      <Link to="/people/alumni" className="underline">Alumni</Link>
+    </div>
+  );
+}
