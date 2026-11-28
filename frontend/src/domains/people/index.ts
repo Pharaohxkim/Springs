@@ -17,6 +17,20 @@ export type {
   UpdateStudentPatch,
 } from './types';
 
+export type {
+  GuardianRelationship,
+  GuardianListItem,
+  GuardianListPage,
+  GuardianDetail,
+  GuardianLinkedStudent,
+  GuardianLink,
+  GuardianSearchResult,
+  SiblingInfo,
+  CreateGuardianPayload,
+  UpdateGuardianPatch,
+  CreateAndLinkGuardianArgs,
+} from './types';
+
 export {
   STUDENT_STATUSES,
   EXIT_STATUSES,
@@ -28,8 +42,20 @@ export {
 } from './constants';
 
 export {
+  GUARDIAN_RELATIONSHIPS,
+  RELATIONSHIP_LABELS,
+} from './constants'
+
+export {
   useStudent,
   useStudentHistory,
   useStudentsInfinite,
+  useStudentOverviewCounts,
   useAlumniInfinite,
+} from './hooks';
+
+export {
+  useGuardian,
+  useStudentGuardians,
+  useStudentSiblings,
 } from './hooks';

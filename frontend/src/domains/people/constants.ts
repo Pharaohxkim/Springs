@@ -1,4 +1,5 @@
-import type { StudentStatus } from './types';
+import type { StudentGender, StudentStatus } from './types';
+import type { GuardianRelationship } from './types';
 
 export const STUDENT_STATUSES: StudentStatus[] = [
   'active',
@@ -37,11 +38,29 @@ export const STATUS_TONES: Record<
   expelled: 'danger',
 };
 
-export const GENDER_LABELS: Record<string, string> = {
+export const GENDER_LABELS: Record<StudentGender, string> = {
   female: 'Female',
   male: 'Male',
   other: 'Other',
   unspecified: 'Unspecified',
+};
+
+export const GUARDIAN_RELATIONSHIPS: GuardianRelationship[] = [
+  'father',
+  'mother',
+  'guardian',
+  'sponsor',
+  'sibling',
+  'other',
+];
+
+export const RELATIONSHIP_LABELS: Record<GuardianRelationship, string> = {
+  father: 'Father',
+  mother: 'Mother',
+  guardian: 'Guardian',
+  sponsor: 'Sponsor',
+  sibling: 'Sibling',
+  other: 'Other',
 };
 
 export function isExited(status: StudentStatus): boolean {

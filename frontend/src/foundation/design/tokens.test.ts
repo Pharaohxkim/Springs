@@ -50,6 +50,8 @@ describe('design tokens', () => {
 
   it('keeps the token scales non-empty', () => {
     expect(Object.keys(tokens.space).length).toBeGreaterThan(8);
+    expect(tokens.space['11']).toBe(tokens.touchTarget);
+    expect(tokens.space['14']).toBe('56px');
     expect(Object.keys(tokens.fontSize)).toEqual(
       expect.arrayContaining(['display', 'h1', 'body', 'caption', 'stamp']),
     );

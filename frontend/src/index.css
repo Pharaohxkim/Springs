@@ -18,42 +18,42 @@
   color-scheme: light;
 
   /* Surfaces */
-  --paper: #F5EFE3;
-  --paper-raised: #FBF7EE;
-  --paper-sunk: #EDE5D6;
+  --paper: #f5efe3;
+  --paper-raised: #fbf7ee;
+  --paper-sunk: #ede5d6;
 
   /* Text */
-  --ink: #1A1714;
-  --ink-muted: #5C554B;
-  --ink-faint: #6E665B;
-  --ink-disabled: #8B8378;
-  --ink-inverse: #FBF7EE;
+  --ink: #1a1714;
+  --ink-muted: #5c554b;
+  --ink-faint: #6e665b;
+  --ink-disabled: #8b8378;
+  --ink-inverse: #fbf7ee;
 
   /* Brand */
-  --petrol: #1F3A38;
+  --petrol: #1f3a38;
   --petrol-hover: #244441;
   --petrol-press: #193230;
 
   /* Accent — `--brass` is never text; use `--brass-ink` */
-  --brass: #A87537;
-  --brass-soft: #E9DCC2;
-  --brass-ink: #7A5220;
-  --brass-ink-hover: #6E4A1B;
-  --brass-print: #8C5A1E;
+  --brass: #a87537;
+  --brass-soft: #e9dcc2;
+  --brass-ink: #7a5220;
+  --brass-ink-hover: #6e4a1b;
+  --brass-print: #8c5a1e;
 
   /* State */
-  --state-ok: #3E6B4E;
-  --state-warn: #8A5720;
-  --state-danger: #9A3A2A;
-  --state-info: #5C554B;
+  --state-ok: #3e6b4e;
+  --state-warn: #8a5720;
+  --state-danger: #9a3a2a;
+  --state-info: #5c554b;
 
   /* Lines */
-  --line: #D8CFBE;
-  --line-strong: #B8AC97;
-  --line-input: #857A65;
-  --rule-motif: #E3DACA;
+  --line: #d8cfbe;
+  --line-strong: #b8ac97;
+  --line-input: #857a65;
+  --rule-motif: #e3daca;
 
-  --focus-ring: #A87537;
+  --focus-ring: #a87537;
 
   /* Shape */
   --radius-sm: 4px;
@@ -64,7 +64,7 @@
   /* Elevation */
   --elev-1: 0 1px 2px rgba(26, 23, 20, 0.06), 0 1px 3px rgba(26, 23, 20, 0.04);
   --elev-2: 0 2px 6px rgba(26, 23, 20, 0.08), 0 4px 12px rgba(26, 23, 20, 0.05);
-  --elev-3: 0 8px 24px rgba(26, 23, 20, 0.10), 0 4px 8px rgba(26, 23, 20, 0.06);
+  --elev-3: 0 8px 24px rgba(26, 23, 20, 0.1), 0 4px 8px rgba(26, 23, 20, 0.06);
 
   /* Motion */
   --duration-fast: 120ms;
@@ -102,10 +102,15 @@
    * do not render with 144pt hairlines; SOFT and WONK stay at 0 (ignored if
    * the shipped font file does not carry those axes).
    */
-  h1, h2, h3, h4 {
+  h1,
+  h2,
+  h3,
+  h4 {
     font-family: 'Fraunces Variable', Georgia, serif;
     font-optical-sizing: auto;
-    font-variation-settings: 'SOFT' 0, 'WONK' 0;
+    font-variation-settings:
+      'SOFT' 0,
+      'WONK' 0;
     font-weight: 500;
     margin: 0;
   }
@@ -127,8 +132,9 @@
 
   /* The press feel — applied via a utility class, not globally. */
   .press {
-    transition: transform var(--duration-fast) var(--ease-standard),
-                background-color var(--duration-fast) var(--ease-standard);
+    transition:
+      transform var(--duration-fast) var(--ease-standard),
+      background-color var(--duration-fast) var(--ease-standard);
   }
   .press:active {
     transform: scale(0.98);
@@ -139,7 +145,9 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after {
+    *,
+    *::before,
+    *::after {
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
@@ -152,10 +160,30 @@
 }
 
 @layer utilities {
+  .app-viewport {
+    height: 100vh;
+    height: 100dvh;
+  }
+
   @media (hover: none) {
     .touch-target {
       min-width: 44px;
       min-height: 44px;
+    }
+  }
+
+  .row-action-reveal {
+    transition: opacity var(--duration-fast) var(--ease-standard);
+  }
+
+  @media (hover: hover) {
+    .row-action-reveal {
+      opacity: 0;
+    }
+
+    .list-row:hover .row-action-reveal,
+    .list-row:focus-within .row-action-reveal {
+      opacity: 1;
     }
   }
 

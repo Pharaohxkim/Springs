@@ -24,6 +24,23 @@ export interface ListStudentsArgs {
   offset?: number;
 }
 
+export interface StudentOverviewCounts {
+  active: number;
+  suspended: number;
+}
+
+export async function getStudentOverviewCounts(): Promise<StudentOverviewCounts> {
+  const [active, suspended] = await Promise.all([
+    listStudents({ status: 'active', include_exited: false, limit: 1, offset: 0 }),
+    listStudents({ status: 'suspended', include_exited: false, limit: 1, offset: 0 }),
+  ]);
+
+  return {
+    active: active.total,
+    suspended: suspended.total,
+  };
+}
+
 export async function listStudents(args: ListStudentsArgs): Promise<StudentListPage> {
   return unwrap(
     await supabase.rpc('people_list_students', {

@@ -1,21 +1,23 @@
-import { NavLink } from 'react-router-dom';
-import { House, Gear } from '@phosphor-icons/react';
-import { useMemo, useState, type ReactElement } from 'react';
-import { getVisibleRoutes } from '@/foundation/routing/routes';
-import { useCan } from '@/foundation/permissions/useMyPermissions';
+import { NavLink, matchPath, useLocation } from 'react-router-dom';
+import { GearIcon, HouseIcon } from '@phosphor-icons/react';
+import { useState, type ReactElement } from 'react';
+import { useVisibleNavigation } from './useVisibleNavigation';
 import { MobileDrawer } from './MobileDrawer';
 
 const ICONS: Record<string, ReactElement> = {
-  '/': <House size={20} weight="regular" />,
-  '/settings/:section': <Gear size={20} weight="regular" />,
+  '/': <HouseIcon size={20} weight="regular" />,
+  '/settings/:section': <GearIcon size={20} weight="regular" />,
 };
 
 export function MobileTabBar() {
-  const routes = useMemo(() => getVisibleRoutes(), []);
+  const { pathname } = useLocation();
+  const { tabs, groups } = useVisibleNavigation();
   const [drawerOpen, setDrawerOpen] = useState(false);
 
-  const tabs = routes.filter((r) => r.nav === 'tab');
-  const more = routes.filter((r) => r.nav === 'side');
+  const more = groups.flatMap((group) => group.routes);
+  const moreIsActive = more.some((route) =>
+    Boolean(matchPath({ path: route.path, end: route.path === '/' }, pathname)),
+  );
 
   return (
     <>
@@ -26,20 +28,30 @@ export function MobileTabBar() {
       >
         <ul className="flex">
           {tabs.map((r) => {
-            const { allowed } = useCan(r.permission ?? 'identity.user.read');
-            if (r.permission !== null && !allowed) return null;
+            const tabTo =
+              r.path === '/settings/:section' && pathname.startsWith('/settings/')
+                ? pathname
+                : r.path.replace('/:section', '/profile');
             return (
               <li key={r.path} className="flex-1">
                 <NavLink
-                  to={r.path.replace('/:section', '/profile')}
-                  className={({ isActive }) =>
-                    `flex min-h-11 flex-col items-center justify-center gap-0.5 py-2 text-micro uppercase tracking-[0.06em] ${
-                      isActive ? 'text-petrol' : 'text-ink-muted'
-                    }`
-                  }
+                  to={tabTo}
+                  end={r.path === '/'}
+                  className={({ isActive }) => {
+                    return `touch-target relative flex h-14 flex-col items-center justify-center gap-0.5 py-2 text-micro uppercase tracking-[0.06em] transition-colors duration-fast motion-reduce:transition-none ${
+                      isActive ? 'font-semibold text-petrol' : 'text-ink-muted hover:text-ink'
+                    }`;
+                  }}
                 >
-                  {ICONS[r.path] ?? null}
-                  {r.label}
+                  {({ isActive }) => (
+                    <>
+                      {isActive && (
+                        <span aria-hidden className="absolute top-0 h-1 w-6 rounded-b bg-brass" />
+                      )}
+                      {ICONS[r.path] ?? null}
+                      {r.label}
+                    </>
+                  )}
                 </NavLink>
               </li>
             );
@@ -48,9 +60,19 @@ export function MobileTabBar() {
             <li className="flex-1">
               <button
                 type="button"
-                onClick={() => setDrawerOpen(true)}
-                className="w-full min-h-11 flex flex-col items-center justify-center gap-0.5 py-2 text-micro uppercase tracking-[0.06em] text-ink-muted"
+                onClick={() => {
+                  setDrawerOpen(true);
+                }}
+                aria-haspopup="dialog"
+                aria-expanded={drawerOpen}
+                aria-current={moreIsActive ? 'page' : undefined}
+                className={`touch-target relative flex h-14 w-full flex-col items-center justify-center gap-0.5 py-2 text-micro uppercase tracking-[0.06em] transition-colors duration-fast motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--focus-ring)] ${
+                  moreIsActive ? 'font-semibold text-petrol' : 'text-ink-muted hover:text-ink'
+                }`}
               >
+                {moreIsActive ? (
+                  <span className="absolute top-0 h-1 w-6 rounded-b bg-brass" aria-hidden />
+                ) : null}
                 More
               </button>
             </li>

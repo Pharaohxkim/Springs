@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, DotsThreeVertical, ShieldCheck } from '@phosphor-icons/react';
+import { Plus, DotsThreeVerticalIcon, ShieldCheck } from '@phosphor-icons/react';
 import {
   PageHeader, Button, IconButton, Select, StampBadge, Avatar, ContextMenu,
   RuledRule, useToast,
@@ -167,8 +167,12 @@ export default function UserListPage() {
         rowActions={(u) => (
           <ContextMenu
             trigger={
-              <IconButton aria-label="Row actions" size="sm">
-                <DotsThreeVertical size={16} weight="bold" />
+              <IconButton
+                aria-label={`Actions for ${u.full_name ?? u.email}`}
+                title="User actions"
+                size="sm"
+              >
+                <DotsThreeVerticalIcon size={16} weight="bold" />
               </IconButton>
             }
             items={[

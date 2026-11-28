@@ -245,6 +245,42 @@ export const ROUTES: RouteMeta[] = [
   },
   // ---- End Domain 2 Part 2.1 ---------------------------------------------
 
+  // ---- Domain 2 — People (Part 2.2: Guardians) -----------------------
+  {
+    path: '/people/guardians',
+    label: 'Guardians',
+    permission: 'people.guardian.read',
+    nav: 'hidden',
+    component: lazy(() => import('@/domains/people/pages/GuardianListPage')),
+    parentPath: '/people',
+  },
+  {
+    path: '/people/guardians/new',
+    label: 'New guardian',
+    permission: 'people.guardian.create',
+    nav: 'hidden',
+    component: lazy(() => import('@/domains/people/pages/GuardianNewPage')),
+    parentPath: '/people/guardians',
+  },
+  {
+    path: '/people/guardians/:id',
+    label: 'Guardian',
+    permission: 'people.guardian.read',
+    nav: 'hidden',
+    component: lazy(() => import('@/domains/people/pages/GuardianDetailPage')),
+    parentPath: '/people/guardians',
+    resolveCrumb: (params) => params.id ? `Guardian ${params.id.slice(0, 8)}` : 'Guardian',
+  },
+  {
+    path: '/people/guardians/:id/edit',
+    label: 'Edit guardian',
+    permission: 'people.guardian.update',
+    nav: 'hidden',
+    component: lazy(() => import('@/domains/people/pages/GuardianEditPage')),
+    parentPath: '/people/guardians',
+  },
+  // ---- End Domain 2 Part 2.2 ---------------------------------------------
+
   {
     path: '/_smoke',
     label: 'Smoke (dev)',
@@ -301,7 +337,9 @@ export function getNavigationGroups(): NavigationGroup[] {
         ? 'People & access'
         : route.path.startsWith('/academic')
           ? 'Academic'
-          : 'Administration';
+          : route.path.startsWith('/people')
+            ? 'People'
+            : 'Administration';
     const group = grouped.get(label) ?? [];
     group.push(route);
     grouped.set(label, group);

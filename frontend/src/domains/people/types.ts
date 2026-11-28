@@ -8,6 +8,15 @@ export type StudentStatus =
 
 export type StudentGender = 'female' | 'male' | 'other' | 'unspecified';
 
+export type GuardianRelationship =
+  | 'father'
+  | 'mother'
+  | 'guardian'
+  | 'sponsor'
+  | 'sibling'
+  | 'other';
+
+
 export interface StudentListItem {
   id: string;
   admission_number: string;
@@ -148,6 +157,120 @@ export interface CreateStudentPayload {
   medical_notes?: string;
   medical_alert?: boolean;
   previous_school?: string;
+}
+
+export interface GuardianListItem {
+  id: string;
+  full_name: string;
+  primary_phone: string;
+  secondary_phone: string | null;
+  email: string | null;
+  relationship_default: string | null;
+  address_city: string | null;
+  linked_students_count: number;
+  created_at: string;
+}
+
+export interface GuardianListPage {
+  total: number;
+  limit: number;
+  offset: number;
+  items: GuardianListItem[];
+}
+
+export interface GuardianLinkedStudent {
+  link_id: string;
+  student_id: string;
+  full_name: string;
+  admission_number: string;
+  status: StudentStatus;
+  relationship: GuardianRelationship;
+  is_primary: boolean;
+  is_emergency: boolean;
+  can_pickup: boolean;
+  has_custody: boolean;
+  stream_name: string | null;
+  grade_name: string | null;
+  photo_url: string | null;
+}
+
+export interface GuardianDetail {
+  id: string;
+  full_name: string;
+  relationship_default: string | null;
+  primary_phone: string;
+  secondary_phone: string | null;
+  email: string | null;
+  national_id: string | null;
+  occupation: string | null;
+  employer: string | null;
+  address: { line: string | null; city: string | null; county: string | null };
+  notes: string | null;
+  linked_students: GuardianLinkedStudent[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface GuardianLink {
+  link_id: string;
+  guardian_id: string;
+  guardian_full_name: string;
+  guardian_primary_phone: string;
+  guardian_secondary_phone: string | null;
+  guardian_email: string | null;
+  relationship: GuardianRelationship;
+  is_primary: boolean;
+  is_emergency: boolean;
+  can_pickup: boolean;
+  has_custody: boolean;
+  notes: string | null;
+  linked_at: string;
+}
+
+export interface SiblingInfo {
+  student_id: string;
+  full_name: string;
+  admission_number: string;
+  status: StudentStatus;
+  grade_name: string | null;
+  stream_name: string | null;
+  photo_url: string | null;
+  shared_guardians: number;
+}
+
+export interface GuardianSearchResult {
+  id: string;
+  full_name: string;
+  primary_phone: string;
+  email: string | null;
+  linked_students_count: number;
+}
+
+export interface CreateGuardianPayload {
+  full_name: string;
+  relationship_default?: string | null;
+  primary_phone: string;
+  secondary_phone?: string | null;
+  email?: string | null;
+  national_id?: string | null;
+  occupation?: string | null;
+  employer?: string | null;
+  address_line?: string | null;
+  address_city?: string | null;
+  address_county?: string | null;
+  notes?: string | null;
+}
+
+export type UpdateGuardianPatch = Partial<CreateGuardianPayload>;
+
+export interface CreateAndLinkGuardianArgs {
+  student_id: string;
+  guardian: CreateGuardianPayload;
+  relationship: GuardianRelationship;
+  is_primary: boolean;
+  is_emergency: boolean;
+  can_pickup: boolean;
+  has_custody: boolean;
 }
 
 export type UpdateStudentPatch = Partial<

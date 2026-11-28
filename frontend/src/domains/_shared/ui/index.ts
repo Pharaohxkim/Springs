@@ -6,3 +6,4 @@ export { DetailLayout } from './DetailLayout';
 export { MobileFAB } from './MobileFAB';
 export { useMediaQuery, useIsDesktop, useIsMobile } from './hooks';
 export { useKeyboardShortcuts, type ShortcutMap } from './hooks';
+export { useDebounced } from './hooks';

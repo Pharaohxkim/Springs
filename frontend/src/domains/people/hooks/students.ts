@@ -19,6 +19,14 @@ export interface StudentFilters {
   include_exited: boolean;
 }
 
+export function useStudentOverviewCounts() {
+  return useQuery({
+    queryKey: ['people', 'students', 'overview-counts'],
+    queryFn: () => api.getStudentOverviewCounts(),
+    staleTime: 60_000,
+  });
+}
+
 const STUDENT_LIST_PAGE_SIZE = 50;
 
 export function useStudentsInfinite(filters: StudentFilters) {

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Camera } from '@phosphor-icons/react';
+import { CameraIcon } from '@phosphor-icons/react';
 import { Avatar, useToast } from '@/foundation/design';
 import { supabase } from '@/lib/supabase';
 
@@ -31,7 +31,7 @@ export function PhotoUpload({
       return;
     }
     if (!file.type.startsWith('image/')) {
-      toast.error('Not an image', 'Please select a JPEG or PNG file.');
+      toast.error('Not an image', 'Please select a JPEG, PNG, or WebP file.');
       return;
     }
     if (file.size > 4 * 1024 * 1024) {
@@ -66,14 +66,15 @@ export function PhotoUpload({
       <button
         type="button"
         onClick={() => !disabled && fileRef.current?.click()}
-        disabled={disabled || uploading}
+        disabled={disabled === true || uploading}
         className="relative group rounded-full press transition-transform duration-fast disabled:cursor-not-allowed"
-        aria-label="Change photo"
+        aria-label={disabled ? 'Photo available after student creation' : 'Change photo'}
+        aria-describedby="student-photo-hint"
       >
-        <Avatar name={name} seed={seed} src={previewUrl} size={96} />
+        <Avatar name={name} seed={seed} src={previewUrl} size={64} />
         {!disabled ? (
           <span className="absolute inset-0 flex items-center justify-center rounded-full bg-ink/40 opacity-0 group-hover:opacity-100 transition-opacity duration-fast">
-            <Camera size={22} className="text-ink-inverse" weight="bold" />
+            <CameraIcon size={22} className="text-ink-inverse" weight="bold" />
           </span>
         ) : null}
         {uploading ? (
@@ -82,8 +83,8 @@ export function PhotoUpload({
           </span>
         ) : null}
       </button>
-      <p className="text-caption text-ink-muted text-center max-w-[7rem]">
-        {disabled ? 'Save first, then upload' : 'Click to change'}
+      <p id="student-photo-hint" className="text-caption text-ink-muted text-center max-w-[8rem]">
+        {disabled ? 'Add a photo from the student profile after creating this record.' : 'Click to change'}
       </p>
       <input
         ref={fileRef}

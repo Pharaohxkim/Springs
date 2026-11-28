@@ -1,5 +1,4 @@
-import { Avatar } from '@/foundation/design';
-import { cn } from '@/foundation/design';
+import { Avatar, cn, listRowFeedback } from '@/foundation/design';
 import { StudentStatusBadge } from './StudentStatusBadge';
 import { MedicalAlertBadge } from './MedicalAlertBadge';
 import type { StudentListItem } from '../types';
@@ -10,6 +9,7 @@ export interface StudentRowProps {
   active: boolean;
   onToggleSelected: () => void;
   onActivate: () => void;
+  layout?: 'list' | 'card';
 }
 
 export function StudentRow({
@@ -18,61 +18,79 @@ export function StudentRow({
   active,
   onToggleSelected,
   onActivate,
+  layout = 'list',
 }: StudentRowProps) {
   return (
     <div
-      role="button"
-      tabIndex={0}
-      onClick={onActivate}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          onActivate();
-        }
-      }}
+      role="listitem"
+      data-selected={selected || undefined}
+      data-active={active || undefined}
       className={cn(
-        'group flex items-start gap-3 px-3 py-2.5 rounded-md cursor-pointer',
-        'transition-colors duration-fast',
-        active
-          ? 'bg-petrol/8 border-l-2 border-petrol'
-          : 'hover:bg-paper-sunk/60 border-l-2 border-transparent',
+        'group flex items-stretch gap-1 rounded-md border',
+        layout === 'card' && 'border-line bg-paper-raised p-1',
+        layout === 'list' && 'border-transparent border-l-2',
+        listRowFeedback({ selected, active }),
+        layout === 'card' && selected && 'border-brass shadow-elev1',
+        layout === 'card' && active && !selected && 'border-petrol/60',
+        layout === 'card' && active && selected && 'border-l-2 border-l-petrol',
+        layout === 'list' && selected && 'border-brass',
+        layout === 'list' && active && 'border-l-petrol',
       )}
     >
-      <input
-        type="checkbox"
-        checked={selected}
-        onChange={(e) => {
-          e.stopPropagation();
-          onToggleSelected();
+      <label
+        className="flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-md hover:bg-paper-sunk focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--focus-ring)]"
+        onClick={(event) => {
+          event.stopPropagation();
         }}
-        onClick={(e) => e.stopPropagation()}
-        className="mt-1.5 shrink-0"
-        aria-label={`Select ${student.full_name}`}
-      />
-      <Avatar name={student.full_name} seed={student.id} size={36} />
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-small font-medium text-ink truncate">
-            {student.full_name}
+      >
+        <input
+          type="checkbox"
+          checked={selected}
+          onChange={onToggleSelected}
+          className="h-4 w-4"
+          aria-label={`Select ${student.full_name}`}
+        />
+      </label>
+      <button
+        type="button"
+        onClick={onActivate}
+        aria-pressed={active}
+        aria-label={`Open ${student.full_name}'s profile or preview`}
+        className={cn(
+          'press flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-md p-2.5 text-left transition-colors duration-fast ease-standard motion-reduce:transition-none',
+          'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]',
+        )}
+      >
+        <Avatar name={student.full_name} seed={student.id} src={student.photo_url} size={40} />
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-small font-medium text-ink truncate">
+              {student.full_name}
+            </span>
+            <span className="flex shrink-0 items-center gap-1.5">
+              <StudentStatusBadge status={student.status} />
+              {student.medical_alert ? <MedicalAlertBadge compact /> : null}
+            </span>
+          </div>
+          <div className="mt-1 flex min-w-0 items-center gap-2 text-caption text-ink-muted">
+            <span className="shrink-0 font-mono tabular-nums">{student.admission_number}</span>
+            <span aria-hidden>·</span>
+            <span className={cn(
+              'truncate',
+              !student.stream_name && 'text-state-warn',
+            )}>
+              {student.stream_name
+                ? `${student.grade_name ? `${student.grade_name} · ` : ''}${student.stream_name}`
+                : 'No stream assigned'}
+            </span>
+          </div>
+        </div>
+        {layout === 'card' ? (
+          <span className="shrink-0 rounded-sm bg-paper-sunk px-2 py-1 text-caption text-ink-muted tabular-nums">
+            {student.age}y
           </span>
-          <StudentStatusBadge status={student.status} />
-          {student.medical_alert ? <MedicalAlertBadge compact /> : null}
-        </div>
-        <div className="mt-0.5 flex items-center gap-2 text-caption text-ink-muted truncate">
-          <span className="tabular-nums">{student.admission_number}</span>
-          {student.stream_name ? (
-            <>
-              <span aria-hidden>·</span>
-              <span>{student.grade_name} · {student.stream_name}</span>
-            </>
-          ) : (
-            <>
-              <span aria-hidden>·</span>
-              <span className="text-state-warn">No stream</span>
-            </>
-          )}
-        </div>
-      </div>
+        ) : null}
+      </button>
     </div>
   );
 }

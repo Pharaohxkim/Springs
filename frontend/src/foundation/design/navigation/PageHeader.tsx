@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { CaretLeft } from '@phosphor-icons/react';
+import { CaretLeftIcon } from '@phosphor-icons/react';
+import { Breadcrumbs } from './Breadcrumbs';
 
 export interface PageHeaderProps {
   title: string;
@@ -18,25 +19,12 @@ export function PageHeader({ title, subtitle, breadcrumb, actions, back }: PageH
           to={back}
           className="inline-flex items-center gap-1 text-caption text-ink-muted hover:text-ink mb-3 transition-colors duration-fast"
         >
-          <CaretLeft size={12} weight="bold" />
+          <CaretLeftIcon size={12} weight="bold" />
           Back
         </Link>
       )}
       {breadcrumb && breadcrumb.length > 0 && (
-        <nav className="flex items-center gap-1.5 text-caption text-ink-muted mb-2 md:hidden" aria-label="Breadcrumb">
-          {breadcrumb.map((crumb, i) => (
-            <span key={`${crumb.label}-${i}`} className="flex items-center gap-1.5">
-              {crumb.to ? (
-                <Link to={crumb.to} className="hover:text-ink transition-colors duration-fast">
-                  {crumb.label}
-                </Link>
-              ) : (
-                <span>{crumb.label}</span>
-              )}
-              {i < breadcrumb.length - 1 && <span className="text-ink-faint">/</span>}
-            </span>
-          ))}
-        </nav>
+        <Breadcrumbs items={breadcrumb} className="mb-2 text-caption md:hidden" />
       )}
       <div className="flex items-start justify-between gap-6 flex-wrap">
         <div className="min-w-0">

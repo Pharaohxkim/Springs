@@ -17,7 +17,7 @@ export const color = {
   paper: '#F5EFE3',
   'paper-raised': '#FBF7EE',
   'paper-sunk': '#EDE5D6',
-  'paperInverse': '#1A1714',
+  paperInverse: '#1A1714',
 
   ink: '#1A1714', // 15.59:1
   'ink-muted': '#5C554B', // 6.42:1
@@ -85,7 +85,9 @@ export const space = {
   '6': '24px',
   '8': '32px',
   '10': '40px',
+  '11': '44px',
   '12': '48px',
+  '14': '56px',
   '16': '64px',
   '20': '80px',
   '24': '96px',

@@ -1,6 +1,13 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Button, Skeleton, EmptyState, ErrorState, cn } from '@/foundation/design';
+import {
+  Button,
+  Skeleton,
+  EmptyState,
+  ErrorState,
+  cn,
+  listRowFeedback,
+} from '@/foundation/design';
 
 export interface Column<T> {
   key: string;
@@ -125,9 +132,7 @@ export function DataTable<T>({
             {rows.map((row) => (
               <tr
                 key={rowKey(row)}
-                className={cn(
-                  'border-t border-line transition-colors duration-fast hover:bg-paper-sunk/40',
-                )}
+                className={cn('list-row border-t border-line', listRowFeedback())}
               >
                 {columns.map((col) => (
                   <td
@@ -140,7 +145,7 @@ export function DataTable<T>({
                     {rowLink && col.key === columns[0]?.key ? (
                       <Link
                         to={rowLink(row)}
-                        className="rounded-sm text-ink underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+                        className="press rounded-sm text-ink underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
                       >
                         {col.cell(row)}
                       </Link>
@@ -148,7 +153,11 @@ export function DataTable<T>({
                   </td>
                 ))}
                 {rowActions ? (
-                  <td className="px-4 py-3 text-right">{rowActions(row)}</td>
+                  <td className="px-4 py-3 text-right">
+                    <div className="row-action-reveal flex min-h-11 min-w-11 items-center justify-end">
+                      {rowActions(row)}
+                    </div>
+                  </td>
                 ) : null}
               </tr>
             ))}
@@ -161,14 +170,17 @@ export function DataTable<T>({
         {rows.map((row) => (
           <li
             key={rowKey(row)}
-            className="bg-paper-raised border border-line rounded-md p-4"
+            className={cn(
+              'list-row rounded-md border border-line bg-paper-raised p-4',
+              listRowFeedback(),
+            )}
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex-1 min-w-0">
                 {rowLink ? (
                   <Link
                     to={rowLink(row)}
-                    className="block rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+                    className="press block rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
                   >
                     {renderMobileDetails(primaryCol, secondaryCols, row)}
                   </Link>
@@ -176,7 +188,11 @@ export function DataTable<T>({
                   renderMobileDetails(primaryCol, secondaryCols, row)
                 )}
               </div>
-              {rowActions ? <div className="shrink-0">{rowActions(row)}</div> : null}
+              {rowActions ? (
+                <div className="row-action-reveal ml-2 shrink-0 self-start">
+                  {rowActions(row)}
+                </div>
+              ) : null}
             </div>
           </li>
         ))}

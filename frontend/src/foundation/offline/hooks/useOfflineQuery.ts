@@ -40,10 +40,9 @@ export function useOfflineQuery<T>(options: OfflineQueryOptions<T>): UseQueryRes
         throw new Error('Offline and no cached data available');
       }
 
+      let data: T;
       try {
-        const data = await options.queryFn();
-        await writeCache(domain, entity, id, data, ttl_s ?? null);
-        return data;
+        data = await options.queryFn();
       } catch (err) {
         if (isNetworkError(err)) {
           const cached = await readCache<T>(domain, entity, id);
@@ -51,6 +50,18 @@ export function useOfflineQuery<T>(options: OfflineQueryOptions<T>): UseQueryRes
         }
         throw err;
       }
+
+      try {
+        await writeCache(domain, entity, id, data, ttl_s ?? null);
+      } catch (cacheError) {
+        console.warn('[offline] Cache persistence failed; returning live data.', {
+          domain,
+          entity,
+          error: cacheError,
+        });
+      }
+
+      return data;
     },
     staleTime: options.staleTime ?? 30_000,
     enabled: options.enabled ?? true,

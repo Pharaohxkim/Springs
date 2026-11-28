@@ -13,7 +13,7 @@ export default function StudentNewPage() {
     <PageWrapper>
       <PageHeader
         title="New student"
-        subtitle="Register a student record. The admission number is assigned automatically."
+        subtitle="Complete the required details to register a student. The admission number is assigned when saved."
         breadcrumb={[
           { label: 'Home', to: '/' },
           { label: 'People', to: '/people' },
@@ -24,10 +24,15 @@ export default function StudentNewPage() {
 
       <StudentForm
         mode="create"
-        onCancel={() => nav('/people/students')}
+        onCancel={() => {
+          nav('/people/students');
+        }}
         onSubmitCreate={async (payload) => {
           const id = await create.mutateAsync(payload);
-          toast.success('Student created', payload.first_name + ' ' + payload.last_name);
+          toast.success(
+            'Student created',
+            'Next, link a guardian or add a photo from the student profile.',
+          );
           nav(`/people/students/${id}`);
         }}
       />

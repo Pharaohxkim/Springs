@@ -7,6 +7,27 @@ export interface Crumb {
   to?: string;
 }
 
+export interface BreadcrumbRouteMatch {
+  route: RouteMeta;
+  params: Record<string, string>;
+}
+
+export function matchBreadcrumbRoute(pathname: string): BreadcrumbRouteMatch | null {
+  for (const route of ROUTES) {
+    if (route.path === pathname) return { route, params: {} };
+
+    const match = matchPath(route.path, pathname);
+    if (!match) continue;
+
+    const params: Record<string, string> = {};
+    for (const [key, value] of Object.entries(match.params)) {
+      if (value !== undefined) params[key] = value;
+    }
+    return { route, params };
+  }
+  return null;
+}
+
 /**
  * Walks the route table from the current path back to root via `parentPath`.
  * Returns breadcrumb items in root-to-leaf order. Root (path '/') is included
@@ -14,33 +35,15 @@ export interface Crumb {
  *
  * Dynamic routes use `resolveCrumb(params)` if provided; otherwise `label`.
  */
-export function useBreadcrumbs(): Crumb[] {
+export function useBreadcrumbs(currentLabel?: string): Crumb[] {
   const location = useLocation();
 
   return useMemo(() => {
-    const matched: { route: RouteMeta; params: Record<string, string> }[] = [];
-    for (const route of ROUTES) {
-      if (route.path === location.pathname) {
-        matched.push({ route, params: {} });
-        break;
-      }
-      const m = matchPath(route.path, location.pathname);
-      if (m) {
-        const params: Record<string, string> = {};
-        for (const [k, v] of Object.entries(m.params)) {
-          if (v !== undefined) params[k] = v;
-        }
-        matched.push({ route, params });
-        break;
-      }
-    }
-
-    if (matched.length === 0) return [];
-
-    const leaf = matched[0];
+    const leaf = matchBreadcrumbRoute(location.pathname);
+    if (!leaf) return [];
     if (leaf.route.path === '/') return [];
 
-    const chain: { route: RouteMeta; params: Record<string, string> }[] = [leaf];
+    const chain: BreadcrumbRouteMatch[] = [leaf];
     let current = leaf.route;
     while (current.parentPath) {
       const parent = ROUTES.find((r) => r.path === current.parentPath);
@@ -51,13 +54,15 @@ export function useBreadcrumbs(): Crumb[] {
 
     const crumbs: Crumb[] = [{ label: 'Home', to: '/' }];
     for (const { route, params } of chain) {
-      const label = route.resolveCrumb ? route.resolveCrumb(params) : route.label;
-      crumbs.push({
-        label,
-        to: route.path === leaf.route.path ? undefined : route.path,
-      });
+      const label =
+        route.path === leaf.route.path && currentLabel
+          ? currentLabel
+          : route.resolveCrumb
+            ? route.resolveCrumb(params)
+            : route.label;
+      crumbs.push(route.path === leaf.route.path ? { label } : { label, to: route.path });
     }
 
     return crumbs;
-  }, [location.pathname]);
+  }, [currentLabel, location.pathname]);
 }

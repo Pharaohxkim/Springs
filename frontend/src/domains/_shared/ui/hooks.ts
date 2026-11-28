@@ -57,3 +57,12 @@ export function useKeyboardShortcuts(shortcuts: ShortcutMap, enabled = true): vo
     return () => window.removeEventListener('keydown', handler);
   }, [enabled]);
 }
+
+export function useDebounced<T>(value: T, delay: number): T {
+  const [debouncedValue, setDebouncedValue] = useState(value);
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedValue(value), delay);
+    return () => clearTimeout(t);
+  }, [value, delay]);
+  return debouncedValue;
+}

@@ -101,6 +101,9 @@ where the dependency closes.
 | D-46 | Server-side PDF ID card via `render_pdf` job | 2 internal | v2.1.1 |
 
 
+| D-02 | Guardian search read (`searchGuardians`) | 2 → 2 | **Resolved at Domain 2 Part 2.2 freeze** — `people_search_guardians` |
+| D-43 | `people_guardian_events` pg_notify channel | 8 → 2 | **Resolved at Domain 2 Part 2.2 freeze** |
+
 ## Test fixture entries (T-series)
 
 The v1 freeze docs flagged several RLS tests as "deferred — run once a
@@ -120,6 +123,8 @@ domain can be signed off. This series tracks the fixtures themselves.
 | T-09 | Real non-admin teacher seeing read-only academic views | Domain 1 test 2.10 | After Domain 1 + T-01 |
 | T-10 | Baseline academic year + 3 terms + 4 streams + 1 class teacher (teacher1@springs.test) | Domain 1 walkthrough, Domain 2, 3, 5 dev/test | **Resolved at Domain 1 freeze** — see `supabase/seed/academic-fixture.sql` |
 | T-05 | Student with self-access | Domain 5 test 5.14; Domain 4 student RLS test; Domain 6 student page | **Partially resolved at Domain 2 Part 2.1 freeze** — `student1@springs.test` fixture + `students.profile_id` linkage both live. Full resolution when Part 2.2 provides the guardian side of RLS testing. |
+
+| T-04 | Parent with linked student | Domain 5 test 5.13; Domain 2 test 2.15; Domain 4 parent RLS test | **Resolved at Domain 2 Part 2.2 freeze** — `guardian1@springs.test` linked to Amara and Brian |
 
 Fixtures live in `supabase/seed/test-fixtures.sql` and are applied only to
 staging and test environments, never production.

@@ -54,7 +54,7 @@ export function FormDrawer({
         'w-full md:w-auto',
         'fixed inset-0 md:inset-auto',
         'md:ml-auto md:mr-0 md:top-0 md:bottom-0 md:h-full',
-        'flex flex-col md:justify-start justify-end',
+        open ? 'flex flex-col md:justify-start justify-end' : 'hidden',
       )}
     >
       <div

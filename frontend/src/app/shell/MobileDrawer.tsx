@@ -1,7 +1,7 @@
 import { NavLink } from 'react-router-dom';
 import { Sheet } from '@/foundation/design/overlays/Sheet';
-import { getNavigationGroups, type RouteMeta } from '@/foundation/routing/routes';
-import { useCan } from '@/foundation/permissions/useMyPermissions';
+import type { RouteMeta } from '@/foundation/routing/routes';
+import { useVisibleNavigation } from './useVisibleNavigation';
 
 interface MobileDrawerProps {
   open: boolean;
@@ -9,14 +9,17 @@ interface MobileDrawerProps {
 }
 
 export function MobileDrawer({ open, onOpenChange }: MobileDrawerProps) {
-  const groups = getNavigationGroups();
+  const { groups } = useVisibleNavigation();
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange} title="More navigation" side="right">
-      <div className="flex flex-col gap-6">
+      <nav aria-label="More navigation" className="flex flex-col gap-5">
         {groups.map((group) => (
-          <section key={group.label}>
-            <h2 className="px-3 mb-1 text-micro font-medium uppercase tracking-[0.08em] text-ink-faint">
+          <section
+            key={group.label}
+            className="border-t border-line pt-4 first:border-t-0 first:pt-0"
+          >
+            <h2 className="mb-2 px-3 text-micro font-semibold uppercase tracking-[0.1em] text-ink-faint">
               {group.label}
             </h2>
             <ul className="flex flex-col gap-0.5">
@@ -26,7 +29,7 @@ export function MobileDrawer({ open, onOpenChange }: MobileDrawerProps) {
             </ul>
           </section>
         ))}
-      </div>
+      </nav>
     </Sheet>
   );
 }
@@ -38,17 +41,18 @@ function MobileDrawerItem({
   route: RouteMeta;
   onOpenChange: (open: boolean) => void;
 }) {
-  const { allowed } = useCan(route.permission ?? 'identity.user.read');
-  if (route.permission !== null && !allowed) return null;
-
   return (
     <li>
       <NavLink
         to={route.path}
-        onClick={() => onOpenChange(false)}
+        onClick={() => {
+          onOpenChange(false);
+        }}
         className={({ isActive }) =>
-          `flex min-h-11 items-center px-3 py-2.5 rounded-md text-small transition-colors duration-fast ${
-            isActive ? 'bg-paper-sunk text-ink font-medium' : 'text-ink-muted hover:text-ink hover:bg-paper-sunk'
+          `flex min-h-11 items-center rounded-md border-l-[3px] px-3 py-2.5 text-small transition-[background-color,color,border-color] duration-fast motion-reduce:transition-none ${
+            isActive
+              ? 'border-brass bg-petrol/10 font-semibold text-petrol'
+              : 'border-transparent text-ink-muted hover:bg-paper-sunk hover:text-ink'
           }`
         }
       >

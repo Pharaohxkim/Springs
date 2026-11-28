@@ -5,6 +5,7 @@ export * from './overlays';
 export { Crest } from './Crest';
 export { tokens } from './tokens';
 export { cn } from './cn';
+export { listRowFeedback } from './listRowFeedback';
 export { usePress } from './usePress';
 export { hapticImpact, hapticNotification } from './haptics';
 export type { ColorToken, Tokens } from './tokens';

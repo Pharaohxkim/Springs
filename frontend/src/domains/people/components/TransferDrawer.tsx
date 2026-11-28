@@ -23,18 +23,21 @@ export function TransferDrawer({ open, onClose, students, onDone }: TransferDraw
   const [phase, setPhase] = useState<Phase>('form');
   const [toGradeId, setToGradeId] = useState('');
   const [toStreamId, setToStreamId] = useState('');
-  const [effectiveDate, setEffectiveDate] = useState(() =>
-    new Date().toISOString().slice(0, 10),
-  );
+  const [effectiveDate, setEffectiveDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [reason, setReason] = useState('');
   const [result, setResult] = useState<BulkTransferResult | null>(null);
   const [singleError, setSingleError] = useState<string | null>(null);
 
   const yearId = current.year?.id ?? years.data?.[0]?.id ?? '';
-  const streams = useStreams({ year_id: yearId || null, grade_id: toGradeId || null, active: true });
+  const streams = useStreams({
+    year_id: yearId || null,
+    grade_id: toGradeId || null,
+    active: true,
+  });
 
   const transferOne = useTransferStudent();
   const transferBulk = useBulkTransferStudents();
+  const singleStudent = students.length === 1 ? students[0] : undefined;
 
   useEffect(() => {
     if (!open) {
@@ -52,10 +55,12 @@ export function TransferDrawer({ open, onClose, students, onDone }: TransferDraw
   const gradeOptions = useMemo(
     () => [
       { value: '', label: 'Choose grade…' },
-      ...(grades.data ?? []).filter((g) => g.is_active).map((g) => ({
-        value: g.id,
-        label: g.name,
-      })),
+      ...(grades.data ?? [])
+        .filter((g) => g.is_active)
+        .map((g) => ({
+          value: g.id,
+          label: g.name,
+        })),
     ],
     [grades.data],
   );
@@ -74,7 +79,8 @@ export function TransferDrawer({ open, onClose, students, onDone }: TransferDraw
   const allSameStream = students.every(
     (s) => s.current_stream_id && s.current_stream_id === students[0]?.current_stream_id,
   );
-  const currentStreamLabel = allSameStream && students[0]?.current_stream_id ? 'same stream' : 'different streams';
+  const currentStreamLabel =
+    allSameStream && students[0]?.current_stream_id ? 'same stream' : 'different streams';
 
   const run = async () => {
     if (!toStreamId) {
@@ -85,6 +91,11 @@ export function TransferDrawer({ open, onClose, students, onDone }: TransferDraw
       toast.error('Reason required', 'Enter at least 3 characters.');
       return;
     }
+    if (!isBulk && !singleStudent) {
+      toast.error('No student selected', 'Select a student before starting the transfer.');
+      return;
+    }
+
     setPhase('running');
     setSingleError(null);
     if (isBulk) {
@@ -98,10 +109,7 @@ export function TransferDrawer({ open, onClose, students, onDone }: TransferDraw
         setResult(res);
         setPhase('done');
         if (res.failed.length === 0) {
-          toast.success(
-            `${res.succeeded.length} students transferred`,
-            targetStream?.name ?? '',
-          );
+          toast.success(`${res.succeeded.length} students transferred`, targetStream?.name ?? '');
         } else {
           toast.error(
             `${res.failed.length} of ${students.length} failed`,
@@ -110,26 +118,31 @@ export function TransferDrawer({ open, onClose, students, onDone }: TransferDraw
         }
         onDone?.();
       } catch (err) {
-        setSingleError((err as Error).message);
+        setSingleError(err instanceof Error ? err.message : 'The transfer could not be completed.');
         setPhase('form');
       }
     } else {
+      if (!singleStudent) {
+        setPhase('form');
+        return;
+      }
+
       try {
         await transferOne.mutateAsync({
-          studentId: students[0].id,
+          studentId: singleStudent.id,
           toStreamId,
           effectiveDate,
           reason,
         });
         toast.success('Transferred', targetStream?.name ?? '');
         setResult({
-          succeeded: [{ id: students[0].id, name: students[0].name }],
+          succeeded: [{ id: singleStudent.id, name: singleStudent.name }],
           failed: [],
         });
         setPhase('done');
         onDone?.();
       } catch (err) {
-        setSingleError((err as Error).message);
+        setSingleError(err instanceof Error ? err.message : 'The transfer could not be completed.');
         setPhase('form');
       }
     }
@@ -170,7 +183,9 @@ export function TransferDrawer({ open, onClose, students, onDone }: TransferDraw
       {phase === 'form' ? (
         <div className="flex flex-col gap-4">
           <div className="rounded-md bg-paper-sunk p-3 text-small text-ink">
-            <strong className="font-medium">Moving {students.length} student{students.length === 1 ? '' : 's'}</strong>
+            <strong className="font-medium">
+              Moving {students.length} student{students.length === 1 ? '' : 's'}
+            </strong>
             <p className="text-caption text-ink-muted mt-1">
               From {currentStreamLabel} to the target stream below.
             </p>
@@ -194,11 +209,7 @@ export function TransferDrawer({ open, onClose, students, onDone }: TransferDraw
             <label className="text-micro uppercase tracking-[0.08em] text-ink-muted font-medium block mb-1.5">
               Target stream
             </label>
-            <Select
-              value={toStreamId}
-              onValueChange={setToStreamId}
-              options={streamOptions}
-            />
+            <Select value={toStreamId} onValueChange={setToStreamId} options={streamOptions} />
             {streams.isLoading ? (
               <p className="text-caption text-ink-muted mt-1">Loading streams…</p>
             ) : null}
@@ -233,9 +244,9 @@ export function TransferDrawer({ open, onClose, students, onDone }: TransferDraw
 
           <div className="rounded-md bg-petrol/5 border border-petrol/20 p-3 text-caption text-ink">
             <strong className="text-ink font-medium block mb-1">Confirm transfer</strong>
-            {students.length === 1 ? (
+            {singleStudent ? (
               <p>
-                <strong>{students[0].name}</strong> will move to{' '}
+                <strong>{singleStudent.name}</strong> will move to{' '}
                 <strong>{targetStream?.name ?? '— (choose a stream)'}</strong> on{' '}
                 <span className="tabular-nums">{effectiveDate}</span>.
               </p>
@@ -247,21 +258,22 @@ export function TransferDrawer({ open, onClose, students, onDone }: TransferDraw
               </p>
             )}
             <p className="mt-1 text-ink-muted">
-              Current stream history closes the day before. The new history row starts on the effective date.
+              Current stream history closes the day before. The new history row starts on the
+              effective date.
             </p>
           </div>
 
-          {singleError ? (
-            <p className="text-small text-state-danger">{singleError}</p>
-          ) : null}
+          {singleError ? <p className="text-small text-state-danger">{singleError}</p> : null}
         </div>
       ) : phase === 'running' ? (
         <p className="text-small text-ink-muted">Transferring…</p>
       ) : result ? (
         <div className="flex flex-col gap-3">
           <p className="text-small text-ink">
-            <strong className="text-state-ok tabular-nums">{result.succeeded.length}</strong> succeeded,{' '}
-            <strong className="text-state-danger tabular-nums">{result.failed.length}</strong> failed.
+            <strong className="text-state-ok tabular-nums">{result.succeeded.length}</strong>{' '}
+            succeeded,{' '}
+            <strong className="text-state-danger tabular-nums">{result.failed.length}</strong>{' '}
+            failed.
           </p>
           {result.succeeded.length > 0 ? (
             <div>

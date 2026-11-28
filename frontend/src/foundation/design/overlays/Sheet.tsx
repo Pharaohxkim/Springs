@@ -1,6 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { VisuallyHidden } from '@radix-ui/react-visually-hidden';
-import { X } from '@phosphor-icons/react';
+import { XIcon } from '@phosphor-icons/react';
 import type { ReactNode } from 'react';
 import { cn } from '../cn';
 
@@ -20,7 +20,14 @@ const SIDE_WIDTHS = {
   lg: 'sm:max-w-lg',
 };
 
-export function Sheet({ open, onOpenChange, title, children, side = 'bottom', width = 'md' }: SheetProps) {
+export function Sheet({
+  open,
+  onOpenChange,
+  title,
+  children,
+  side = 'bottom',
+  width = 'md',
+}: SheetProps) {
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
@@ -30,11 +37,11 @@ export function Sheet({ open, onOpenChange, title, children, side = 'bottom', wi
             'fixed z-50 bg-paper-raised border-line shadow-elev2 flex flex-col',
             'data-[state=open]:animate-in data-[state=closed]:animate-out duration-base',
             side === 'bottom' && [
-              'inset-x-0 bottom-0 max-h-[88vh] rounded-t-lg border-t px-6 py-6',
+              'inset-x-0 bottom-0 max-h-[88vh] rounded-t-lg border-t px-6 pt-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))]',
               'data-[state=open]:slide-in-from-bottom data-[state=closed]:slide-out-to-bottom',
             ],
             side === 'right' && [
-              'right-0 top-0 h-full w-[calc(100vw-3rem)] border-l px-6 py-6',
+              'right-0 top-0 h-full w-[calc(100vw-3rem)] border-l px-6 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-[calc(1.5rem+env(safe-area-inset-bottom))]',
               'sm:w-full',
               SIDE_WIDTHS[width],
               'data-[state=open]:slide-in-from-right data-[state=closed]:slide-out-to-right',
@@ -49,7 +56,7 @@ export function Sheet({ open, onOpenChange, title, children, side = 'bottom', wi
                 className="inline-flex h-11 w-11 items-center justify-center text-ink-muted hover:text-ink rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
                 aria-label="Close"
               >
-                <X size={16} weight="bold" />
+                <XIcon size={16} weight="bold" />
               </button>
             </Dialog.Close>
           </div>

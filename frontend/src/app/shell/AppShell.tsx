@@ -1,6 +1,7 @@
 import { useCallback, useEffect } from 'react';
 import { Outlet } from 'react-router-dom';
 import { useBoot } from '@/foundation/boot';
+import { TooltipProvider } from '@/foundation/design';
 import { useToast } from '@/foundation/design/overlays/Toast';
 import { useSessionGuard } from '@/foundation/session/useSessionGuard';
 import { useSessionHeartbeat } from '@/foundation/session/useSessionHeartbeat';
@@ -48,15 +49,17 @@ export function AppShell() {
   }, []);
 
   return (
-    <div className="h-screen flex flex-col bg-paper">
-      <TopBar />
-      <div className="flex-1 flex min-h-0">
-        <NavRail />
-        <main className="flex-1 overflow-y-auto pb-16 lg:pb-0">
-          <Outlet />
-        </main>
+    <TooltipProvider>
+      <div className="app-viewport safe-top flex flex-col bg-paper">
+        <TopBar />
+        <div className="flex-1 flex min-h-0">
+          <NavRail />
+          <main className="min-h-0 min-w-0 flex-1 overflow-y-auto pb-[calc(3.5rem+env(safe-area-inset-bottom))] lg:pb-0">
+            <Outlet />
+          </main>
+        </div>
+        <MobileTabBar />
       </div>
-      <MobileTabBar />
-    </div>
+    </TooltipProvider>
   );
 }

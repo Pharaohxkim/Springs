@@ -1,10 +1,10 @@
 import { useMemo } from 'react';
-import { PageHeader, StampBadge, Skeleton, RuledRule } from '@/foundation/design';
+import { PageHeader, StampBadge, Skeleton, RuledRule, ErrorState } from '@/foundation/design';
 import { PageWrapper } from '@/domains/_shared/ui';
 import { usePermissions } from '../hooks';
 
 export default function PermissionCatalogPage() {
-  const { data, isLoading } = usePermissions();
+  const { data, isLoading, error, refetch } = usePermissions();
 
   const grouped = useMemo(() => {
     const map = new Map<string, typeof data>();
@@ -28,9 +28,19 @@ export default function PermissionCatalogPage() {
         ]}
       />
 
-      {isLoading ? (
+      {error ? (
+        <ErrorState
+          title="Couldn't load permissions"
+          message={error.message || 'Check your connection and try again.'}
+          onRetry={() => {
+            void refetch();
+          }}
+        />
+      ) : isLoading ? (
         <div className="flex flex-col gap-6">
-          {[1, 2, 3].map((i) => <Skeleton key={i} className="h-32 w-full" />)}
+          {[1, 2, 3].map((i) => (
+            <Skeleton key={i} className="h-32 w-full" />
+          ))}
         </div>
       ) : (
         <div className="flex flex-col gap-8">
@@ -44,14 +54,23 @@ export default function PermissionCatalogPage() {
                 <table className="w-full">
                   <thead>
                     <tr className="bg-paper-sunk text-left">
-                      <th className="px-4 py-2.5 text-micro uppercase tracking-[0.08em] text-ink-muted font-medium">Code</th>
-                      <th className="px-4 py-2.5 text-micro uppercase tracking-[0.08em] text-ink-muted font-medium">Scope</th>
-                      <th className="px-4 py-2.5 text-micro uppercase tracking-[0.08em] text-ink-muted font-medium">Description</th>
+                      <th className="px-4 py-2.5 text-micro uppercase tracking-[0.08em] text-ink-muted font-medium">
+                        Code
+                      </th>
+                      <th className="px-4 py-2.5 text-micro uppercase tracking-[0.08em] text-ink-muted font-medium">
+                        Scope
+                      </th>
+                      <th className="px-4 py-2.5 text-micro uppercase tracking-[0.08em] text-ink-muted font-medium">
+                        Description
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
                     {(perms ?? []).map((p) => (
-                      <tr key={p.code} className="border-t border-line hover:bg-paper-sunk/40 transition-colors duration-fast">
+                      <tr
+                        key={p.code}
+                        className="border-t border-line hover:bg-paper-sunk/40 transition-colors duration-fast"
+                      >
                         <td className="px-4 py-3 text-small font-mono text-ink">{p.code}</td>
                         <td className="px-4 py-3">
                           <StampBadge tone={p.scope_kind === 'global' ? 'draft' : 'warning'}>
@@ -68,7 +87,8 @@ export default function PermissionCatalogPage() {
           ))}
           <RuledRule />
           <p className="text-caption text-ink-muted">
-            {data?.length ?? 0} permissions across {grouped.length} domain{grouped.length === 1 ? '' : 's'}.
+            {data?.length ?? 0} permissions across {grouped.length} domain
+            {grouped.length === 1 ? '' : 's'}.
           </p>
         </div>
       )}
