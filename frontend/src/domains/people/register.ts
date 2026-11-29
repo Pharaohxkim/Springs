@@ -2,10 +2,12 @@ import { registerSyncAdapter } from '@/foundation/offline/adapters';
 import { registerReadiness } from '@/foundation/health';
 import { registerSettingsSection } from '@/foundation/settings';
 import { registerHomeWidget } from '@/foundation/home';
+import { registerDetailSection } from '@/foundation/slots';
 import { peopleSyncAdapter } from './sync.adapter';
 import { peopleReadinessSlice } from './readiness';
 import { PeopleHomeWidget } from './components/PeopleHomeWidget';
 import { PeopleSettingsSection } from './components/PeopleSettingsSection';
+import { StudentRosterSection } from './components/StudentRosterSection';
 
 export function register(): void {
   registerSyncAdapter(peopleSyncAdapter);
@@ -24,7 +26,16 @@ export function register(): void {
     permissions: ['people.student.read'],
     component: PeopleHomeWidget,
   });
-  // Domain 2 Part 2.1 owns entity="student" slots (rendered by
-  // StudentDetailPage). Contributions from Domains 4/5/7 will register in
-  // later parts. Part 2.5 will contribute into Domain 1's entity="stream".
+
+  // Part 2.5 — contribute student roster into Domain 1's stream detail slot.
+  // This is the Phase M proof: Domain 1 renders <DetailSlots entity="stream">
+  // and Domain 2 contributes without Domain 1 importing anything from Domain 2.
+  registerDetailSection({
+    entity: 'stream',
+    domain: 'people',
+    sectionId: 'student-roster',
+    order: 100,
+    permission: 'people.student.read',
+    component: StudentRosterSection,
+  });
 }

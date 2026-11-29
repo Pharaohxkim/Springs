@@ -59,3 +59,60 @@ export {
   useStudentGuardians,
   useStudentSiblings,
 } from './hooks';
+
+// New for the import pages
+
+export {
+  usePreviewImport,
+  useCommitImport,
+  useImportBatch,
+  downloadErrorReport,
+} from './hooks/import';
+export type {
+  ImportPreviewResult,
+  ImportPreviewRow,
+  ImportBatch,
+} from './hooks/import';
+
+// New for the promotion pages
+
+export type {
+  PromotionAction,
+  PromotionStatus,
+  PromotionCandidate,
+  PromotionPlanRow,
+  PromotionPlanInput,
+  PromotionExecuteResult,
+  StreamRosterEntry,
+} from './types';
+
+export {
+  usePromotionCandidates,
+  usePromotionPlan,
+  useExecutePromotion,
+  useStreamRoster,
+} from './hooks';
+
+// New for the staff pages
+
+export type {
+  EmploymentType,
+  StaffListItem,
+  StaffListPage,
+  StaffDetail,
+  StaffRole,
+  UnrecordedStaffUser,
+  CreateStaffPayload,
+  UpdateStaffPatch,
+} from './types';
+
+export {
+  EMPLOYMENT_TYPES,
+  EMPLOYMENT_TYPE_LABELS,
+} from './constants';
+
+export {
+  useStaff,
+  useStaffDepartments,
+  useMyStaffRecord,
+} from './hooks';

@@ -281,3 +281,159 @@ export type UpdateStudentPatch = Partial<
   date_of_birth?: string;
   photo_url?: string;
 };
+
+// Append:
+
+export type PromotionAction = 'promote' | 'repeat' | 'graduate' | 'demote';
+export type PromotionStatus = 'planned' | 'executed' | 'reversed';
+
+export interface PromotionCandidate {
+  student_id: string;
+  full_name: string;
+  admission_number: string;
+  photo_url: string | null;
+  status: StudentStatus;
+  medical_alert: boolean;
+  current_stream_id: string;
+  current_stream_name: string;
+  current_grade_id: string;
+  current_grade_name: string;
+  current_grade_sequence: number;
+}
+
+export interface PromotionPlanRow {
+  id: string;
+  student_id: string;
+  student_name: string;
+  admission_number: string;
+  photo_url: string | null;
+  student_status: StudentStatus;
+  from_stream_id: string | null;
+  from_stream_name: string | null;
+  from_grade_name: string | null;
+  to_stream_id: string | null;
+  to_stream_name: string | null;
+  to_grade_name: string | null;
+  action: PromotionAction;
+  status: PromotionStatus;
+  notes: string | null;
+  planned_at: string | null;
+  executed_at: string | null;
+}
+
+export interface PromotionPlanInput {
+  student_id: string;
+  from_stream_id: string | null;
+  to_stream_id: string | null;
+  notes: string | null;
+}
+
+export interface PromotionExecuteResult {
+  executed: number;
+  failed: Array<{ student_id: string; error: string }>;
+}
+
+export interface StreamRosterEntry {
+  student_id: string;
+  full_name: string;
+  admission_number: string;
+  photo_url: string | null;
+  status: StudentStatus;
+  medical_alert: boolean;
+}
+
+// Staff types
+
+export type EmploymentType = 'permanent' | 'contract' | 'casual' | 'intern';
+
+export interface StaffListItem {
+  id: string;
+  employee_number: string;
+  full_name: string;
+  position: string;
+  department: string | null;
+  employment_type: EmploymentType;
+  date_hired: string;
+  date_exited: string | null;
+  is_active: boolean;
+  phone: string | null;
+  email: string | null;
+  profile_id: string;
+  active_role_count: number;
+}
+
+export interface StaffListPage {
+  total: number;
+  limit: number;
+  offset: number;
+  items: StaffListItem[];
+}
+
+export interface StaffRole {
+  role_code: string;
+  role_name: string;
+  sub_role: string | null;
+  granted_at?: string;
+}
+
+export interface StaffDetail {
+  id: string;
+  employee_number: string;
+  full_name: string;
+  position: string;
+  department: string | null;
+  employment_type: EmploymentType;
+  tsc_number: string | null;
+  national_id: string | null;
+  kra_pin: string | null;
+  nssf_number: string | null;
+  nhif_number: string | null;
+  date_of_birth: string | null;
+  gender: StudentGender | null;
+  phone: string | null;
+  email: string | null;
+  emergency_contact_name: string | null;
+  emergency_contact_phone: string | null;
+  qualifications: string | null;
+  date_hired: string;
+  date_exited: string | null;
+  exit_reason: string | null;
+  is_active: boolean;
+  notes: string | null;
+  profile_id: string;
+  active_roles: StaffRole[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface UnrecordedStaffUser {
+  profile_id: string;
+  full_name: string;
+  email: string;
+  roles: StaffRole[];
+}
+
+export interface CreateStaffPayload {
+  profile_id: string;
+  full_name: string;
+  position: string;
+  department?: string | null;
+  employment_type: EmploymentType;
+  tsc_number?: string | null;
+  national_id?: string | null;
+  kra_pin?: string | null;
+  nssf_number?: string | null;
+  nhif_number?: string | null;
+  date_of_birth?: string | null;
+  gender?: StudentGender | null;
+  phone?: string | null;
+  email?: string | null;
+  emergency_contact_name?: string | null;
+  emergency_contact_phone?: string | null;
+  qualifications?: string | null;
+  date_hired: string;
+  notes?: string | null;
+  employee_number?: string | null;
+}
+
+export type UpdateStaffPatch = Partial<Omit<CreateStaffPayload, 'profile_id'>>;

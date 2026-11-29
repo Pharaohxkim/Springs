@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 
-from app.api import health
+from app.api import health, imports
 from app.config import settings
 from app.logging import configure_logging
 from app.middleware import InternalAuthMiddleware, TraceMiddleware
@@ -19,6 +19,7 @@ app.add_middleware(TraceMiddleware)
 app.add_middleware(InternalAuthMiddleware)
 
 app.include_router(health.router, tags=["health"])
+app.include_router(imports.router, prefix="/imports", tags=["imports"])
 
 
 @app.get("/")

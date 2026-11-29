@@ -99,10 +99,19 @@ where the dependency closes.
 | D-44 | `people_list_stream_roster(stream_id)` helper for slot contributions | 1 → 2 | Domain 2 Part 2.5 freeze |
 | D-45 | Student self-service portal UI (relies on `students.profile_id`) | 2 internal | v2.1.x |
 | D-46 | Server-side PDF ID card via `render_pdf` job | 2 internal | v2.1.1 |
+| D-48 | `/imports/*` FastAPI router (preview, commit, batch) | 2 → backend | **Resolved at Domain 2 Part 2.4 freeze** |
+| D-49 | `suzzie-springs-imports` storage bucket | 2 internal | **Resolved at Domain 2 Part 2.4 freeze** |
+| D-50 | `people_import_student_row` RPC (per-row import) | 2 internal | **Resolved at Domain 2 Part 2.4 freeze** |
+| D-51 | `commit_import` job handler | 2 → backend | **Resolved at Domain 2 Part 2.4 freeze** |
 
 
 | D-02 | Guardian search read (`searchGuardians`) | 2 → 2 | **Resolved at Domain 2 Part 2.2 freeze** — `people_search_guardians` |
 | D-43 | `people_guardian_events` pg_notify channel | 8 → 2 | **Resolved at Domain 2 Part 2.2 freeze** |
+| D-44 | `people_list_stream_roster` helper for slot contributions | 1 → 2 | **Resolved at Domain 2 Part 2.5 freeze** |
+| D-52 | Promotion execution (fills Domain 1 stubs) | 1 → 2 | **Resolved at Domain 2 Part 2.5 freeze** |
+| D-53 | `StudentRosterSection` slot contribution into `entity="stream"` | 1 ← 2 | **Resolved at Domain 2 Part 2.5 freeze** (Phase M proof) |
+| D-09 | Staff-to-teacher sub-role mapping | 0 ↔ 2 | **Resolved at Domain 0 freeze + Domain 2 Part 2.3 freeze** — SUB_ROLES catalog (0) + staff_records (2.3) + user_roles.sub_role (0) |
+| D-47 | `people_staff_events` pg_notify channel | 3/10 → 2 | **Resolved at Domain 2 Part 2.3 freeze** |
 
 ## Test fixture entries (T-series)
 
@@ -122,6 +131,7 @@ domain can be signed off. This series tracks the fixtures themselves.
 | T-08 | Non-admin trying to self-promote | Domain 0 test 7 | **Resolved at Domain 0 freeze** — `assign_role` / `identity_assign_role` / `grant_permission` block self-target |
 | T-09 | Real non-admin teacher seeing read-only academic views | Domain 1 test 2.10 | After Domain 1 + T-01 |
 | T-10 | Baseline academic year + 3 terms + 4 streams + 1 class teacher (teacher1@springs.test) | Domain 1 walkthrough, Domain 2, 3, 5 dev/test | **Resolved at Domain 1 freeze** — see `supabase/seed/academic-fixture.sql` |
+| T-10 | Baseline academic year + terms + streams + class teacher | Domain 1 walkthrough, Domains 2–7 dev/test | **Extended at Domain 2 Part 2.5 freeze** — 2026 year + Grade 2/3/4 streams + Grade 9 student for graduate path |
 | T-05 | Student with self-access | Domain 5 test 5.14; Domain 4 student RLS test; Domain 6 student page | **Partially resolved at Domain 2 Part 2.1 freeze** — `student1@springs.test` fixture + `students.profile_id` linkage both live. Full resolution when Part 2.2 provides the guardian side of RLS testing. |
 
 | T-04 | Parent with linked student | Domain 5 test 5.13; Domain 2 test 2.15; Domain 4 parent RLS test | **Resolved at Domain 2 Part 2.2 freeze** — `guardian1@springs.test` linked to Amara and Brian |

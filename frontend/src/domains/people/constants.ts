@@ -1,5 +1,6 @@
 import type { StudentGender, StudentStatus } from './types';
 import type { GuardianRelationship } from './types';
+import type { EmploymentType } from './types';
 
 export const STUDENT_STATUSES: StudentStatus[] = [
   'active',
@@ -61,6 +62,22 @@ export const RELATIONSHIP_LABELS: Record<GuardianRelationship, string> = {
   sponsor: 'Sponsor',
   sibling: 'Sibling',
   other: 'Other',
+};
+
+// Staff constants
+
+export const EMPLOYMENT_TYPES: EmploymentType[] = [
+  'permanent',
+  'contract',
+  'casual',
+  'intern',
+];
+
+export const EMPLOYMENT_TYPE_LABELS: Record<EmploymentType, string> = {
+  permanent: 'Permanent',
+  contract: 'Contract',
+  casual: 'Casual',
+  intern: 'Intern',
 };
 
 export function isExited(status: StudentStatus): boolean {

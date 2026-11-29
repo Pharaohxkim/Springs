@@ -1,11 +1,22 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, GraduationCap, HandHeart, UsersThree } from '@phosphor-icons/react';
+import {
+  ArrowRightIcon,
+  ArrowsLeftRightIcon,
+  BriefcaseIcon,
+  GraduationCapIcon,
+  HandHeartIcon,
+  UsersThreeIcon,
+} from '@phosphor-icons/react';
 import { ErrorState, PageHeader, RuledRule, Skeleton } from '@/foundation/design';
 import { PageWrapper } from '@/domains/_shared/ui';
+import { Can, useCan } from '@/foundation/permissions';
 import { supabase } from '@/lib/supabase';
+import * as staffApi from '../api/staff';
 
 export default function PeopleHomePage() {
+  const { allowed: canReadStaff } = useCan('people.staff.read');
+
   const activeCount = useQuery({
     queryKey: ['people', 'students', 'count-active'],
     queryFn: async () => {
@@ -45,6 +56,13 @@ export default function PeopleHomePage() {
     staleTime: 60_000,
   });
 
+  const staffCount = useQuery({
+    queryKey: ['people', 'staff', 'count-active'],
+    queryFn: () => staffApi.listStaff({ active: true, limit: 1, offset: 0 }),
+    enabled: canReadStaff,
+    staleTime: 60_000,
+  });
+
   const alertsCount = useQuery({
     queryKey: ['people', 'students', 'count-alerts'],
     queryFn: async () => {
@@ -65,7 +83,7 @@ export default function PeopleHomePage() {
       value: activeCount.data,
       loading: activeCount.isLoading,
       href: '/people/students',
-      icon: UsersThree,
+      icon: UsersThreeIcon,
       description: 'View, search, edit',
       unavailable: activeCount.isError && activeCount.data === undefined,
     },
@@ -74,22 +92,35 @@ export default function PeopleHomePage() {
       value: guardiansCount.data,
       loading: guardiansCount.isLoading,
       href: '/people/guardians',
-      icon: HandHeart,
+      icon: HandHeartIcon,
       description: 'Parents and Contacts',
       unavailable: guardiansCount.isError && guardiansCount.data === undefined,
+    },
+    {
+      label: 'Staff',
+      value: staffCount.data?.total,
+      loading: staffCount.isLoading,
+      href: '/people/staff',
+      icon: BriefcaseIcon,
+      description: 'Employment records',
+      unavailable: staffCount.isError && staffCount.data === undefined,
     },
     {
       label: 'Alumni',
       value: alumniCount.data,
       loading: alumniCount.isLoading,
       href: '/people/alumni',
-      icon: GraduationCap,
+      icon: GraduationCapIcon,
       description: 'Graduated, transferred, withdrawn',
       unavailable: alumniCount.isError && alumniCount.data === undefined,
     },
   ];
   const countError =
-    activeCount.error ?? alumniCount.error ?? guardiansCount.error ?? alertsCount.error;
+    activeCount.error ??
+    alumniCount.error ??
+    guardiansCount.error ??
+    (canReadStaff ? staffCount.error : null) ??
+    alertsCount.error;
 
   return (
     <PageWrapper>
@@ -108,16 +139,17 @@ export default function PeopleHomePage() {
               activeCount.refetch(),
               alumniCount.refetch(),
               guardiansCount.refetch(),
+              ...(canReadStaff ? [staffCount.refetch()] : []),
               alertsCount.refetch(),
             ]);
           }}
         />
       ) : null}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4 mb-8">
         {cards.map((c) => {
           const Icon = c.icon;
-          return (
+          const card = (
             <Link
               key={c.label}
               to={c.href}
@@ -137,10 +169,35 @@ export default function PeopleHomePage() {
                 <div className="text-h1 font-display text-ink tabular-nums">{c.value ?? 0}</div>
               )}
               <div className="text-caption text-ink-muted">{c.description}</div>
-              <ArrowRight size={14} className="text-ink-muted self-end" weight="bold" />
+              <ArrowRightIcon size={14} className="text-ink-muted self-end" weight="bold" />
             </Link>
           );
+          return c.label === 'Staff' ? (
+            <Can key={c.label} permission="people.staff.read">
+              {card}
+            </Can>
+          ) : (
+            card
+          );
         })}
+        <Can permission="academic.promotion.plan">
+          <Link
+            to="/people/promotions"
+            className="bg-paper-raised border border-line rounded-md p-5 hover:bg-paper-sunk transition-colors duration-fast press flex flex-col gap-3"
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-micro uppercase tracking-[0.08em] text-ink-muted font-medium">
+                Promotions
+              </span>
+              <ArrowsLeftRightIcon size={18} className="text-ink-muted" />
+            </div>
+            <div className="text-h1 font-display text-ink">→</div>
+            <div className="text-caption text-ink-muted">
+              Move students to the next academic year
+            </div>
+            <ArrowRightIcon size={14} className="text-ink-muted self-end" weight="bold" />
+          </Link>
+        </Can>
       </div>
 
       {alertsCount.data && alertsCount.data > 0 ? (
@@ -161,17 +218,9 @@ export default function PeopleHomePage() {
         </div>
       ) : null}
 
-      <section className="bg-paper-raised border border-line rounded-md p-5">
-        <h2 className="text-h4 font-display text-ink mb-3">Coming soon</h2>
-        <p className="text-small text-ink-muted">
-          Staff records (Part 2.3), Import wizard (Part 2.4), and Promotion planning (Part 2.5) land
-          incrementally.
-        </p>
-      </section>
-
       <RuledRule className="mt-8" />
       <p className="text-caption text-ink-muted mt-4">
-        Part 2.2 · Guardians & Links· Frozen when validation passes
+        Students · Guardians · Staff · Alumni · Import · Promotions
       </p>
     </PageWrapper>
   );

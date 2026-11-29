@@ -185,7 +185,6 @@ export const ROUTES: RouteMeta[] = [
   },
   // ---- End Domain 1 ------------------------------------------------------
 
-
   // ---- Domain 2 — People (Part 2.1: Students core) -----------------------
   {
     path: '/people',
@@ -208,6 +207,14 @@ export const ROUTES: RouteMeta[] = [
     permission: 'people.student.create',
     nav: 'hidden',
     component: lazy(() => import('@/domains/people/pages/StudentNewPage')),
+    parentPath: '/people/students',
+  },
+  {
+    path: '/people/students/import',
+    label: 'Import students',
+    permission: 'people.student.import',
+    nav: 'hidden',
+    component: lazy(() => import('@/domains/people/pages/StudentImportPage')),
     parentPath: '/people/students',
   },
   {
@@ -241,6 +248,14 @@ export const ROUTES: RouteMeta[] = [
     permission: 'people.student.read',
     nav: 'hidden',
     component: lazy(() => import('@/domains/people/pages/AlumniPage')),
+    parentPath: '/people',
+  },
+  {
+    path: '/people/promotions',
+    label: 'Promotions',
+    permission: 'academic.promotion.plan',
+    nav: 'hidden',
+    component: lazy(() => import('@/domains/people/pages/PromotionPage')),
     parentPath: '/people',
   },
   // ---- End Domain 2 Part 2.1 ---------------------------------------------
@@ -280,6 +295,41 @@ export const ROUTES: RouteMeta[] = [
     parentPath: '/people/guardians',
   },
   // ---- End Domain 2 Part 2.2 ---------------------------------------------
+
+  // ---- Domain 2 — People (Part 2.3: Staff) -----------------------
+  {
+    path: '/people/staff',
+    label: 'Staff',
+    permission: 'people.staff.read',
+    nav: 'hidden',
+    component: lazy(() => import('@/domains/people/pages/StaffListPage')),
+    parentPath: '/people',
+  },
+  {
+    path: '/people/staff/new',
+    label: 'New staff',
+    permission: 'people.staff.create',
+    nav: 'hidden',
+    component: lazy(() => import('@/domains/people/pages/StaffNewPage')),
+    parentPath: '/people/staff',
+  },
+  {
+    path: '/people/staff/:id',
+    label: 'Staff',
+    permission: 'people.staff.read',
+    nav: 'hidden',
+    component: lazy(() => import('@/domains/people/pages/StaffDetailPage')),
+    parentPath: '/people/staff',
+    resolveCrumb: (params) => params.id ? `Staff ${params.id.slice(0, 8)}` : 'Staff',
+  },
+  {
+    path: '/people/staff/:id/edit',
+    label: 'Edit staff',
+    permission: 'people.staff.update',
+    nav: 'hidden',
+    component: lazy(() => import('@/domains/people/pages/StaffEditPage')),
+    parentPath: '/people/staff',
+  },
 
   {
     path: '/_smoke',

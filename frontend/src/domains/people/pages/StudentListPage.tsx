@@ -709,16 +709,16 @@ export default function StudentListPage() {
             <div className="flex shrink-0 items-center gap-2">
               <Can permission="people.student.import">
                 <Tooltip content="Import CSV">
-                  <span>
-                    <IconButton
-                      aria-label="CSV import is not available yet"
-                      title="CSV import is not available yet"
-                      size="sm"
-                      disabled
-                    >
-                      <UploadSimpleIcon size={16} weight="bold" />
-                    </IconButton>
-                  </span>
+                  <IconButton
+                    aria-label="Import CSV"
+                    size="sm"
+                    onClick={() => {
+                      nav('/people/students/import');
+                    }}
+                    className="hidden lg:inline-flex"
+                  >
+                    <UploadSimpleIcon size={16} weight="bold" />
+                  </IconButton>
                 </Tooltip>
               </Can>
               <Can permission="people.student.create">
