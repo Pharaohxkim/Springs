@@ -72,6 +72,34 @@ describe('GuardiansTab', () => {
     });
   });
 
+  it('offers a prominent call action for the primary guardian, or first available guardian', async () => {
+    renderWithClient();
+
+    const callAction = await screen.findByRole('link', { name: 'Call guardian Robin Karanja' });
+    expect(callAction).toHaveAttribute('href', 'tel:0700000000');
+  });
+
+  it('prefers the primary guardian when choosing who to call', async () => {
+    vi.mocked(api.listStudentGuardians).mockResolvedValue([
+      guardianLink,
+      {
+        ...guardianLink,
+        link_id: 'link-2',
+        guardian_id: 'guardian-2',
+        guardian_full_name: 'Primary Guardian',
+        guardian_primary_phone: '+254 711 222 333',
+        is_primary: true,
+      },
+    ]);
+
+    renderWithClient();
+
+    const callAction = await screen.findByRole('link', {
+      name: 'Call primary guardian Primary Guardian',
+    });
+    expect(callAction).toHaveAttribute('href', 'tel:+254711222333');
+  });
+
   it('shows a retryable error instead of an empty guardians state', async () => {
     vi.mocked(api.listStudentGuardians)
       .mockRejectedValueOnce(new Error('Permission denied'))

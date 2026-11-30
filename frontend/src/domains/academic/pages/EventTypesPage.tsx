@@ -1,7 +1,7 @@
-import { useState, type FormEvent } from 'react';
-import { Plus } from '@phosphor-icons/react';
+import { useState } from 'react';
+import { PlusIcon } from '@phosphor-icons/react';
 import { PageHeader, Button, EmptyState, ErrorState, Field, Input, StampBadge, Toggle, RuledRule, Skeleton, useToast } from '@/foundation/design';
-import { Can } from '@/foundation/permissions';
+import { ActionButton, Can } from '@/foundation/permissions';
 import { PageWrapper, FormDrawer } from '@/domains/_shared/ui';
 import { useEventTypes, useCreateEventType, useSetEventTypeActive } from '../hooks';
 
@@ -13,6 +13,11 @@ export default function EventTypesPage() {
   const [showNew, setShowNew] = useState(false);
   const [code, setCode] = useState('');
   const [label, setLabel] = useState('');
+  const openNew = () => {
+    setCode('');
+    setLabel('');
+    setShowNew(true);
+  };
 
   return (
     <PageWrapper size="narrow">
@@ -25,12 +30,17 @@ export default function EventTypesPage() {
           { label: 'Event types' },
         ]}
         actions={
-          <Can permission="academic.calendar.manage">
-            <Button variant="primary" size="md" onClick={() => setShowNew(true)}>
-              <Plus size={16} weight="bold" />
-              New type
-            </Button>
-          </Can>
+          <ActionButton
+            permission="academic.calendar.manage"
+            deniedFallback={null}
+            loadingFallback={null}
+            variant="primary"
+            size="md"
+            onClick={openNew}
+          >
+            <PlusIcon size={16} weight="bold" />
+            New type
+          </ActionButton>
         }
       />
 
@@ -54,17 +64,22 @@ export default function EventTypesPage() {
           title="No event types yet"
           description="Create a custom type to describe school events."
           action={
-            <Can permission="academic.calendar.manage">
-              <Button variant="primary" size="md" onClick={() => setShowNew(true)}>
-                New type
-              </Button>
-            </Can>
+            <ActionButton
+              permission="academic.calendar.manage"
+              deniedFallback={null}
+              loadingFallback={null}
+              variant="primary"
+              size="md"
+              onClick={openNew}
+            >
+              New type
+            </ActionButton>
           }
         />
       ) : (
         <div className="bg-paper-raised border border-line rounded-md overflow-hidden">
           <ul>
-            {(data ?? []).map((t) => (
+            {data.map((t) => (
               <li
                 key={t.id}
                 className="flex items-center justify-between gap-3 px-4 py-3 border-t border-line first:border-t-0"
@@ -81,12 +96,19 @@ export default function EventTypesPage() {
                     <Toggle
                       checked={t.is_active}
                       disabled={setActive.isPending}
-                      onCheckedChange={(v: boolean) =>
+                      onCheckedChange={(v: boolean) => {
                         setActive.mutate(
                           { typeId: t.id, isActive: v },
-                          { onSuccess: () => toast.success(v ? 'Reactivated' : 'Deactivated', t.label) },
-                        )
-                      }
+                          {
+                            onSuccess: () => {
+                              toast.success(v ? 'Reactivated' : 'Deactivated', t.label);
+                            },
+                            onError: (err) => {
+                              toast.error('Could not update event type', err.message);
+                            },
+                          },
+                        );
+                      }}
                       aria-label={`Toggle ${t.label}`}
                     />
                   )}
@@ -108,11 +130,22 @@ export default function EventTypesPage() {
 
       <FormDrawer
         open={showNew}
-        onClose={() => setShowNew(false)}
+        onClose={() => {
+          setShowNew(false);
+        }}
         title="New event type"
         footer={
           <>
-            <Button type="button" variant="secondary" size="md" onClick={() => setShowNew(false)}>Cancel</Button>
+            <Button
+              type="button"
+              variant="secondary"
+              size="md"
+              onClick={() => {
+                setShowNew(false);
+              }}
+            >
+              Cancel
+            </Button>
             <Button
               type="submit"
               form="new-event-type-form"
@@ -128,7 +161,7 @@ export default function EventTypesPage() {
         <form
           id="new-event-type-form"
           className="flex flex-col gap-4"
-          onSubmit={(event: FormEvent<HTMLFormElement>) => {
+          onSubmit={(event) => {
             event.preventDefault();
             create.mutate(
               { code: code.toLowerCase().replace(/[^a-z0-9_]/g, '_'), label },
@@ -139,7 +172,9 @@ export default function EventTypesPage() {
                   setCode('');
                   setLabel('');
                 },
-                onError: (err) => toast.error('Could not create', err.message),
+                onError: (err) => {
+                  toast.error('Could not create', err.message);
+                },
               },
             );
           }}
@@ -147,7 +182,10 @@ export default function EventTypesPage() {
           <Field label="Code" required>
             <Input
               value={code}
-              onChange={(e) => setCode(e.target.value)}
+              required
+              onChange={(e) => {
+                setCode(e.target.value);
+              }}
               placeholder="parent_workshop"
               className="font-mono"
             />
@@ -155,7 +193,10 @@ export default function EventTypesPage() {
           <Field label="Label" required>
             <Input
               value={label}
-              onChange={(e) => setLabel(e.target.value)}
+              required
+              onChange={(e) => {
+                setLabel(e.target.value);
+              }}
               placeholder="Parent workshop"
             />
           </Field>

@@ -39,6 +39,26 @@ export function TermCloseDialog({ open, onClose, termId, termName, onClosed }: T
       description="Closing a term locks registers, marks, and downstream operations until reopened."
     >
       <div className="flex flex-col gap-4">
+        {readiness.error ? (
+          <div
+            role="alert"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-state-danger/30 bg-state-danger/5 p-3"
+          >
+            <p className="min-w-0 flex-1 text-caption text-ink">
+              Could not check close readiness: {readiness.error.message}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                void readiness.refetch();
+              }}
+              className="rounded-md border border-line bg-paper-raised px-3 py-2 text-caption font-medium text-ink hover:bg-paper-sunk"
+            >
+              Retry
+            </button>
+          </div>
+        ) : null}
+
         {readiness.isLoading ? (
           <p className="text-sm opacity-70">Checking readiness…</p>
         ) : readiness.data ? (
@@ -54,7 +74,9 @@ export function TermCloseDialog({ open, onClose, termId, termName, onClosed }: T
           <span className="font-medium">Reason (optional)</span>
           <textarea
             value={reason}
-            onChange={(e) => setReason(e.target.value)}
+            onChange={(e) => {
+              setReason(e.target.value);
+            }}
             rows={3}
             placeholder="e.g. Term completed normally"
             className="rounded-md border px-2 py-1.5"
@@ -73,7 +95,9 @@ export function TermCloseDialog({ open, onClose, termId, termName, onClosed }: T
           </button>
           <button
             type="button"
-            onClick={handleClose}
+            onClick={() => {
+              void handleClose();
+            }}
             disabled={!canClose || close.isPending}
             className="rounded-md border px-3 py-1.5 text-sm font-medium disabled:opacity-50"
           >
@@ -83,6 +107,11 @@ export function TermCloseDialog({ open, onClose, termId, termName, onClosed }: T
         {!canClose && readiness.data ? (
           <p className="text-xs opacity-70">
             Blocking checks must pass before the term can be closed.
+          </p>
+        ) : null}
+        {readiness.error ? (
+          <p className="text-caption text-state-danger">
+            Resolve the readiness check before closing this term.
           </p>
         ) : null}
       </div>

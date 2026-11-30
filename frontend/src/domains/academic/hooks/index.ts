@@ -277,8 +277,9 @@ export function useSetStreamActive() {
   return useMutation({
     mutationFn: (args: { streamId: string; isActive: boolean }) =>
       api.setStreamActive(args.streamId, args.isActive),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['academic', 'streams'] });
+    onSuccess: (_, vars) => {
+      void qc.invalidateQueries({ queryKey: ['academic', 'stream', vars.streamId] });
+      void qc.invalidateQueries({ queryKey: ['academic', 'streams'] });
     },
   });
 }

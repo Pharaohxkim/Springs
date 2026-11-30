@@ -1,7 +1,8 @@
+import { useState } from 'react';
 import { cn } from '../cn';
 
 export interface AvatarProps {
-  /** Display name for the fallback initial. Required for accessibility. */
+  /** Display name for the fallback initials. Required for accessibility. */
   name: string;
   /** Stable seed (profile id) — falls back to name. */
   seed?: string;
@@ -25,10 +26,13 @@ function hash(s: string): number {
   return Math.abs(h);
 }
 
-function fallbackParams(seed: string) {
+function fallbackParams(seed: string, name: string) {
   const h = hash(seed);
-  const palette = PALETTES[h % PALETTES.length]!;
-  const initial = (seed.replace(/[^a-zA-Z0-9]/g, '').charAt(0) || '?').toUpperCase();
+  const palette = PALETTES[h % PALETTES.length] ?? PALETTES[0];
+  const nameParts = name.trim().split(/\s+/).filter(Boolean);
+  const firstInitial = nameParts[0]?.[0] ?? '?';
+  const lastInitial = nameParts.length > 1 ? nameParts[nameParts.length - 1]?.[0] : undefined;
+  const initial = `${firstInitial}${lastInitial ?? ''}`.toUpperCase();
   // Accent dot position: one of 4 corners, offset inside the square.
   const corner = (h >> 4) % 4;
   const cx = corner === 0 || corner === 3 ? 78 : 22;
@@ -38,7 +42,9 @@ function fallbackParams(seed: string) {
 
 export function Avatar({ name, seed, src, size = 32, className }: AvatarProps) {
   const s = seed ?? name;
-  const { palette, initial, cx, cy } = fallbackParams(s);
+  const { palette, initial, cx, cy } = fallbackParams(s, name);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const showImage = Boolean(src) && failedSrc !== src;
 
   return (
     <div
@@ -47,13 +53,14 @@ export function Avatar({ name, seed, src, size = 32, className }: AvatarProps) {
       role="img"
       aria-label={name}
     >
-      {src ? (
+      {showImage && src ? (
         <img
+          key={src}
           src={src}
           alt=""
           className="h-full w-full object-cover"
-          onError={(e) => {
-            e.currentTarget.style.display = 'none';
+          onError={() => {
+            setFailedSrc(src);
           }}
         />
       ) : null}
@@ -61,7 +68,7 @@ export function Avatar({ name, seed, src, size = 32, className }: AvatarProps) {
         viewBox="0 0 100 100"
         className="absolute inset-0"
         aria-hidden
-        style={{ display: src ? 'none' : 'block' }}
+        style={{ display: showImage ? 'none' : 'block' }}
       >
         <rect width="100" height="100" fill={palette.bg} />
         <text
@@ -70,7 +77,7 @@ export function Avatar({ name, seed, src, size = 32, className }: AvatarProps) {
           textAnchor="middle"
           fontFamily="Fraunces Variable, Georgia, serif"
           fontWeight="500"
-          fontSize="38"
+          fontSize={initial.length > 1 ? '30' : '38'}
           fill={palette.fg}
         >
           {initial}

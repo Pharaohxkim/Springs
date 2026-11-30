@@ -1,15 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
+const rpc = vi.hoisted(() => vi.fn());
+
 vi.mock('@/lib/supabase', () => {
-  const rpc = vi.fn();
   const from = vi.fn();
   return { supabase: { rpc, from } };
 });
 
-import { supabase } from '@/lib/supabase';
 import * as api from '../api';
-
-const rpc = supabase.rpc as unknown as ReturnType<typeof vi.fn>;
 
 function ok<T>(data: T) {
   return { data, error: null };
@@ -24,6 +22,24 @@ describe('Domain 1 API wrappers', () => {
     rpc.mockResolvedValue(ok([]));
     await api.listYears();
     expect(rpc).toHaveBeenCalledWith('academic_list_years');
+  });
+
+  it('listStreams defaults to active streams but supports explicit all-status queries', async () => {
+    rpc.mockResolvedValue(ok([]));
+
+    await api.listStreams({ year_id: 'year-id' });
+    expect(rpc).toHaveBeenLastCalledWith('academic_list_streams', {
+      p_year_id: 'year-id',
+      p_grade_id: null,
+      p_active: true,
+    });
+
+    await api.listStreams({ year_id: 'year-id', active: null });
+    expect(rpc).toHaveBeenLastCalledWith('academic_list_streams', {
+      p_year_id: 'year-id',
+      p_grade_id: null,
+      p_active: null,
+    });
   });
 
   it('createYear passes snake_case args', async () => {

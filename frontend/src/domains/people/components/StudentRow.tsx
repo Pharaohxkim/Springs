@@ -1,7 +1,9 @@
+import type { Ref } from 'react';
 import { Avatar, cn, listRowFeedback } from '@/foundation/design';
 import { StudentStatusBadge } from './StudentStatusBadge';
 import { MedicalAlertBadge } from './MedicalAlertBadge';
 import type { StudentListItem } from '../types';
+import { formatStreamLabel } from '../constants';
 
 export interface StudentRowProps {
   student: StudentListItem;
@@ -9,6 +11,7 @@ export interface StudentRowProps {
   active: boolean;
   onToggleSelected: () => void;
   onActivate: () => void;
+  buttonRef?: Ref<HTMLButtonElement>;
   layout?: 'list' | 'card';
 }
 
@@ -18,6 +21,7 @@ export function StudentRow({
   active,
   onToggleSelected,
   onActivate,
+  buttonRef,
   layout = 'list',
 }: StudentRowProps) {
   return (
@@ -52,6 +56,7 @@ export function StudentRow({
         />
       </label>
       <button
+        ref={buttonRef}
         type="button"
         onClick={onActivate}
         aria-pressed={active}
@@ -64,9 +69,7 @@ export function StudentRow({
         <Avatar name={student.full_name} seed={student.id} src={student.photo_url} size={40} />
         <div className="flex-1 min-w-0">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-small font-medium text-ink truncate">
-              {student.full_name}
-            </span>
+            <span className="text-small font-medium text-ink truncate">{student.full_name}</span>
             <span className="flex shrink-0 items-center gap-1.5">
               <StudentStatusBadge status={student.status} />
               {student.medical_alert ? <MedicalAlertBadge compact /> : null}
@@ -75,13 +78,8 @@ export function StudentRow({
           <div className="mt-1 flex min-w-0 items-center gap-2 text-caption text-ink-muted">
             <span className="shrink-0 font-mono tabular-nums">{student.admission_number}</span>
             <span aria-hidden>·</span>
-            <span className={cn(
-              'truncate',
-              !student.stream_name && 'text-state-warn',
-            )}>
-              {student.stream_name
-                ? `${student.grade_name ? `${student.grade_name} · ` : ''}${student.stream_name}`
-                : 'No stream assigned'}
+            <span className={cn('truncate', !student.stream_name && 'text-state-warn')}>
+              {formatStreamLabel(student.grade_name, student.stream_name) ?? 'No stream assigned'}
             </span>
           </div>
         </div>

@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Phone, EnvelopeSimple, MapPin } from '@phosphor-icons/react';
 import { Avatar, Button, Separator } from '@/foundation/design';
 import { useGuardian } from '../hooks';
-import { RELATIONSHIP_LABELS } from '../constants';
+import { formatStreamLabel, RELATIONSHIP_LABELS } from '../constants';
 import type { GuardianRelationship } from '../types';
 
 export function GuardianPreview({ guardianId }: { guardianId: string }) {
@@ -54,34 +54,38 @@ export function GuardianPreview({ guardianId }: { guardianId: string }) {
           <p className="text-small text-ink-muted">No students linked yet.</p>
         ) : (
           <ul className="flex flex-col gap-2">
-            {data.linked_students.map((s) => (
-              <li key={s.link_id}>
-                <Link
-                  to={`/people/students/${s.student_id}`}
-                  className="flex items-center gap-3 rounded-md border border-line bg-paper-raised p-3 hover:bg-paper-sunk transition-colors duration-fast"
-                >
-                  <Avatar name={s.full_name} seed={s.student_id} src={s.photo_url} size={32} />
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-small font-medium text-ink truncate">
-                        {s.full_name}
-                      </span>
-                      {s.is_primary ? (
-                        <span className="text-caption text-brass-ink font-medium">★ Primary</span>
-                      ) : null}
+            {data.linked_students.map((s) => {
+              const streamLabel = formatStreamLabel(s.grade_name, s.stream_name);
+              return (
+                <li key={s.link_id}>
+                  <Link
+                    to={`/people/students/${s.student_id}`}
+                    className="flex items-center gap-3 rounded-md border border-line bg-paper-raised p-3 hover:bg-paper-sunk transition-colors duration-fast"
+                  >
+                    <Avatar name={s.full_name} seed={s.student_id} src={s.photo_url} size={32} />
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-small font-medium text-ink truncate">
+                          {s.full_name}
+                        </span>
+                        {s.is_primary ? (
+                          <span className="text-caption text-brass-ink font-medium">★ Primary</span>
+                        ) : null}
+                      </div>
+                      <div className="text-caption text-ink-muted truncate tabular-nums">
+                        {s.admission_number}
+                        {streamLabel ? ` · ${streamLabel}` : ''}
+                      </div>
                     </div>
-                    <div className="text-caption text-ink-muted truncate tabular-nums">
-                      {s.admission_number}
-                      {s.grade_name ? ` · ${s.grade_name}${s.stream_name ? ` · ${s.stream_name}` : ''}` : ''}
-                    </div>
-                  </div>
-                  <span className="text-caption text-ink-muted capitalize shrink-0">
-                    {RELATIONSHIP_LABELS[s.relationship as GuardianRelationship] ?? s.relationship}
-                  </span>
-                  <ArrowRight size={14} className="text-ink-muted shrink-0" />
-                </Link>
-              </li>
-            ))}
+                    <span className="text-caption text-ink-muted capitalize shrink-0">
+                      {RELATIONSHIP_LABELS[s.relationship as GuardianRelationship] ??
+                        s.relationship}
+                    </span>
+                    <ArrowRight size={14} className="text-ink-muted shrink-0" />
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         )}
       </div>

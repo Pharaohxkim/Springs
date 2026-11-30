@@ -1,6 +1,7 @@
 // the academics detail widget
 import { Link } from 'react-router-dom';
 import { useCurrentAcademicContext } from '../hooks';
+import { formatAcademicDateRange } from '../formatters';
 
 export function AcademicHomeWidget() {
   const { year, term, isReady, isLoading } = useCurrentAcademicContext();
@@ -15,7 +16,7 @@ export function AcademicHomeWidget() {
           <div className="mt-1 text-lg font-semibold">{term.name}</div>
           <div className="text-sm opacity-70">{year.name}</div>
           <div className="mt-1 text-xs opacity-70">
-            {new Date(term.start_date).toLocaleDateString()} – {new Date(term.end_date).toLocaleDateString()}
+            {formatAcademicDateRange(term.start_date, term.end_date)}
           </div>
         </>
       ) : (

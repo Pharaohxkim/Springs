@@ -11,12 +11,7 @@ export const STUDENT_STATUSES: StudentStatus[] = [
   'expelled',
 ];
 
-export const EXIT_STATUSES: StudentStatus[] = [
-  'graduated',
-  'transferred',
-  'withdrawn',
-  'expelled',
-];
+export const EXIT_STATUSES: StudentStatus[] = ['graduated', 'transferred', 'withdrawn', 'expelled'];
 
 export const STATUS_LABELS: Record<StudentStatus, string> = {
   active: 'Active',
@@ -66,12 +61,7 @@ export const RELATIONSHIP_LABELS: Record<GuardianRelationship, string> = {
 
 // Staff constants
 
-export const EMPLOYMENT_TYPES: EmploymentType[] = [
-  'permanent',
-  'contract',
-  'casual',
-  'intern',
-];
+export const EMPLOYMENT_TYPES: EmploymentType[] = ['permanent', 'contract', 'casual', 'intern'];
 
 export const EMPLOYMENT_TYPE_LABELS: Record<EmploymentType, string> = {
   permanent: 'Permanent',
@@ -82,6 +72,31 @@ export const EMPLOYMENT_TYPE_LABELS: Record<EmploymentType, string> = {
 
 export function isExited(status: StudentStatus): boolean {
   return EXIT_STATUSES.includes(status);
+}
+
+export function formatStreamName(
+  gradeName: string | null | undefined,
+  streamName: string | null | undefined,
+): string | null {
+  const grade = gradeName?.trim();
+  const stream = streamName?.trim();
+  if (!stream) return null;
+  if (!grade || !stream.startsWith(grade)) return stream;
+
+  const suffix = stream.slice(grade.length);
+  if (!suffix) return null;
+  if (!/^[\s·–—-]/.test(suffix)) return stream;
+
+  return suffix.replace(/^[\s·–—-]+/, '').trim() || null;
+}
+
+export function formatStreamLabel(
+  gradeName: string | null | undefined,
+  streamName: string | null | undefined,
+): string | null {
+  const grade = gradeName?.trim();
+  const stream = formatStreamName(grade, streamName);
+  return [grade, stream].filter(Boolean).join(' · ') || null;
 }
 
 export function ageFromDob(dobIso: string): number {

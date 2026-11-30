@@ -1,5 +1,12 @@
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Pencil, EnvelopeSimple, Phone, MapPin, ArrowSquareOut } from '@phosphor-icons/react';
+import {
+  ArrowSquareOutIcon,
+  CopyIcon,
+  EnvelopeSimpleIcon,
+  MapPinIcon,
+  PencilIcon,
+  PhoneIcon,
+} from '@phosphor-icons/react';
 import {
   Breadcrumbs,
   Button,
@@ -9,6 +16,7 @@ import {
   EmptyState,
   RuledRule,
   ErrorState,
+  useToast,
 } from '@/foundation/design';
 import { Can } from '@/foundation/permissions';
 import { DetailSlots } from '@/foundation/slots';
@@ -16,9 +24,14 @@ import { PageWrapper, DetailLayout } from '@/domains/_shared/ui';
 import { useGuardian } from '../hooks';
 import { GuardianLinkedStudentCard } from '../components/GuardianLinkedStudentCard';
 
+function phoneHref(phone: string): string {
+  return `tel:${phone.replace(/[^\d+]/g, '')}`;
+}
+
 export default function GuardianDetailPage() {
   const { id } = useParams<{ id: string }>();
   const nav = useNavigate();
+  const toast = useToast();
   const { data, isLoading, error, refetch } = useGuardian(id);
 
   if (isLoading) {
@@ -50,13 +63,35 @@ export default function GuardianDetailPage() {
         <EmptyState
           title="Guardian not found"
           action={
-            <Button variant="secondary" onClick={() => nav('/people/guardians')}>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                nav('/people/guardians');
+              }}
+            >
               Back to guardians
             </Button>
           }
         />
       </PageWrapper>
     );
+  }
+
+  const address = [data.address.line, data.address.city, data.address.county]
+    .filter((part): part is string => Boolean(part?.trim()))
+    .map((part) => part.trim())
+    .join(', ');
+
+  async function copyAddress() {
+    try {
+      await navigator.clipboard.writeText(address);
+      toast.success('Address copied');
+    } catch (error) {
+      toast.error(
+        'Could not copy address',
+        error instanceof Error ? error.message : 'Clipboard access is unavailable.',
+      );
+    }
   }
 
   return (
@@ -68,12 +103,11 @@ export default function GuardianDetailPage() {
             items={[
               { label: 'People', to: '/people' },
               { label: 'Guardians', to: '/people/guardians' },
-              { label: data.full_name },
             ]}
             className="mb-1 text-caption md:hidden"
           />
           <div className="flex items-center gap-3 flex-wrap">
-            <h1 className="text-h1 font-display text-ink truncate">{data.full_name}</h1>
+            <h1 className="break-words text-h1 font-display text-ink">{data.full_name}</h1>
           </div>
           {data.relationship_default ? (
             <div className="mt-1 text-small text-ink-muted capitalize">
@@ -88,9 +122,11 @@ export default function GuardianDetailPage() {
           <Button
             variant="secondary"
             size="md"
-            onClick={() => nav(`/people/guardians/${data.id}/edit`)}
+            onClick={() => {
+              nav(`/people/guardians/${data.id}/edit`);
+            }}
           >
-            <Pencil size={16} weight="bold" />
+            <PencilIcon size={16} weight="bold" />
             Edit
           </Button>
         </Can>
@@ -108,7 +144,8 @@ export default function GuardianDetailPage() {
               </h2>
               {data.linked_students.length === 0 ? (
                 <p className="text-small text-ink-muted">
-                  No students linked yet. Use "Link guardian" on any student's detail page.
+                  No students linked yet. Use &quot;Link guardian&quot; on any student&apos;s detail
+                  page.
                 </p>
               ) : (
                 <ul className="flex flex-col gap-2">
@@ -127,37 +164,70 @@ export default function GuardianDetailPage() {
                 <div>
                   <dt className="text-caption text-ink-muted">Primary phone</dt>
                   <dd className="text-ink mt-0.5 tabular-nums flex items-center gap-1.5">
-                    <Phone size={12} weight="bold" className="text-ink-muted" />
-                    {data.primary_phone}
+                    <PhoneIcon size={12} weight="bold" className="text-ink-muted" />
+                    <a
+                      href={phoneHref(data.primary_phone)}
+                      className="text-petrol hover:underline"
+                      aria-label={`Call ${data.full_name} at ${data.primary_phone}`}
+                    >
+                      {data.primary_phone}
+                    </a>
                   </dd>
                 </div>
                 {data.secondary_phone ? (
                   <div>
                     <dt className="text-caption text-ink-muted">Secondary phone</dt>
                     <dd className="text-ink mt-0.5 tabular-nums flex items-center gap-1.5">
-                      <Phone size={12} weight="bold" className="text-ink-muted" />
-                      {data.secondary_phone}
+                      <PhoneIcon size={12} weight="bold" className="text-ink-muted" />
+                      <a
+                        href={phoneHref(data.secondary_phone)}
+                        className="text-petrol hover:underline"
+                        aria-label={`Call ${data.full_name} at ${data.secondary_phone}`}
+                      >
+                        {data.secondary_phone}
+                      </a>
                     </dd>
                   </div>
                 ) : null}
                 {data.email ? (
                   <div className="sm:col-span-2">
                     <dt className="text-caption text-ink-muted">Email</dt>
-                    <dd className="text-ink mt-0.5 flex items-center gap-1.5">
-                      <EnvelopeSimple size={12} weight="bold" className="text-ink-muted" />
-                      {data.email}
+                    <dd className="mt-0.5 flex items-center gap-1.5">
+                      <EnvelopeSimpleIcon size={12} weight="bold" className="text-ink-muted" />
+                      <a
+                        href={`mailto:${data.email}`}
+                        className="break-words text-petrol hover:underline"
+                      >
+                        {data.email}
+                      </a>
                     </dd>
                   </div>
                 ) : null}
                 <div className="sm:col-span-2">
                   <dt className="text-caption text-ink-muted">Address</dt>
-                  <dd className="text-ink mt-0.5 flex items-start gap-1.5">
-                    <MapPin size={12} weight="bold" className="text-ink-muted mt-1 shrink-0" />
-                    <span>
-                      {[data.address.line, data.address.city, data.address.county]
-                        .filter(Boolean)
-                        .join(', ') || '—'}
+                  <dd className="mt-0.5 flex flex-wrap items-start gap-x-2 gap-y-1">
+                    <span className="flex min-w-0 items-start gap-1.5 text-ink">
+                      <MapPinIcon
+                        size={12}
+                        weight="bold"
+                        className="mt-1 shrink-0 text-ink-muted"
+                      />
+                      <span className="break-words">{address || '—'}</span>
                     </span>
+                    {address ? (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="px-2 text-caption"
+                        onClick={() => {
+                          void copyAddress();
+                        }}
+                      >
+                        <CopyIcon size={13} weight="bold" />
+                        Copy address
+                      </Button>
+                    ) : null}
                   </dd>
                 </div>
               </dl>
@@ -233,7 +303,7 @@ export default function GuardianDetailPage() {
                     className="text-petrol hover:underline inline-flex items-center gap-1"
                   >
                     All guardians
-                    <ArrowSquareOut size={12} weight="bold" />
+                    <ArrowSquareOutIcon size={12} weight="bold" />
                   </Link>
                 </li>
                 {data.linked_students.slice(0, 3).map((s) => (
@@ -243,7 +313,7 @@ export default function GuardianDetailPage() {
                       className="text-petrol hover:underline inline-flex items-center gap-1 truncate max-w-full"
                     >
                       {s.full_name}
-                      <ArrowSquareOut size={12} weight="bold" />
+                      <ArrowSquareOutIcon size={12} weight="bold" />
                     </Link>
                   </li>
                 ))}

@@ -1,12 +1,13 @@
-import { useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Pencil } from '@phosphor-icons/react';
+import { PencilIcon } from '@phosphor-icons/react';
 import { PageHeader, Button, Field, Input, StampBadge, Skeleton, EmptyState, ErrorState, Separator, RuledRule, useToast } from '@/foundation/design';
-import { Can } from '@/foundation/permissions';
+import { ActionButton } from '@/foundation/permissions';
 import { DetailSlots } from '@/foundation/slots';
 import { PageWrapper, DetailLayout, FormDrawer } from '@/domains/_shared/ui';
 import { useStream, useUpdateStream, useSetStreamActive } from '../hooks';
 import { ClassTeacherPicker } from '../components/ClassTeacherPicker';
+import { formatAcademicTimestamp } from '../formatters';
 
 export default function StreamDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -60,31 +61,40 @@ export default function StreamDetailPage() {
         ]}
         actions={
           <>
-            <Can permission="academic.stream.manage">
-              <Button variant="secondary" size="md" onClick={beginEdit}>
-                <Pencil size={16} weight="bold" />
-                Edit
-              </Button>
-            </Can>
-            <Can permission="academic.stream.manage">
-              <Button
-                variant="secondary"
-                size="md"
-                onClick={() =>
-                  setActive.mutate(
-                    { streamId: data.id, isActive: !data.is_active },
-                    {
-                      onSuccess: () => {
-                        toast.success(data.is_active ? 'Deactivated' : 'Reactivated', data.name);
-                        refetch();
-                      },
+            <ActionButton
+              permission="academic.stream.manage"
+              deniedFallback={null}
+              loadingFallback={null}
+              variant="secondary"
+              size="md"
+              onClick={beginEdit}
+            >
+              <PencilIcon size={16} weight="bold" />
+              Edit
+            </ActionButton>
+            <ActionButton
+              permission="academic.stream.manage"
+              deniedFallback={null}
+              loadingFallback={null}
+              variant="secondary"
+              size="md"
+              disabled={setActive.isPending}
+              onClick={() => {
+                setActive.mutate(
+                  { streamId: data.id, isActive: !data.is_active },
+                  {
+                    onSuccess: () => {
+                      toast.success(data.is_active ? 'Deactivated' : 'Reactivated', data.name);
                     },
-                  )
-                }
-              >
-                {data.is_active ? 'Deactivate' : 'Reactivate'}
-              </Button>
-            </Can>
+                    onError: (err) => {
+                      toast.error('Could not update stream', err.message);
+                    },
+                  },
+                );
+              }}
+            >
+              {data.is_active ? 'Deactivate' : 'Reactivate'}
+            </ActionButton>
           </>
         }
       />
@@ -133,7 +143,7 @@ export default function StreamDetailPage() {
             <RuledRule className="my-3" />
             <div className="text-caption text-ink-muted">
               <div>Created</div>
-              <div className="text-ink">{new Date(data.created_at).toLocaleDateString()}</div>
+              <div className="text-ink">{formatAcademicTimestamp(data.created_at)}</div>
             </div>
           </section>
         }
@@ -141,11 +151,22 @@ export default function StreamDetailPage() {
 
       <FormDrawer
         open={editing}
-        onClose={() => setEditing(false)}
+        onClose={() => {
+          setEditing(false);
+        }}
         title="Edit stream"
         footer={
           <>
-            <Button type="button" variant="secondary" size="md" onClick={() => setEditing(false)}>Cancel</Button>
+            <Button
+              type="button"
+              variant="secondary"
+              size="md"
+              onClick={() => {
+                setEditing(false);
+              }}
+            >
+              Cancel
+            </Button>
             <Button
               type="submit"
               form="edit-stream-form"
@@ -161,7 +182,7 @@ export default function StreamDetailPage() {
         <form
           id="edit-stream-form"
           className="flex flex-col gap-4"
-          onSubmit={(event: FormEvent<HTMLFormElement>) => {
+          onSubmit={(event) => {
             event.preventDefault();
             update.mutate(
               {
@@ -176,9 +197,10 @@ export default function StreamDetailPage() {
                 onSuccess: () => {
                   toast.success('Stream updated', name);
                   setEditing(false);
-                  refetch();
                 },
-                onError: (err) => toast.error('Update failed', err.message),
+                onError: (err) => {
+                  toast.error('Update failed', err.message);
+                },
               },
             );
           }}
@@ -186,7 +208,10 @@ export default function StreamDetailPage() {
           <Field label="Name" required>
             <Input
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              required
+              onChange={(e) => {
+                setName(e.target.value);
+              }}
             />
           </Field>
           <Field label="Capacity" hint="Optional; enter a whole number.">
@@ -195,7 +220,9 @@ export default function StreamDetailPage() {
               min={1}
               step={1}
               value={capacity}
-              onChange={(e) => setCapacity(e.target.value)}
+              onChange={(e) => {
+                setCapacity(e.target.value);
+              }}
             />
           </Field>
           <ClassTeacherPicker value={teacherId} onChange={setTeacherId} />

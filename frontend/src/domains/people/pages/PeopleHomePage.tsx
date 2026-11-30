@@ -6,9 +6,11 @@ import {
   BriefcaseIcon,
   GraduationCapIcon,
   HandHeartIcon,
+  PlusIcon,
+  UploadSimpleIcon,
   UsersThreeIcon,
 } from '@phosphor-icons/react';
-import { ErrorState, PageHeader, RuledRule, Skeleton } from '@/foundation/design';
+import { ErrorState, PageHeader, Skeleton } from '@/foundation/design';
 import { PageWrapper } from '@/domains/_shared/ui';
 import { Can, useCan } from '@/foundation/permissions';
 import { supabase } from '@/lib/supabase';
@@ -17,8 +19,8 @@ import * as staffApi from '../api/staff';
 export default function PeopleHomePage() {
   const { allowed: canReadStaff } = useCan('people.staff.read');
 
-  const activeCount = useQuery({
-    queryKey: ['people', 'students', 'count-active'],
+  const currentStudentsCount = useQuery({
+    queryKey: ['people', 'students', 'count-current'],
     queryFn: async () => {
       const { count, error } = await supabase
         .from('students')
@@ -79,13 +81,13 @@ export default function PeopleHomePage() {
 
   const cards = [
     {
-      label: 'Active students',
-      value: activeCount.data,
-      loading: activeCount.isLoading,
+      label: 'Current students',
+      value: currentStudentsCount.data,
+      loading: currentStudentsCount.isLoading,
       href: '/people/students',
       icon: UsersThreeIcon,
-      description: 'View, search, edit',
-      unavailable: activeCount.isError && activeCount.data === undefined,
+      description: 'Active and suspended',
+      unavailable: currentStudentsCount.isError && currentStudentsCount.data === undefined,
     },
     {
       label: 'Guardians',
@@ -116,7 +118,7 @@ export default function PeopleHomePage() {
     },
   ];
   const countError =
-    activeCount.error ??
+    currentStudentsCount.error ??
     alumniCount.error ??
     guardiansCount.error ??
     (canReadStaff ? staffCount.error : null) ??
@@ -128,6 +130,28 @@ export default function PeopleHomePage() {
         title="People"
         subtitle="Every student, guardian, and staff member in the school."
         breadcrumb={[{ label: 'Home', to: '/' }, { label: 'People' }]}
+        actions={
+          <>
+            <Can permission="people.student.import">
+              <Link
+                to="/people/students/import"
+                className="inline-flex min-h-10 items-center justify-center gap-2 whitespace-nowrap rounded-md border border-line bg-paper-raised px-3 text-small font-medium text-ink transition-colors duration-fast hover:bg-paper-sunk focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+              >
+                <UploadSimpleIcon size={16} weight="bold" />
+                Import students
+              </Link>
+            </Can>
+            <Can permission="people.student.create">
+              <Link
+                to="/people/students/new"
+                className="inline-flex min-h-10 items-center justify-center gap-2 whitespace-nowrap rounded-md bg-petrol px-3 text-small font-medium text-ink-inverse shadow-elev1 transition-colors duration-fast hover:bg-petrol-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+              >
+                <PlusIcon size={16} weight="bold" />
+                Add student
+              </Link>
+            </Can>
+          </>
+        }
       />
 
       {countError ? (
@@ -136,7 +160,7 @@ export default function PeopleHomePage() {
           message={countError.message || 'Check your connection and try again.'}
           onRetry={() => {
             void Promise.all([
-              activeCount.refetch(),
+              currentStudentsCount.refetch(),
               alumniCount.refetch(),
               guardiansCount.refetch(),
               ...(canReadStaff ? [staffCount.refetch()] : []),
@@ -146,14 +170,14 @@ export default function PeopleHomePage() {
         />
       ) : null}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4 mb-8">
+      <div className="grid grid-cols-2 gap-3 mb-8 sm:gap-4 xl:grid-cols-5">
         {cards.map((c) => {
           const Icon = c.icon;
           const card = (
             <Link
               key={c.label}
               to={c.href}
-              className="bg-paper-raised border border-line rounded-md p-5 hover:bg-paper-sunk transition-colors duration-fast press flex flex-col gap-3"
+              className="flex min-w-0 flex-col gap-2 rounded-md border border-line bg-paper-raised p-4 transition-colors duration-fast press hover:bg-paper-sunk sm:gap-3 sm:p-5"
             >
               <div className="flex items-center justify-between">
                 <span className="text-micro uppercase tracking-[0.08em] text-ink-muted font-medium">
@@ -218,10 +242,6 @@ export default function PeopleHomePage() {
         </div>
       ) : null}
 
-      <RuledRule className="mt-8" />
-      <p className="text-caption text-ink-muted mt-4">
-        Students · Guardians · Staff · Alumni · Import · Promotions
-      </p>
     </PageWrapper>
   );
 }

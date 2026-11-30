@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { PlusIcon } from '@phosphor-icons/react';
+import { PhoneCallIcon, PlusIcon } from '@phosphor-icons/react';
 import { Skeleton, EmptyState, ErrorState, useToast } from '@/foundation/design';
 import { ActionButton, useCan } from '@/foundation/permissions';
 import { useStudentGuardians, useSetGuardianLinkFlags, useUnlinkGuardian } from '../hooks';
@@ -54,9 +54,11 @@ export function GuardiansTab({ studentId }: { studentId: string }) {
 
   const links = data ?? [];
   const linkCount = String(links.length);
+  const primaryGuardian = links.find((link) => link.is_primary) ?? links[0];
+  const callTarget = primaryGuardian?.guardian_primary_phone.replace(/[^\d+]/g, '');
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className={`flex flex-col gap-4 ${primaryGuardian ? 'pb-20 lg:pb-0' : ''}`}>
       <div className="flex items-center justify-between">
         <p className="text-caption text-ink-muted">
           {links.length === 0
@@ -155,6 +157,22 @@ export function GuardiansTab({ studentId }: { studentId: string }) {
           ))}
         </ul>
       )}
+
+      {primaryGuardian && callTarget ? (
+        <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-20 border-t border-line bg-paper-raised/95 px-4 py-3 shadow-elev2 backdrop-blur-sm lg:static lg:mx-0 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none lg:backdrop-blur-0">
+          <a
+            href={`tel:${callTarget}`}
+            aria-label={`Call ${primaryGuardian.is_primary ? 'primary guardian' : 'guardian'} ${primaryGuardian.guardian_full_name}`}
+            className="touch-target inline-flex h-12 w-full items-center justify-center gap-2 rounded-md bg-petrol px-4 text-small font-semibold text-ink-inverse shadow-elev1 transition-colors duration-fast hover:bg-petrol-hover active:bg-petrol-press focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+          >
+            <PhoneCallIcon size={18} weight="bold" />
+            <span>Call {primaryGuardian.is_primary ? 'primary guardian' : 'guardian'}</span>
+            <span className="max-w-[40%] truncate font-normal text-ink-inverse/80">
+              {primaryGuardian.guardian_full_name}
+            </span>
+          </a>
+        </div>
+      ) : null}
 
       <LinkGuardianDrawer
         open={linkOpen}

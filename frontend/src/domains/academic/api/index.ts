@@ -152,7 +152,7 @@ export async function listStreams(args: ListStreamsArgs): Promise<AcademicStream
     await supabase.rpc('academic_list_streams', {
       p_year_id: args.year_id ?? null,
       p_grade_id: args.grade_id ?? null,
-      p_active: args.active ?? true,
+      p_active: args.active === undefined ? true : args.active,
     }),
   );
 }

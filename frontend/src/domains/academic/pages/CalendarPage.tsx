@@ -1,21 +1,21 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { CaretLeft, CaretRight, Plus, CalendarBlank } from '@phosphor-icons/react';
+import { CaretLeftIcon, CaretRightIcon, PlusIcon, CalendarBlankIcon } from '@phosphor-icons/react';
 import { PageHeader, Button, EmptyState, ErrorState, Skeleton, StampBadge } from '@/foundation/design';
-import { Can } from '@/foundation/permissions';
+import { ActionButton, Can } from '@/foundation/permissions';
 import { PageWrapper, MobileFAB, useKeyboardShortcuts } from '@/domains/_shared/ui';
 import { useCurrentAcademicContext, useYears, useCalendarEvents } from '../hooks';
 import { CalendarGrid } from '../components/CalendarGrid';
 import { CalendarEventDialog } from '../components/CalendarEventDialog';
 import { SchoolDayOverrideDialog } from '../components/SchoolDayOverrideDialog';
 import type { CalendarEvent } from '../types';
+import { formatAcademicDate, formatLocalDateKey } from '../formatters';
 
 function monthRange(y: number, m: number): { from: string; to: string } {
   const first = new Date(y, m, 1);
   const last = new Date(y, m + 1, 0);
-  const iso = (d: Date) => d.toISOString().slice(0, 10);
-  return { from: iso(first), to: iso(last) };
+  return { from: formatLocalDateKey(first), to: formatLocalDateKey(last) };
 }
 
 const MONTH_NAMES = [
@@ -42,16 +42,35 @@ export default function CalendarPage() {
   const yearLocked = !!years.data?.find((y) => y.id === yearId)?.locked_at;
   const dataError = current.error ?? years.error ?? events.error;
 
-  const goPrev = () => (viewMonth === 0 ? (setViewMonth(11), setViewYear((y) => y - 1)) : setViewMonth((m) => m - 1));
-  const goNext = () => (viewMonth === 11 ? (setViewMonth(0), setViewYear((y) => y + 1)) : setViewMonth((m) => m + 1));
+  const goPrev = () => {
+    if (viewMonth === 0) {
+      setViewMonth(11);
+      setViewYear((year) => year - 1);
+      return;
+    }
+    setViewMonth((month) => month - 1);
+  };
+  const goNext = () => {
+    if (viewMonth === 11) {
+      setViewMonth(0);
+      setViewYear((year) => year + 1);
+      return;
+    }
+    setViewMonth((month) => month + 1);
+  };
   const goToday = () => {
     const now = new Date();
     setViewYear(now.getFullYear());
     setViewMonth(now.getMonth());
   };
+  const openNewEvent = () => {
+    setDialogExisting(null);
+    setDialogDefaultDate(undefined);
+    setDialogOpen(true);
+  };
 
   useKeyboardShortcuts({
-    n: () => { setDialogExisting(null); setDialogDefaultDate(undefined); setDialogOpen(true); },
+    n: openNewEvent,
     t: goToday,
     ArrowLeft: goPrev,
     ArrowRight: goNext,
@@ -87,11 +106,18 @@ export default function CalendarPage() {
           title="No academic year available"
           description="Create an academic year before adding calendar events."
           action={
-            <Can permission="academic.year.manage">
-              <Button variant="primary" size="md" onClick={() => navigate('/academic/years')}>
-                Create academic year
-              </Button>
-            </Can>
+            <ActionButton
+              permission="academic.year.manage"
+              deniedFallback={null}
+              loadingFallback={null}
+              variant="primary"
+              size="md"
+              onClick={() => {
+                navigate('/academic/years');
+              }}
+            >
+              Create academic year
+            </ActionButton>
           }
         />
       </PageWrapper>
@@ -120,16 +146,18 @@ export default function CalendarPage() {
           { label: 'Calendar' },
         ]}
         actions={
-          <Can permission="academic.calendar.manage">
-            <Button
-              variant="primary"
-              size="md"
-              onClick={() => { setDialogExisting(null); setDialogDefaultDate(undefined); setDialogOpen(true); }}
-            >
-              <Plus size={16} weight="bold" />
-              New event
-            </Button>
-          </Can>
+          <ActionButton
+            permission="academic.calendar.manage"
+            deniedFallback={null}
+            loadingFallback={null}
+            variant="primary"
+            size="md"
+            disabled={yearLocked}
+            onClick={openNewEvent}
+          >
+            <PlusIcon size={16} weight="bold" />
+            New event
+          </ActionButton>
         }
       />
 
@@ -141,7 +169,7 @@ export default function CalendarPage() {
             aria-label="Previous month"
             className="rounded-md border border-line p-2 text-ink-muted hover:bg-paper-sunk transition-colors duration-fast press"
           >
-            <CaretLeft size={16} weight="bold" />
+            <CaretLeftIcon size={16} weight="bold" />
           </button>
           <h2 className="text-h3 font-display text-ink tabular-nums min-w-[180px] text-center">
             {MONTH_NAMES[viewMonth]} {viewYear}
@@ -152,7 +180,7 @@ export default function CalendarPage() {
             aria-label="Next month"
             className="rounded-md border border-line p-2 text-ink-muted hover:bg-paper-sunk transition-colors duration-fast press"
           >
-            <CaretRight size={16} weight="bold" />
+            <CaretRightIcon size={16} weight="bold" />
           </button>
           <Button variant="ghost" size="sm" onClick={goToday}>Today</Button>
         </div>
@@ -163,8 +191,8 @@ export default function CalendarPage() {
           year={viewYear}
           month={viewMonth}
           events={events.data ?? []}
+          dayClickDisabled={yearLocked}
           onDayClick={(iso) => {
-            if (yearLocked) return;
             setDialogExisting(null);
             setDialogDefaultDate(iso);
             setDialogOpen(true);
@@ -184,8 +212,8 @@ export default function CalendarPage() {
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="text-caption tabular-nums text-ink-muted">
-                    {evt.start_date}
-                    {evt.end_date !== evt.start_date ? ` → ${evt.end_date}` : ''}
+                    {formatAcademicDate(evt.start_date)}
+                    {evt.end_date !== evt.start_date ? ` – ${formatAcademicDate(evt.end_date)}` : ''}
                   </div>
                   <div className="text-body font-medium text-ink mt-1 truncate">{evt.title}</div>
                   <div className="text-caption text-ink-muted mt-1">{evt.event_type_label}</div>
@@ -205,16 +233,20 @@ export default function CalendarPage() {
       </ul>
 
       <div className="mt-6 flex flex-wrap items-center gap-3">
-        <Can permission="academic.calendar.manage">
-          <Button
-            variant="secondary"
-            size="md"
-            onClick={() => setOverrideDate(new Date().toISOString().slice(0, 10))}
-          >
-            <CalendarBlank size={16} weight="bold" />
-            School day override
-          </Button>
-        </Can>
+        <ActionButton
+          permission="academic.calendar.manage"
+          deniedFallback={null}
+          loadingFallback={null}
+          variant="secondary"
+          size="md"
+          disabled={yearLocked}
+          onClick={() => {
+            setOverrideDate(formatLocalDateKey(new Date()));
+          }}
+        >
+          <CalendarBlankIcon size={16} weight="bold" />
+          School day override
+        </ActionButton>
         <p className="text-caption text-ink-muted">
           Shortcuts: <kbd className="rounded-sm border border-line px-1 font-mono">n</kbd> new ·{' '}
           <kbd className="rounded-sm border border-line px-1 font-mono">←</kbd>{' '}
@@ -223,17 +255,21 @@ export default function CalendarPage() {
         </p>
       </div>
 
-      <Can permission="academic.calendar.manage">
-        <MobileFAB
-          onClick={() => { setDialogExisting(null); setDialogDefaultDate(undefined); setDialogOpen(true); }}
-          icon={<Plus size={22} weight="bold" />}
-          label="New event"
-        />
-      </Can>
+      {!yearLocked ? (
+        <Can permission="academic.calendar.manage">
+          <MobileFAB
+            onClick={openNewEvent}
+            icon={<PlusIcon size={22} weight="bold" />}
+            label="New event"
+          />
+        </Can>
+      ) : null}
 
       <CalendarEventDialog
         open={dialogOpen}
-        onClose={() => setDialogOpen(false)}
+        onClose={() => {
+          setDialogOpen(false);
+        }}
         yearId={yearId}
         yearLocked={yearLocked}
         {...(dialogDefaultDate ? { defaultDate: dialogDefaultDate } : {})}
@@ -242,7 +278,9 @@ export default function CalendarPage() {
 
       <SchoolDayOverrideDialog
         open={!!overrideDate}
-        onClose={() => setOverrideDate('')}
+        onClose={() => {
+          setOverrideDate('');
+        }}
         date={overrideDate}
         existing={null}
       />

@@ -1,7 +1,7 @@
-import { useMemo, useState, type FormEvent } from 'react';
-import { Plus, Copy } from '@phosphor-icons/react';
+import { useMemo, useState } from 'react';
+import { PlusIcon, CopyIcon } from '@phosphor-icons/react';
 import { PageHeader, Button, Field, Input, Select, StampBadge, RuledRule, useToast } from '@/foundation/design';
-import { Can } from '@/foundation/permissions';
+import { ActionButton, Can } from '@/foundation/permissions';
 import { PageWrapper, DataTable, FormDrawer, MobileFAB, useKeyboardShortcuts } from '@/domains/_shared/ui';
 import { useStreams, useGrades, useYears, useCreateStream, useCloneStreams, useSuggestStreamName } from '../hooks';
 
@@ -20,14 +20,15 @@ export default function StreamsPage() {
 
   const [yearId, setYearId] = useState('');
   const [gradeId, setGradeId] = useState('');
-  const effectiveYearId = yearId || currentYear?.id || '';
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'inactive'>('all');
+  const effectiveYearId = yearId !== '' ? yearId : currentYear?.id ?? '';
   const effectiveYear = (years.data ?? []).find((y) => y.id === effectiveYearId);
   const yearLocked = !!effectiveYear?.locked_at;
 
   const streams = useStreams({
-    year_id: effectiveYearId || null,
-    grade_id: gradeId || null,
-    active: true,
+    year_id: effectiveYearId === '' ? null : effectiveYearId,
+    grade_id: gradeId === '' ? null : gradeId,
+    active: statusFilter === 'all' ? null : statusFilter === 'active',
   });
 
   const [showNew, setShowNew] = useState(false);
@@ -44,8 +45,12 @@ export default function StreamsPage() {
   const [cloneError, setCloneError] = useState('');
 
   useKeyboardShortcuts({
-    n: () => setShowNew(true),
-    c: () => setShowClone(true),
+    n: () => {
+      setShowNew(true);
+    },
+    c: () => {
+      setShowClone(true);
+    },
   });
 
   const openNew = () => {
@@ -59,7 +64,9 @@ export default function StreamsPage() {
     setPickedGradeId(gid);
     if (!gid) return;
     suggest.mutate({ yearId: effectiveYearId, gradeId: gid }, {
-      onSuccess: (name) => setPickedName(name),
+      onSuccess: (name) => {
+        setPickedName(name);
+      },
     });
   };
 
@@ -77,18 +84,31 @@ export default function StreamsPage() {
         ]}
         actions={
           <>
-            <Can permission="academic.stream.manage">
-              <Button variant="secondary" size="md" onClick={() => setShowClone(true)}>
-                <Copy size={16} weight="bold" />
-                Clone to year
-              </Button>
-            </Can>
-            <Can permission="academic.stream.manage">
-              <Button variant="primary" size="md" onClick={openNew} disabled={!effectiveYearId || yearLocked}>
-                <Plus size={16} weight="bold" />
-                New stream
-              </Button>
-            </Can>
+            <ActionButton
+              permission="academic.stream.manage"
+              deniedFallback={null}
+              loadingFallback={null}
+              variant="secondary"
+              size="md"
+              onClick={() => {
+                setShowClone(true);
+              }}
+            >
+              <CopyIcon size={16} weight="bold" />
+              Clone to year
+            </ActionButton>
+            <ActionButton
+              permission="academic.stream.manage"
+              deniedFallback={null}
+              loadingFallback={null}
+              variant="primary"
+              size="md"
+              onClick={openNew}
+              disabled={!effectiveYearId || yearLocked}
+            >
+              <PlusIcon size={16} weight="bold" />
+              New stream
+            </ActionButton>
           </>
         }
       />
@@ -115,6 +135,21 @@ export default function StreamsPage() {
             ]}
           />
         </Field>
+        <Field label="Status" className="w-44">
+          <Select
+            value={statusFilter}
+            onValueChange={(value) => {
+              if (value === 'all' || value === 'active' || value === 'inactive') {
+                setStatusFilter(value);
+              }
+            }}
+            options={[
+              { value: 'all', label: 'All statuses' },
+              { value: 'active', label: 'Active' },
+              { value: 'inactive', label: 'Inactive' },
+            ]}
+          />
+        </Field>
       </div>
 
       <DataTable
@@ -127,15 +162,25 @@ export default function StreamsPage() {
         rowKey={(s) => s.id}
         rowLink={(s) => `/academic/streams/${s.id}`}
         empty={{
-          title: 'No streams yet',
-          description: 'Create the first stream for this year.',
-          action: (
-            <Can permission="academic.stream.manage">
-              <Button variant="primary" size="md" onClick={openNew} disabled={yearLocked}>
+          title: statusFilter === 'inactive' ? 'No inactive streams' : 'No streams yet',
+          description:
+            statusFilter === 'inactive'
+              ? `There are no inactive streams for ${effectiveYear?.name ?? 'this year'}.`
+              : 'Create the first stream for this year.',
+          action:
+            statusFilter === 'inactive' ? null : (
+              <ActionButton
+                permission="academic.stream.manage"
+                deniedFallback={null}
+                loadingFallback={null}
+                variant="primary"
+                size="md"
+                onClick={openNew}
+                disabled={yearLocked}
+              >
                 Create stream
-              </Button>
-            </Can>
-          ),
+              </ActionButton>
+            ),
         }}
         columns={[
           {
@@ -166,7 +211,6 @@ export default function StreamsPage() {
             key: 'status',
             header: 'Status',
             cell: (s) => <StampBadge tone={s.is_active ? 'success' : 'draft'}>{s.is_active ? 'active' : 'inactive'}</StampBadge>,
-            hideOnMobile: true,
           },
         ]}
         footer={
@@ -175,23 +219,35 @@ export default function StreamsPage() {
             <span>
               {rows.length} stream{rows.length === 1 ? '' : 's'}
               {gradeId ? ' · filtered by grade' : ''}
+              {statusFilter !== 'all' ? ` · ${statusFilter}` : ''}
             </span>
           </>
         }
       />
 
       <Can permission="academic.stream.manage">
-        <MobileFAB onClick={openNew} icon={<Plus size={22} weight="bold" />} label="New stream" />
+        <MobileFAB onClick={openNew} icon={<PlusIcon size={22} weight="bold" />} label="New stream" />
       </Can>
 
       <FormDrawer
         open={showNew}
-        onClose={() => setShowNew(false)}
+        onClose={() => {
+          setShowNew(false);
+        }}
         title="New stream"
         {...(yearLocked ? { description: 'Year is locked; new streams cannot be created.' } : {})}
         footer={
           <>
-            <Button type="button" variant="secondary" size="md" onClick={() => setShowNew(false)}>Cancel</Button>
+            <Button
+              type="button"
+              variant="secondary"
+              size="md"
+              onClick={() => {
+                setShowNew(false);
+              }}
+            >
+              Cancel
+            </Button>
             <Button
               type="submit"
               form="new-stream-form"
@@ -208,7 +264,7 @@ export default function StreamsPage() {
         <form
           id="new-stream-form"
           className="flex flex-col gap-4"
-          onSubmit={(event: FormEvent<HTMLFormElement>) => {
+          onSubmit={(event) => {
             event.preventDefault();
             create.mutate(
               {
@@ -223,7 +279,9 @@ export default function StreamsPage() {
                   toast.success('Stream created', pickedName);
                   setShowNew(false);
                 },
-                onError: (err) => toast.error('Could not create', err.message),
+                onError: (err) => {
+                  toast.error('Could not create', err.message);
+                },
               },
             );
           }}
@@ -241,7 +299,9 @@ export default function StreamsPage() {
           <Field label="Name" required>
             <Input
               value={pickedName}
-              onChange={(e) => setPickedName(e.target.value)}
+              onChange={(e) => {
+                setPickedName(e.target.value);
+              }}
             />
           </Field>
           <Field label="Capacity" hint="Optional; enter a whole number.">
@@ -250,7 +310,9 @@ export default function StreamsPage() {
               min={1}
               step={1}
               value={pickedCapacity}
-              onChange={(e) => setPickedCapacity(e.target.value)}
+              onChange={(e) => {
+                setPickedCapacity(e.target.value);
+              }}
               placeholder="30"
             />
           </Field>
@@ -259,12 +321,23 @@ export default function StreamsPage() {
 
       <FormDrawer
         open={showClone}
-        onClose={() => setShowClone(false)}
+        onClose={() => {
+          setShowClone(false);
+        }}
         title="Clone streams"
         description="Copies stream names and capacities from one year to another, skipping duplicates."
         footer={
           <>
-            <Button type="button" variant="secondary" size="md" onClick={() => setShowClone(false)}>Close</Button>
+            <Button
+              type="button"
+              variant="secondary"
+              size="md"
+              onClick={() => {
+                setShowClone(false);
+              }}
+            >
+              Close
+            </Button>
             <Button
               type="submit"
               form="clone-streams-form"
@@ -280,7 +353,7 @@ export default function StreamsPage() {
         <form
           id="clone-streams-form"
           className="flex flex-col gap-4"
-          onSubmit={(event: FormEvent<HTMLFormElement>) => {
+          onSubmit={(event) => {
             event.preventDefault();
             if (fromYear === toYear) {
               setCloneError('Choose two different academic years.');
@@ -290,10 +363,12 @@ export default function StreamsPage() {
               { fromYearId: fromYear, toYearId: toYear },
               {
                 onSuccess: (n) => {
-                  toast.success('Streams cloned', `${n} new stream${n === 1 ? '' : 's'} created.`);
+                  toast.success('Streams cloned', `${String(n)} new stream${n === 1 ? '' : 's'} created.`);
                   setShowClone(false);
                 },
-                onError: (err) => toast.error('Could not clone', err.message),
+                onError: (err) => {
+                  toast.error('Could not clone', err.message);
+                },
               },
             );
           }}

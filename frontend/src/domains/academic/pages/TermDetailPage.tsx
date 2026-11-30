@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { PageHeader, Button, StampBadge, Skeleton, EmptyState, ErrorState, Separator, RuledRule, useToast } from '@/foundation/design';
-import { Can } from '@/foundation/permissions';
+import { ActionButton } from '@/foundation/permissions';
 import { DetailSlots } from '@/foundation/slots';
 import { PageWrapper, DetailLayout } from '@/domains/_shared/ui';
 import { useTerm, useSetCurrentTerm, useTermReadiness } from '../hooks';
@@ -9,6 +9,79 @@ import { TermCloseDialog } from '../components/TermCloseDialog';
 import { TermReopenDialog } from '../components/TermReopenDialog';
 import { ReadinessCheckList } from '../components/ReadinessCheckList';
 import { TERM_EDITING_WINDOW_LABELS } from '../constants';
+import { formatAcademicDateRange } from '../formatters';
+import type { ReadinessPhase } from '../types';
+
+function ReadinessPanel({
+  phase,
+  query,
+}: {
+  phase: ReadinessPhase;
+  query: ReturnType<typeof useTermReadiness>;
+}) {
+  const heading = phase === 'open' ? 'Open readiness' : 'Close readiness';
+  const purpose =
+    phase === 'open'
+      ? 'Checks that must pass before this term can be set current.'
+      : 'Checks that must pass before this term can be closed.';
+  const { data, error, isLoading, refetch } = query;
+
+  return (
+    <section
+      aria-labelledby={`${phase}-readiness-heading`}
+      className="rounded-md border border-line bg-paper-raised p-5"
+    >
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 id={`${phase}-readiness-heading`} className="text-h4 font-display text-ink">
+            {heading}
+          </h2>
+          <p className="mt-1 text-caption text-ink-muted">{purpose}</p>
+        </div>
+        {data ? (
+          <StampBadge tone={data.all_blocking_pass ? 'success' : 'warning'}>
+            {data.all_blocking_pass ? 'ready' : 'action needed'}
+          </StampBadge>
+        ) : null}
+      </div>
+
+      {error ? (
+        <div
+          role="alert"
+          className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-state-danger/30 bg-state-danger/5 p-3"
+        >
+          <p className="min-w-0 flex-1 text-caption text-ink">
+            Could not refresh readiness: {error.message}
+          </p>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              void refetch();
+            }}
+          >
+            Retry
+          </Button>
+        </div>
+      ) : null}
+
+      {isLoading ? (
+        <Skeleton className="h-32 w-full" />
+      ) : data ? (
+        <>
+          <p className="mb-3 text-caption text-ink-muted">
+            {data.checks.filter((check) => check.ok).length} of {data.checks.length} checks passed
+          </p>
+          <ReadinessCheckList checks={data.checks} />
+        </>
+      ) : (
+        <p role="status" className="rounded-sm border border-dashed border-line px-4 py-5 text-center text-small text-ink-muted">
+          No readiness results are available yet.
+        </p>
+      )}
+    </section>
+  );
+}
 
 export default function TermDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -54,7 +127,7 @@ export default function TermDetailPage() {
     <PageWrapper>
       <PageHeader
         title={data.name}
-        subtitle={`${data.year_name} · ${data.start_date} → ${data.end_date}`}
+        subtitle={`${data.year_name} · ${formatAcademicDateRange(data.start_date, data.end_date)}`}
         breadcrumb={[
           { label: 'Home', to: '/' },
           { label: 'Academic', to: '/academic' },
@@ -64,33 +137,55 @@ export default function TermDetailPage() {
         ]}
         actions={
           <>
-            <Can permission="academic.term.manage">
-              {!data.is_current && !isClosed ? (
-                <Button
-                  variant="secondary"
-                  size="md"
-                  onClick={() =>
+            {!data.is_current && !isClosed ? (
+              <ActionButton
+                permission="academic.term.manage"
+                deniedFallback={null}
+                loadingFallback={null}
+                variant="secondary"
+                size="md"
+                onClick={() => {
                     setCurrent.mutate(data.id, {
-                      onSuccess: () => { toast.success('Current term set', data.name); refetch(); },
-                      onError: (err) => toast.error('Cannot set current', (err as Error).message),
-                    })
-                  }
-                >
-                  Set current
-                </Button>
-              ) : null}
-            </Can>
-            <Can permission="academic.term.close">
-              {isClosed ? (
-                <Button variant="secondary" size="md" onClick={() => setReopenOpen(true)}>
+                      onSuccess: () => {
+                        toast.success('Current term set', data.name);
+                        void refetch();
+                      },
+                      onError: (err) => {
+                        toast.error('Cannot set current', err.message);
+                      },
+                    });
+                }}
+              >
+                Set current
+              </ActionButton>
+            ) : null}
+            {isClosed ? (
+              <ActionButton
+                permission="academic.term.close"
+                deniedFallback={null}
+                loadingFallback={null}
+                variant="secondary"
+                size="md"
+                onClick={() => {
+                    setReopenOpen(true);
+                }}
+              >
                   Reopen
-                </Button>
-              ) : (
-                <Button variant="primary" size="md" onClick={() => setCloseOpen(true)}>
+              </ActionButton>
+            ) : (
+              <ActionButton
+                permission="academic.term.close"
+                deniedFallback={null}
+                loadingFallback={null}
+                variant="primary"
+                size="md"
+                onClick={() => {
+                    setCloseOpen(true);
+                }}
+              >
                   Close term
-                </Button>
-              )}
-            </Can>
+              </ActionButton>
+            )}
           </>
         }
       />
@@ -98,23 +193,8 @@ export default function TermDetailPage() {
       <DetailLayout
         main={
           <>
-            <section className="bg-paper-raised border border-line rounded-md p-5">
-              <h2 className="text-h4 font-display text-ink mb-3">Open readiness</h2>
-              <p className="text-caption text-ink-muted mb-4">
-                Checks that must pass before this term can be set current.
-              </p>
-              {openReadiness.isLoading ? <Skeleton className="h-32 w-full" /> :
-               openReadiness.data ? <ReadinessCheckList checks={openReadiness.data.checks} /> : null}
-            </section>
-
-            <section className="bg-paper-raised border border-line rounded-md p-5">
-              <h2 className="text-h4 font-display text-ink mb-3">Close readiness</h2>
-              <p className="text-caption text-ink-muted mb-4">
-                Checks that must pass before this term can be closed.
-              </p>
-              {closeReadiness.isLoading ? <Skeleton className="h-32 w-full" /> :
-               closeReadiness.data ? <ReadinessCheckList checks={closeReadiness.data.checks} /> : null}
-            </section>
+            <ReadinessPanel phase="open" query={openReadiness} />
+            <ReadinessPanel phase="close" query={closeReadiness} />
 
             <DetailSlots entity="term" entityId={data.id} entityData={data} />
           </>
@@ -169,17 +249,27 @@ export default function TermDetailPage() {
 
       <TermCloseDialog
         open={closeOpen}
-        onClose={() => setCloseOpen(false)}
+        onClose={() => {
+          setCloseOpen(false);
+        }}
         termId={data.id}
         termName={data.name}
-        onClosed={() => { setCloseOpen(false); refetch(); }}
+        onClosed={() => {
+          setCloseOpen(false);
+          void refetch();
+        }}
       />
       <TermReopenDialog
         open={reopenOpen}
-        onClose={() => setReopenOpen(false)}
+        onClose={() => {
+          setReopenOpen(false);
+        }}
         termId={data.id}
         termName={data.name}
-        onReopened={() => { setReopenOpen(false); refetch(); }}
+        onReopened={() => {
+          setReopenOpen(false);
+          void refetch();
+        }}
       />
     </PageWrapper>
   );

@@ -1,11 +1,13 @@
 // the calender view for ease of identification of events in a month ot term
 import { useMemo } from 'react';
 import type { CalendarEvent } from '../types';
+import { addDateDays } from '../formatters';
 
 export interface CalendarGridProps {
   year: number;
   month: number; // 0-11
   events: CalendarEvent[];
+  dayClickDisabled?: boolean;
   onDayClick: (isoDate: string) => void;
   onEventClick: (event: CalendarEvent) => void;
 }
@@ -13,7 +15,7 @@ export interface CalendarGridProps {
 function isoDate(year: number, month: number, day: number): string {
   const mm = String(month + 1).padStart(2, '0');
   const dd = String(day).padStart(2, '0');
-  return `${year}-${mm}-${dd}`;
+  return `${String(year)}-${mm}-${dd}`;
 }
 
 function daysInMonth(year: number, month: number): number {
@@ -28,11 +30,18 @@ function firstMondayOffset(year: number, month: number): number {
 
 const WEEKDAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-export function CalendarGrid({ year, month, events, onDayClick, onEventClick }: CalendarGridProps) {
+export function CalendarGrid({
+  year,
+  month,
+  events,
+  dayClickDisabled = false,
+  onDayClick,
+  onEventClick,
+}: CalendarGridProps) {
   const grid = useMemo(() => {
     const lead = firstMondayOffset(year, month);
     const total = daysInMonth(year, month);
-    const cells: Array<{ iso: string; day: number; inMonth: boolean }> = [];
+    const cells: { iso: string; day: number; inMonth: boolean }[] = [];
 
     // Lead days (previous month)
     const prevMonth = month === 0 ? 11 : month - 1;
@@ -57,13 +66,10 @@ export function CalendarGrid({ year, month, events, onDayClick, onEventClick }: 
   const eventsByDay = useMemo(() => {
     const map = new Map<string, CalendarEvent[]>();
     for (const evt of events) {
-      const start = new Date(evt.start_date);
-      const end = new Date(evt.end_date);
-      for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
-        const iso = d.toISOString().slice(0, 10);
-        const arr = map.get(iso) ?? [];
+      for (let date = evt.start_date; date <= evt.end_date; date = addDateDays(date, 1)) {
+        const arr = map.get(date) ?? [];
         arr.push(evt);
-        map.set(iso, arr);
+        map.set(date, arr);
       }
     }
     return map;
@@ -79,43 +85,44 @@ export function CalendarGrid({ year, month, events, onDayClick, onEventClick }: 
       {grid.map((cell) => {
         const dayEvents = eventsByDay.get(cell.iso) ?? [];
         return (
-          <button
+          <div
             key={cell.iso}
-            type="button"
-            onClick={() => onDayClick(cell.iso)}
-            className="flex min-h-[5rem] flex-col items-stretch gap-1 rounded-md border p-1 text-left hover:border-current"
+            className="flex min-h-[5rem] flex-col items-stretch gap-1 rounded-md border p-1 hover:border-current"
             data-in-month={cell.inMonth}
-            aria-label={`${cell.iso}, ${dayEvents.length} event${dayEvents.length === 1 ? '' : 's'}`}
           >
-            <span className={cell.inMonth ? 'text-xs font-medium' : 'text-xs opacity-40'}>
-              {cell.day}
-            </span>
+            <button
+              type="button"
+              onClick={() => {
+                onDayClick(cell.iso);
+              }}
+              disabled={dayClickDisabled}
+              className="w-full rounded-sm text-left disabled:cursor-not-allowed disabled:opacity-60"
+              aria-label={`${cell.iso}, ${String(dayEvents.length)} event${dayEvents.length === 1 ? '' : 's'}`}
+            >
+              <span className={cell.inMonth ? 'text-xs font-medium' : 'text-xs opacity-40'}>
+                {cell.day}
+              </span>
+            </button>
             {dayEvents.slice(0, 3).map((evt) => (
-              <span
+              <button
                 key={`${evt.id}-${cell.iso}`}
-                role="button"
-                tabIndex={0}
+                type="button"
                 onClick={(e) => {
                   e.stopPropagation();
                   onEventClick(evt);
                 }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.stopPropagation();
-                    onEventClick(evt);
-                  }
-                }}
                 className="truncate rounded-sm border-l-2 px-1 py-0.5 text-left text-[11px]"
                 data-visibility={evt.visibility}
                 title={`${evt.event_type_label}: ${evt.title}`}
+                aria-label={`Open ${evt.event_type_label}: ${evt.title} on ${cell.iso}`}
               >
                 {evt.title}
-              </span>
+              </button>
             ))}
             {dayEvents.length > 3 ? (
               <span className="text-[10px] opacity-60">+{dayEvents.length - 3} more</span>
             ) : null}
-          </button>
+          </div>
         );
       })}
     </div>

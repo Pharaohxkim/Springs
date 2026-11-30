@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Dialog } from './Dialog';
 import { useEventTypes, useGrades, useStreams, useCreateCalendarEvent, useUpdateCalendarEvent, useDeleteCalendarEvent } from '../hooks';
 import type { CalendarEvent, CalendarEventVisibility } from '../types';
+import { formatLocalDateKey } from '../formatters';
 
 export interface CalendarEventDialogProps {
   open: boolean;
@@ -57,7 +58,7 @@ export function CalendarEventDialog({
       setStreamId(existing.stream_id ?? '');
       setVisibility(existing.visibility);
     } else {
-      const d = defaultDate ?? new Date().toISOString().slice(0, 10);
+      const d = defaultDate ?? formatLocalDateKey(new Date());
       setEventTypeId('');
       setTitle('');
       setDescription('');
@@ -147,7 +148,9 @@ export function CalendarEventDialog({
           <select
             required
             value={eventTypeId}
-            onChange={(e) => setEventTypeId(e.target.value)}
+            onChange={(e) => {
+              setEventTypeId(e.target.value);
+            }}
             disabled={yearLocked}
             className="rounded-md border px-2 py-1.5"
           >
@@ -163,7 +166,9 @@ export function CalendarEventDialog({
           <input
             required
             value={title}
-            onChange={(e) => setTitle(e.target.value)}
+            onChange={(e) => {
+              setTitle(e.target.value);
+            }}
             disabled={yearLocked}
             className="rounded-md border px-2 py-1.5"
           />
@@ -173,7 +178,9 @@ export function CalendarEventDialog({
           <span className="font-medium">Description (optional)</span>
           <textarea
             value={description}
-            onChange={(e) => setDescription(e.target.value)}
+            onChange={(e) => {
+              setDescription(e.target.value);
+            }}
             disabled={yearLocked}
             rows={2}
             className="rounded-md border px-2 py-1.5"
@@ -187,7 +194,9 @@ export function CalendarEventDialog({
               type="date"
               required
               value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
+              onChange={(e) => {
+                setStartDate(e.target.value);
+              }}
               disabled={yearLocked}
               className="rounded-md border px-2 py-1.5"
             />
@@ -198,7 +207,9 @@ export function CalendarEventDialog({
               type="date"
               required
               value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
+              onChange={(e) => {
+                setEndDate(e.target.value);
+              }}
               disabled={yearLocked}
               className="rounded-md border px-2 py-1.5"
             />
@@ -209,7 +220,9 @@ export function CalendarEventDialog({
           <input
             type="checkbox"
             checked={allDay}
-            onChange={(e) => setAllDay(e.target.checked)}
+            onChange={(e) => {
+              setAllDay(e.target.checked);
+            }}
             disabled={yearLocked}
           />
           <span className="font-medium">All day</span>
@@ -222,7 +235,9 @@ export function CalendarEventDialog({
               <input
                 type="time"
                 value={startTime}
-                onChange={(e) => setStartTime(e.target.value)}
+                onChange={(e) => {
+                  setStartTime(e.target.value);
+                }}
                 disabled={yearLocked}
                 className="rounded-md border px-2 py-1.5"
               />
@@ -232,7 +247,9 @@ export function CalendarEventDialog({
               <input
                 type="time"
                 value={endTime}
-                onChange={(e) => setEndTime(e.target.value)}
+                onChange={(e) => {
+                  setEndTime(e.target.value);
+                }}
                 disabled={yearLocked}
                 className="rounded-md border px-2 py-1.5"
               />
@@ -245,7 +262,10 @@ export function CalendarEventDialog({
             <span className="font-medium">Grade (optional)</span>
             <select
               value={gradeId}
-              onChange={(e) => { setGradeId(e.target.value); setStreamId(''); }}
+              onChange={(e) => {
+                setGradeId(e.target.value);
+                setStreamId('');
+              }}
               disabled={yearLocked}
               className="rounded-md border px-2 py-1.5"
             >
@@ -259,7 +279,9 @@ export function CalendarEventDialog({
             <span className="font-medium">Stream (optional)</span>
             <select
               value={streamId}
-              onChange={(e) => setStreamId(e.target.value)}
+              onChange={(e) => {
+                setStreamId(e.target.value);
+              }}
               disabled={yearLocked || filteredStreams.length === 0}
               className="rounded-md border px-2 py-1.5"
             >
@@ -275,7 +297,9 @@ export function CalendarEventDialog({
           <span className="font-medium">Visibility</span>
           <select
             value={visibility}
-            onChange={(e) => setVisibility(e.target.value as CalendarEventVisibility)}
+            onChange={(e) => {
+              setVisibility(e.target.value as CalendarEventVisibility);
+            }}
             disabled={yearLocked}
             className="rounded-md border px-2 py-1.5"
           >
@@ -291,7 +315,9 @@ export function CalendarEventDialog({
           {existing ? (
             <button
               type="button"
-              onClick={handleDelete}
+              onClick={() => {
+                void handleDelete();
+              }}
               className="mr-auto rounded-md border px-3 py-1.5 text-sm"
               disabled={yearLocked}
             >
@@ -303,7 +329,9 @@ export function CalendarEventDialog({
           </button>
           <button
             type="button"
-            onClick={handleSave}
+            onClick={() => {
+              void handleSave();
+            }}
             disabled={yearLocked || create.isPending || update.isPending}
             className="rounded-md border px-3 py-1.5 text-sm font-medium"
           >

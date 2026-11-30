@@ -1,10 +1,12 @@
-import { useState, type FormEvent } from 'react';
-import { Plus } from '@phosphor-icons/react';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { PlusIcon } from '@phosphor-icons/react';
 import { PageHeader, Button, Field, Input, StampBadge, RuledRule, useToast } from '@/foundation/design';
-import { Can } from '@/foundation/permissions';
+import { ActionButton, Can } from '@/foundation/permissions';
 import { PageWrapper, DataTable, FormDrawer, MobileFAB, useKeyboardShortcuts } from '@/domains/_shared/ui';
 import { useYears, useCreateYear, useSetCurrentYear } from '../hooks';
 import { suggestYearName } from '../constants';
+import { formatAcademicDateRange } from '../formatters';
 
 export default function YearsPage() {
   const toast = useToast();
@@ -18,9 +20,14 @@ export default function YearsPage() {
   const [endDate, setEndDate] = useState('');
   const [autoTerms, setAutoTerms] = useState(true);
 
-  useKeyboardShortcuts({ n: () => setShowNew(true) });
+  useKeyboardShortcuts({
+    n: () => {
+      setShowNew(true);
+    },
+  });
 
   const years = data ?? [];
+  const currentYear = years.find((year) => year.is_current);
 
   return (
     <PageWrapper>
@@ -33,14 +40,47 @@ export default function YearsPage() {
           { label: 'Years' },
         ]}
         actions={
-          <Can permission="academic.year.manage">
-            <Button variant="primary" size="md" onClick={() => setShowNew(true)}>
-              <Plus size={16} weight="bold" />
-              New year
-            </Button>
-          </Can>
+          <ActionButton
+            permission="academic.year.manage"
+            variant="primary"
+            size="md"
+            onClick={() => {
+              setShowNew(true);
+            }}
+          >
+            <PlusIcon size={16} weight="bold" />
+            New year
+          </ActionButton>
         }
       />
+
+      {currentYear ? (
+        <section
+          aria-label="Current academic year"
+          className="mb-5 flex flex-wrap items-center justify-between gap-4 rounded-md border border-line bg-paper-raised p-4 shadow-elev1 sm:p-5"
+        >
+          <div className="min-w-0">
+            <p className="text-micro font-medium uppercase tracking-[0.08em] text-ink-muted">
+              Current academic year
+            </p>
+            <Link
+              to={`/academic/years/${currentYear.id}`}
+              className="mt-1 inline-block truncate text-body font-semibold text-ink underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+            >
+              {currentYear.name}
+            </Link>
+            <p className="mt-1 text-caption tabular-nums text-ink-muted">
+              {formatAcademicDateRange(currentYear.start_date, currentYear.end_date)}
+            </p>
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="text-caption text-ink-muted">
+              {currentYear.term_count} terms · {currentYear.stream_count} streams
+            </span>
+            <StampBadge tone="success">current</StampBadge>
+          </div>
+        </section>
+      ) : null}
 
       <DataTable
         loading={isLoading}
@@ -53,11 +93,16 @@ export default function YearsPage() {
           title: 'No academic years yet',
           description: 'Create the first year to open the door.',
           action: (
-            <Can permission="academic.year.manage">
-              <Button variant="primary" size="md" onClick={() => setShowNew(true)}>
-                Create year
-              </Button>
-            </Can>
+            <ActionButton
+              permission="academic.year.manage"
+              variant="primary"
+              size="md"
+              onClick={() => {
+                setShowNew(true);
+              }}
+            >
+              Create year
+            </ActionButton>
           ),
         }}
         columns={[
@@ -75,7 +120,11 @@ export default function YearsPage() {
           {
             key: 'dates',
             header: 'Dates',
-            cell: (y) => <span className="text-caption tabular-nums text-ink-muted">{y.start_date} → {y.end_date}</span>,
+            cell: (y) => (
+              <span className="text-caption tabular-nums text-ink-muted">
+                {formatAcademicDateRange(y.start_date, y.end_date)}
+              </span>
+            ),
           },
           {
             key: 'terms',
@@ -100,8 +149,12 @@ export default function YearsPage() {
                 onClick={(e) => {
                   e.stopPropagation();
                   setCurrent.mutate(y.id, {
-                    onSuccess: () => toast.success('Current year set', y.name),
-                    onError: (err) => toast.error('Could not set current year', err.message),
+                    onSuccess: () => {
+                      toast.success('Current year set', y.name);
+                    },
+                    onError: (err) => {
+                      toast.error('Could not set current year', err.message);
+                    },
                   });
                 }}
                 disabled={setCurrent.isPending}
@@ -122,20 +175,33 @@ export default function YearsPage() {
 
       <Can permission="academic.year.manage">
         <MobileFAB
-          onClick={() => setShowNew(true)}
-          icon={<Plus size={22} weight="bold" />}
+          onClick={() => {
+            setShowNew(true);
+          }}
+          icon={<PlusIcon size={22} weight="bold" />}
           label="New year"
         />
       </Can>
 
       <FormDrawer
         open={showNew}
-        onClose={() => setShowNew(false)}
+        onClose={() => {
+          setShowNew(false);
+        }}
         title="New academic year"
         description="Terms 1, 2, and 3 will be created with placeholder dates. Edit them afterwards."
         footer={
           <>
-            <Button type="button" variant="secondary" size="md" onClick={() => setShowNew(false)}>Cancel</Button>
+            <Button
+              type="button"
+              variant="secondary"
+              size="md"
+              onClick={() => {
+                setShowNew(false);
+              }}
+            >
+              Cancel
+            </Button>
             <Button
               type="submit"
               form="new-year-form"
@@ -151,7 +217,7 @@ export default function YearsPage() {
         <form
           id="new-year-form"
           className="flex flex-col gap-4"
-          onSubmit={(event: FormEvent<HTMLFormElement>) => {
+          onSubmit={(event) => {
             event.preventDefault();
             create.mutate(
               { name, start_date: startDate, end_date: endDate, auto_terms: autoTerms },
@@ -163,20 +229,29 @@ export default function YearsPage() {
                   setStartDate('');
                   setEndDate('');
                 },
-                onError: (err) => toast.error('Could not create year', err.message),
+                onError: (err) => {
+                  toast.error('Could not create year', err.message);
+                },
               },
             );
           }}
         >
           <Field label="Name" required>
-            <Input value={name} onChange={(e) => setName(e.target.value)} />
+            <Input
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value);
+              }}
+            />
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Start date" required>
               <Input
                 type="date"
                 value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
+                onChange={(e) => {
+                  setStartDate(e.target.value);
+                }}
                 max={endDate || undefined}
               />
             </Field>
@@ -184,7 +259,9 @@ export default function YearsPage() {
               <Input
                 type="date"
                 value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
+                onChange={(e) => {
+                  setEndDate(e.target.value);
+                }}
                 min={startDate || undefined}
               />
             </Field>
@@ -193,7 +270,9 @@ export default function YearsPage() {
             <input
               type="checkbox"
               checked={autoTerms}
-              onChange={(e) => setAutoTerms(e.target.checked)}
+              onChange={(e) => {
+                setAutoTerms(e.target.checked);
+              }}
             />
             Auto-create First, Second, Third Term
           </label>
