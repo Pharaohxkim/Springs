@@ -1,31 +1,33 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CheckCircle, Warning, XCircle, ArrowRight } from '@phosphor-icons/react';
-import { Button, Avatar, Select, Skeleton } from '@/foundation/design';
+import { Button, Avatar, ErrorState, Select, Skeleton } from '@/foundation/design';
 import { useGrades, useStreams, useYears } from '@/domains/academic';
 import type { PromotionCandidate, PromotionPlanInput } from '../../types';
-import { extractStreamSuffix, suggestPlan } from './suggest';
+import { suggestPlan } from './suggest';
 
 export interface PlanStepProps {
-  fromYearId: string;
   toYearId: string;
   candidates: PromotionCandidate[];
   isLoading: boolean;
+  error: Error | null;
+  onRetry: () => void;
   onBack: () => void;
   onSave: (rows: PromotionPlanInput[]) => void;
   isSaving: boolean;
 }
 
-type Row = {
+interface Row {
   candidate: PromotionCandidate;
   to_stream_id: string | null;
   notes: string | null;
-};
+}
 
 export function PlanStep({
-  fromYearId,
   toYearId,
   candidates,
   isLoading,
+  error,
+  onRetry,
   onBack,
   onSave,
   isSaving,
@@ -39,6 +41,7 @@ export function PlanStep({
   const [onlyUnmapped, setOnlyUnmapped] = useState(false);
 
   const toYearName = years.data?.find((y) => y.id === toYearId)?.name ?? '';
+  const loadError = error ?? targetStreams.error ?? grades.error ?? years.error;
 
   useEffect(() => {
     if (!initialized && candidates.length > 0 && targetStreams.data && grades.data) {
@@ -106,7 +109,29 @@ export function PlanStep({
       })
     : rows;
 
-  if (isLoading || !initialized) {
+  if (loadError) {
+    return (
+      <div className="flex flex-col gap-4">
+        <ErrorState
+          title="Couldn't load promotion data"
+          message={loadError.message || 'Check your connection and try again.'}
+          onRetry={() => {
+            onRetry();
+            void targetStreams.refetch();
+            void grades.refetch();
+            void years.refetch();
+          }}
+        />
+        <div className="flex justify-end">
+          <Button variant="secondary" size="md" onClick={onBack}>
+            Back
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  if (isLoading || targetStreams.isLoading || grades.isLoading || years.isLoading) {
     return (
       <div className="flex flex-col gap-3">
         <Skeleton className="h-20 w-full rounded-md" />
@@ -129,6 +154,15 @@ export function PlanStep({
             Back
           </Button>
         </div>
+      </div>
+    );
+  }
+
+  if (!initialized) {
+    return (
+      <div className="flex flex-col gap-3">
+        <Skeleton className="h-20 w-full rounded-md" />
+        <Skeleton className="h-96 w-full rounded-md" />
       </div>
     );
   }
@@ -195,7 +229,7 @@ export function PlanStep({
                         name={r.candidate.full_name}
                         seed={r.candidate.student_id}
                         src={r.candidate.photo_url}
-                        size={28}
+                        size={32}
                       />
                       <div className="min-w-0">
                         <div className="text-small text-ink truncate">{r.candidate.full_name}</div>

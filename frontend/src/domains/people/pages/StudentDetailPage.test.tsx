@@ -158,14 +158,16 @@ describe('StudentDetailPage', () => {
 
   it('shows the compact identity header after the profile banner scrolls out of view', async () => {
     const observers: ((isIntersecting: boolean) => void)[] = [];
+    const observerOptions: IntersectionObserverInit[] = [];
     vi.stubGlobal(
       'IntersectionObserver',
       class {
         private callback: IntersectionObserverCallback;
         private target: Element | null = null;
 
-        constructor(callback: IntersectionObserverCallback) {
+        constructor(callback: IntersectionObserverCallback, options?: IntersectionObserverInit) {
           this.callback = callback;
+          observerOptions.push(options ?? {});
           observers.push((isIntersecting) => {
             const target = this.target;
             if (!target) return;
@@ -189,12 +191,25 @@ describe('StudentDetailPage', () => {
     renderStudentDetail();
     expect(await screen.findByText('Student record')).toBeInTheDocument();
     expect(screen.getAllByRole('heading', { name: 'Angel Wanjeri' })).toHaveLength(1);
+    expect(observerOptions[0]).toMatchObject({ rootMargin: '-48px 0px 0px 0px' });
+
+    const compactHeader = screen
+      .getByRole('tablist', { name: 'Student record sections' })
+      .parentElement?.querySelector('[aria-hidden="true"]');
+    expect(compactHeader).toHaveClass('grid-rows-[0fr]');
 
     act(() => {
       observers[0]?.(false);
     });
 
     expect(screen.getAllByRole('heading', { name: 'Angel Wanjeri' })).toHaveLength(2);
+    expect(compactHeader).toHaveClass('grid-rows-[1fr]');
+
+    act(() => {
+      observers[0]?.(true);
+    });
+
+    expect(screen.getAllByRole('heading', { name: 'Angel Wanjeri' })).toHaveLength(1);
   });
 
   it('shows the combined grade and stream label only once in the profile header', async () => {

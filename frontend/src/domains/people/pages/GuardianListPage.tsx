@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, UsersThree, ArrowDown, MagnifyingGlass } from '@phosphor-icons/react';
+import { Plus, UsersThree, ArrowDown } from '@phosphor-icons/react';
 import {
   cn,
   listRowFeedback,
@@ -12,7 +12,7 @@ import {
   Select,
 } from '@/foundation/design';
 import { Can } from '@/foundation/permissions';
-import { PageWrapper, useMediaQuery, useKeyboardShortcuts, MobileFAB } from '@/domains/_shared/ui';
+import { PageWrapper, SearchInput, useMediaQuery, useKeyboardShortcuts, MobileFAB } from '@/domains/_shared/ui';
 import { useGuardiansInfinite } from '../hooks';
 import type { GuardianFilters } from '../hooks/guardians';
 import type { GuardianListItem } from '../types';
@@ -35,6 +35,7 @@ export default function GuardianListPage() {
   const items = useMemo(() => (query.data?.pages ?? []).flatMap((p) => p.items), [query.data]);
   const total = query.data?.pages[0]?.total ?? 0;
   const firstGuardian = items[0];
+  const hasActiveFilters = search.trim() !== '' || hasFilter !== 'all';
 
   const [previewId, setPreviewId] = useState<string | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -61,6 +62,10 @@ export default function GuardianListPage() {
     query.error instanceof Error && query.error.message
       ? query.error.message
       : 'Check your connection and try again.';
+  const clearFilters = () => {
+    setSearch('');
+    setHasFilter('all');
+  };
 
   const activateGuardian = (g: GuardianListItem) => {
     if (splitView) setPreviewId(g.id);
@@ -69,42 +74,37 @@ export default function GuardianListPage() {
 
   const headerBlock = (
     <>
-      <div className="flex items-center gap-2 flex-wrap">
-        <h1 className="text-h2 font-display text-ink flex-1 min-w-0">
-          Guardians
-          {total > 0 ? (
-            <span className="ml-2 text-caption font-sans font-normal text-ink-muted tabular-nums">
-              {total}
-            </span>
-          ) : null}
-        </h1>
-        <Can permission="people.guardian.create">
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => nav('/people/guardians/new')}
-            className="hidden lg:inline-flex"
-          >
-            <Plus size={16} weight="bold" />
-            New guardian
-          </Button>
-        </Can>
-      </div>
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <div className="relative flex-1 min-w-[200px]">
-          <MagnifyingGlass
-            size={16}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted pointer-events-none"
-            aria-hidden
-          />
-          <input
-            ref={searchRef}
-            placeholder="Search name, phone, email…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="h-9 w-full rounded-md border border-line-input bg-paper-raised pl-9 pr-3 text-small text-ink"
-          />
+      {splitView ? (
+        <div className="flex items-center gap-2 flex-wrap">
+          <h1 className="text-h2 font-display text-ink flex-1 min-w-0">
+            Guardians
+            {total > 0 ? (
+              <span className="ml-2 text-caption font-sans font-normal text-ink-muted tabular-nums">
+                {total}
+              </span>
+            ) : null}
+          </h1>
+          <Can permission="people.guardian.create">
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => nav('/people/guardians/new')}
+              className="hidden lg:inline-flex"
+            >
+              <Plus size={16} weight="bold" />
+              New guardian
+            </Button>
+          </Can>
         </div>
+      ) : null}
+      <div className={`${splitView ? 'mt-3' : 'mt-0'} flex flex-wrap items-center gap-2`}>
+        <SearchInput
+          inputRef={searchRef}
+          value={search}
+          onChange={setSearch}
+          placeholder="Search name, phone, email…"
+          className="flex-1 min-w-[200px]"
+        />
         <div className="w-44">
           <Select
             value={hasFilter}
@@ -145,23 +145,25 @@ export default function GuardianListPage() {
       ) : items.length === 0 ? (
         <div className="p-8">
           <EmptyState
-            title={
-              search || hasFilter !== 'all' ? 'No guardians match your filters' : 'No guardians yet'
-            }
+            title={hasActiveFilters ? 'No guardians match your filters' : 'No guardians yet'}
             description={
-              search || hasFilter !== 'all'
+              hasActiveFilters
                 ? 'Try a different name or clear the filter.'
                 : 'Guardians are usually added from a student detail page.'
             }
             action={
-              !search && hasFilter === 'all' ? (
+              hasActiveFilters ? (
+                <Button variant="secondary" size="md" onClick={clearFilters}>
+                  Clear filters
+                </Button>
+              ) : (
                 <Can permission="people.guardian.create">
                   <Button variant="primary" size="md" onClick={() => nav('/people/guardians/new')}>
                     <Plus size={16} weight="bold" />
                     New guardian
                   </Button>
                 </Can>
-              ) : undefined
+              )
             }
           />
         </div>
@@ -242,6 +244,7 @@ export default function GuardianListPage() {
       <PageHeader
         title="Guardians"
         subtitle="Parents, guardians, and sponsors linked to students."
+        compactOnMobile
         breadcrumb={[
           { label: 'Home', to: '/' },
           { label: 'People', to: '/people' },
@@ -267,15 +270,25 @@ export default function GuardianListPage() {
         />
       ) : items.length === 0 ? (
         <EmptyState
-          title="No guardians yet"
-          description="Add the first guardian or link from a student detail page."
+          title={hasActiveFilters ? 'No guardians match your filters' : 'No guardians yet'}
+          description={
+            hasActiveFilters
+              ? 'Try a different name or clear the filter.'
+              : 'Add the first guardian or link from a student detail page.'
+          }
           action={
-            <Can permission="people.guardian.create">
-              <Button variant="primary" size="md" onClick={() => nav('/people/guardians/new')}>
-                <Plus size={16} weight="bold" />
-                New guardian
+            hasActiveFilters ? (
+              <Button variant="secondary" size="md" onClick={clearFilters}>
+                Clear filters
               </Button>
-            </Can>
+            ) : (
+              <Can permission="people.guardian.create">
+                <Button variant="primary" size="md" onClick={() => nav('/people/guardians/new')}>
+                  <Plus size={16} weight="bold" />
+                  New guardian
+                </Button>
+              </Can>
+            )
           }
         />
       ) : (

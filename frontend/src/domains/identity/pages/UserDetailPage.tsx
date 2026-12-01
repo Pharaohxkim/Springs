@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useState, type SubmitEvent } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { Trash, Plus, ShieldCheck } from '@phosphor-icons/react';
 import {
   PageHeader, Button, Field, Input, Select, StampBadge, Avatar, Separator, RuledRule,
   EmptyState, ErrorState, Skeleton, useToast,
+  Modal,
 } from '@/foundation/design';
 import { Can, ActionButton } from '@/foundation/permissions';
 import { isPermission } from '@/foundation/permissions/catalog';
@@ -14,6 +15,10 @@ import {
   useGrantOverride, useRevokeOverride,
 } from '../hooks';
 import { subRolesFor } from '../constants';
+
+type RemovalTarget =
+  | { kind: 'role'; code: string; label: string }
+  | { kind: 'grant'; code: string };
 
 export default function UserDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -32,6 +37,64 @@ export default function UserDetailPage() {
   const [reason, setReason] = useState('');
   const [permissionCode, setPermissionCode] = useState('');
   const [permissionReason, setPermissionReason] = useState('');
+  const [removalTarget, setRemovalTarget] = useState<RemovalTarget | null>(null);
+  const [removalReason, setRemovalReason] = useState('');
+  const removalPending = unassignRole.isPending || revokeOverride.isPending;
+  const userId = user?.id;
+
+  const requestRemoval = (target: RemovalTarget) => {
+    setRemovalReason('');
+    setRemovalTarget(target);
+  };
+
+  const closeRemoval = (open: boolean) => {
+    if (!open && !removalPending) {
+      setRemovalTarget(null);
+      setRemovalReason('');
+    }
+  };
+
+  const submitRemoval = (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const target = removalTarget;
+    const normalizedReason = removalReason.trim();
+    if (!target || !userId || normalizedReason.length < 3) return;
+
+    if (target.kind === 'role') {
+      unassignRole.mutate(
+        { userId, roleCode: target.code, reason: normalizedReason },
+        {
+          onSuccess: () => {
+            toast.success('Role removed', target.label);
+            setRemovalTarget(null);
+            setRemovalReason('');
+          },
+          onError: (err) => {
+            toast.error('Could not remove role', err.message);
+          },
+        },
+      );
+      return;
+    }
+
+    if (!isPermission(target.code)) {
+      toast.error('Unknown permission', 'This grant cannot be revoked because its code is invalid.');
+      return;
+    }
+    revokeOverride.mutate(
+      { userId, permission: target.code, reason: normalizedReason },
+      {
+        onSuccess: () => {
+          toast.success('Grant revoked', target.code);
+          setRemovalTarget(null);
+          setRemovalReason('');
+        },
+        onError: (err) => {
+          toast.error('Could not revoke grant', err.message);
+        },
+      },
+    );
+  };
 
   if (isLoading) {
     return (
@@ -129,13 +192,11 @@ export default function UserDetailPage() {
                         <ActionButton
                           permission="identity.role.manage"
                           onClick={() => {
-                            const why = window.prompt('Reason for unassigning this role?') ?? '';
-                            if (why.length >= 3) {
-                              unassignRole.mutate(
-                                { userId: user.id, roleCode: r.role_code, reason: why },
-                                { onSuccess: () => toast.success('Role removed', r.role_name) },
-                              );
-                            }
+                            requestRemoval({
+                              kind: 'role',
+                              code: r.role_code,
+                              label: r.role_name,
+                            });
                           }}
                           className="text-small"
                         >
@@ -228,13 +289,7 @@ export default function UserDetailPage() {
                         permission="identity.permission.grant"
                         className="text-small"
                         onClick={() => {
-                          const why = window.prompt('Reason for lifting this grant?') ?? '';
-                          if (why.length >= 3) {
-                            revokeOverride.mutate(
-                              { userId: user.id, permission: g.permission_code as never, reason: why },
-                              { onSuccess: () => toast.success('Grant revoked', g.permission_code) },
-                            );
-                          }
+                          requestRemoval({ kind: 'grant', code: g.permission_code });
                         }}
                       >
                         Revoke
@@ -369,6 +424,52 @@ export default function UserDetailPage() {
           </>
         }
       />
+      <Modal
+        open={removalTarget !== null}
+        onOpenChange={closeRemoval}
+        title={removalTarget?.kind === 'role' ? 'Remove role?' : 'Revoke permission grant?'}
+        {...(removalTarget
+          ? {
+              description:
+                removalTarget.kind === 'role'
+                  ? `Remove ${removalTarget.label} from this user.`
+                  : `Revoke the direct grant for ${removalTarget.code}.`,
+            }
+          : {})}
+        footer={
+          <>
+            <Button
+              type="button"
+              variant="ghost"
+              onClick={() => closeRemoval(false)}
+              disabled={removalPending}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              form="user-removal-form"
+              variant="destructive"
+              loading={removalPending}
+              disabled={removalReason.trim().length < 3}
+            >
+              {removalTarget?.kind === 'role' ? 'Remove role' : 'Revoke grant'}
+            </Button>
+          </>
+        }
+      >
+        <form id="user-removal-form" onSubmit={submitRemoval}>
+          <Field label="Reason" hint="At least 3 characters." required>
+            <Input
+              value={removalReason}
+              onChange={(event) => setRemovalReason(event.target.value)}
+              minLength={3}
+              required
+              autoFocus
+            />
+          </Field>
+        </form>
+      </Modal>
     </PageWrapper>
   );
 }

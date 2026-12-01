@@ -17,6 +17,17 @@ import { PageWrapper, SearchInput } from '@/domains/_shared/ui';
 import { useAlumniInfinite } from '../hooks';
 import { StudentStatusBadge } from '../components/StudentStatusBadge';
 
+function formatExitDate(value: string): string {
+  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  const date = dateOnly
+    ? new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]))
+    : new Date(value);
+
+  if (Number.isNaN(date.getTime())) return 'Date unavailable';
+
+  return date.toLocaleDateString('en-GB');
+}
+
 export default function AlumniPage() {
   const nav = useNavigate();
   const [search, setSearch] = useState('');
@@ -28,6 +39,7 @@ export default function AlumniPage() {
 
   const items = useMemo(() => (query.data?.pages ?? []).flatMap((p) => p.items), [query.data]);
   const total = query.data?.pages[0]?.total ?? 0;
+  const hasActiveFilters = search.trim() !== '' || exitYear !== '';
   const queryErrorMessage =
     query.error instanceof Error && query.error.message
       ? query.error.message
@@ -44,6 +56,7 @@ export default function AlumniPage() {
       <PageHeader
         title="Alumni"
         subtitle="Students who have graduated, transferred, or withdrawn."
+        compactOnMobile
         breadcrumb={[
           { label: 'Home', to: '/' },
           { label: 'People', to: '/people' },
@@ -51,17 +64,37 @@ export default function AlumniPage() {
         ]}
       />
 
-      <div className="flex flex-wrap items-center gap-3 mb-6">
-        <SearchInput value={search} onChange={setSearch} placeholder="Search name or admission…" />
-        <div className="w-40">
+      <div className="sticky top-0 z-10 -mx-4 mb-4 border-b border-line bg-paper px-4 py-3 sm:-mx-6 sm:px-6 lg:-mx-10 lg:px-10">
+        <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
+          <SearchInput
+            value={search}
+            onChange={setSearch}
+            placeholder="Search name or admission…"
+            className="min-w-0 flex-1"
+          />
           <Select
             value={exitYear}
             onValueChange={setExitYear}
+            aria-label="Filter alumni by exit year"
+            className="w-full sm:w-40"
             options={[
               { value: '', label: 'All years' },
               ...years.map((y) => ({ value: String(y), label: String(y) })),
             ]}
           />
+          {hasActiveFilters && items.length > 0 ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setSearch('');
+                setExitYear('');
+              }}
+            >
+              Clear filters
+            </Button>
+          ) : null}
         </div>
       </div>
 
@@ -84,15 +117,43 @@ export default function AlumniPage() {
         <ErrorState title="Couldn't load alumni" message={queryErrorMessage} onRetry={retryQuery} />
       ) : items.length === 0 ? (
         <EmptyState
-          title="No alumni records"
+          title={hasActiveFilters ? 'No alumni match your filters' : 'No alumni records'}
           description={
-            search || exitYear
-              ? 'No one matches the current filters.'
+            hasActiveFilters
+              ? 'Try a different search or exit year, or clear the filters.'
               : 'Students appear here when they graduate, transfer, or withdraw.'
+          }
+          action={
+            hasActiveFilters ? (
+              <Button
+                type="button"
+                variant="secondary"
+                size="md"
+                onClick={() => {
+                  setSearch('');
+                  setExitYear('');
+                }}
+              >
+                Clear filters
+              </Button>
+            ) : undefined
           }
         />
       ) : (
         <>
+          {query.isError ? (
+            <div
+              role="status"
+              className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-md border border-state-warn/30 bg-paper-raised px-4 py-3"
+            >
+              <p className="text-small text-ink-muted">
+                Showing saved alumni; the latest refresh failed.
+              </p>
+              <Button variant="secondary" size="sm" onClick={retryQuery}>
+                Try again
+              </Button>
+            </div>
+          ) : null}
           <div className="bg-paper-raised border border-line rounded-md overflow-hidden">
             <table className="w-full hidden md:table">
               <thead>
@@ -148,9 +209,12 @@ export default function AlumniPage() {
                     </td>
                     <td className="px-4 py-3 text-small text-ink">{a.last_grade_name ?? '—'}</td>
                     <td className="px-4 py-3 text-caption tabular-nums text-ink-muted">
-                      {new Date(a.exited_on).toLocaleDateString('en-GB')}
+                      {formatExitDate(a.exited_on)}
                     </td>
-                    <td className="px-4 py-3 text-caption text-ink-muted max-w-xs truncate">
+                    <td
+                      className="px-4 py-3 text-caption text-ink-muted max-w-xs truncate"
+                      title={a.exit_reason ?? undefined}
+                    >
                       {a.exit_reason ?? '—'}
                     </td>
                     <td className="px-4 py-3">
@@ -183,11 +247,12 @@ export default function AlumniPage() {
                         <StudentStatusBadge status={a.status} />
                       </div>
                       <div className="text-caption text-ink-muted tabular-nums mt-0.5">
-                        {a.admission_number} · exited{' '}
-                        {new Date(a.exited_on).toLocaleDateString('en-GB')}
+                        {a.admission_number} · exited {formatExitDate(a.exited_on)}
                       </div>
                       {a.exit_reason ? (
-                        <div className="text-caption text-ink-muted mt-0.5">{a.exit_reason}</div>
+                        <div className="mt-0.5 line-clamp-2 text-caption text-ink-muted">
+                          {a.exit_reason}
+                        </div>
                       ) : null}
                     </div>
                   </button>
@@ -206,18 +271,39 @@ export default function AlumniPage() {
                 }}
                 loading={query.isFetchingNextPage}
               >
-                Load more
+                {query.isFetchNextPageError ? 'Retry loading alumni' : 'Load more'}
+              </Button>
+            </div>
+          ) : null}
+          {query.isFetchNextPageError ? (
+            <div
+              role="alert"
+              className="mt-3 flex flex-wrap items-center justify-center gap-3 text-caption text-state-danger"
+            >
+              Couldn’t load more alumni.
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  void query.fetchNextPage();
+                }}
+              >
+                Retry
               </Button>
             </div>
           ) : null}
         </>
       )}
 
-      <RuledRule className="mt-8" />
-      <p className="text-caption text-ink-muted mt-4 flex items-center gap-1.5">
-        <GraduationCapIcon size={14} />
-        {items.length} of {total} alumni shown
-      </p>
+      {query.data ? (
+        <>
+          <RuledRule className="mt-8" />
+          <p className="text-caption text-ink-muted mt-4 flex items-center gap-1.5">
+            <GraduationCapIcon size={14} />
+            {items.length} of {total} alumni shown
+          </p>
+        </>
+      ) : null}
     </PageWrapper>
   );
 }

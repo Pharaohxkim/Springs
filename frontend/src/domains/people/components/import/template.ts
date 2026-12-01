@@ -55,7 +55,7 @@ export function buildStudentTemplate(): string {
   };
 
   return [headers, ...rows]
-    .map((row) => row.map((c) => escape(String(c))).join(','))
+    .map((row) => row.map((c) => escape(c)).join(','))
     .join('\n');
 }
 
@@ -71,14 +71,51 @@ export function downloadTemplate(): void {
   URL.revokeObjectURL(url);
 }
 
+export function parseCsvRows(text: string, maxRows = Number.POSITIVE_INFINITY): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let value = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < text.length && rows.length < maxRows; i += 1) {
+    const character = text[i];
+    if (character === undefined) continue;
+    if (character === '"') {
+      if (inQuotes && text[i + 1] === '"') {
+        value += '"';
+        i += 1;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if (character === ',' && !inQuotes) {
+      row.push(value);
+      value = '';
+    } else if ((character === '\r' || character === '\n') && !inQuotes) {
+      row.push(value);
+      value = '';
+      if (row.some((cell) => cell.length > 0)) rows.push(row);
+      row = [];
+      if (character === '\r' && text[i + 1] === '\n') i += 1;
+    } else {
+      value += character;
+    }
+  }
+
+  if (rows.length < maxRows && (row.length > 0 || value.length > 0)) {
+    row.push(value);
+    if (row.some((cell) => cell.length > 0)) rows.push(row);
+  }
+  return rows;
+}
+
 /**
- * Very simple CSV header parser. Splits on comma, strips quotes.
- * Sufficient for header-only parsing when headers don't contain escaped
- * commas. If a header contains a comma, admin can rename before uploading.
+ * Parses the first CSV record so quoted commas and escaped quotes stay intact.
  */
 export function parseCsvHeaders(text: string): string[] {
-  const firstLine = text.split(/\r?\n/)[0] ?? '';
-  return firstLine.split(',').map((h) => h.trim().replace(/^"(.*)"$/, '$1'));
+  const headers = parseCsvRows(text, 1)[0] ?? [];
+  return headers.map((header, index) =>
+    (index === 0 ? header.replace(/^\uFEFF/, '') : header).trim(),
+  );
 }
 
 /**
@@ -86,15 +123,43 @@ export function parseCsvHeaders(text: string): string[] {
  * (original header name → canonical key). Data rows are untouched.
  */
 export function transformHeaderLine(text: string, mapping: Record<string, string>): string {
-  const lines = text.split(/\r?\n/);
-  if (lines.length === 0) return text;
-  const original = lines[0].split(',').map((h) => h.trim().replace(/^"(.*)"$/, '$1'));
-  const rewritten = original.map((h) => mapping[h] ?? h);
-  lines[0] = rewritten.map((h) => (h.includes(',') || h.includes('"') ? `"${h.replace(/"/g, '""')}"` : h)).join(',');
-  return lines.join('\n');
+  const original = parseCsvHeaders(text);
+  if (original.length === 0) return text;
+
+  let inQuotes = false;
+  let headerEnd = text.length;
+  for (let i = 0; i < text.length; i += 1) {
+    if (text[i] === '"') {
+      if (inQuotes && text[i + 1] === '"') {
+        i += 1;
+      } else {
+        inQuotes = !inQuotes;
+      }
+    } else if ((text[i] === '\r' || text[i] === '\n') && !inQuotes) {
+      headerEnd = i;
+      break;
+    }
+  }
+
+  const lineEnding: string = text.slice(headerEnd).startsWith('\r\n')
+    ? '\r\n'
+    : text[headerEnd] === '\n' || text[headerEnd] === '\r'
+      ? text[headerEnd] ?? ''
+      : '';
+  const bodyStart = headerEnd + lineEnding.length;
+  const rewritten = original.map((header) => mapping[header] ?? header);
+  const encoded = rewritten
+    .map((header) =>
+      header.includes(',') || header.includes('"') || header.includes('\n') || header.includes('\r')
+        ? `"${header.replace(/"/g, '""')}"`
+        : header,
+    )
+    .join(',');
+
+  return `${encoded}${lineEnding}${text.slice(bodyStart)}`;
 }
 
-export const CANONICAL_STUDENT_COLUMNS: Array<{ key: string; label: string; required: boolean }> = [
+export const CANONICAL_STUDENT_COLUMNS: { key: string; label: string; required: boolean }[] = [
   { key: 'first_name', label: 'First name', required: true },
   { key: 'last_name', label: 'Last name', required: true },
   { key: 'date_of_birth', label: 'Date of birth (YYYY-MM-DD)', required: true },

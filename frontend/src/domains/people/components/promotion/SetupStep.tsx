@@ -1,5 +1,5 @@
 import { ArrowRight, ArrowsLeftRight } from '@phosphor-icons/react';
-import { Button, Select, Skeleton } from '@/foundation/design';
+import { Button, ErrorState, Select, Skeleton } from '@/foundation/design';
 import { useYears } from '@/domains/academic';
 
 export interface SetupStepProps {
@@ -10,6 +10,8 @@ export interface SetupStepProps {
   onContinue: () => void;
   existingPlanCount: number;
   isCheckingPlan: boolean;
+  existingPlanError: Error | null;
+  onRetryExistingPlan: () => void;
 }
 
 export function SetupStep({
@@ -20,14 +22,31 @@ export function SetupStep({
   onContinue,
   existingPlanCount,
   isCheckingPlan,
+  existingPlanError,
+  onRetryExistingPlan,
 }: SetupStepProps) {
   const years = useYears();
   const yearOptions = (years.data ?? []).map((y) => ({
     value: y.id,
     label: `${y.name}${y.is_current ? ' · current' : ''}${y.locked_at ? ' · locked' : ''}`,
   }));
+  const loadError = years.error ?? existingPlanError;
 
-  const canContinue = !!fromYearId && !!toYearId && fromYearId !== toYearId;
+  if (loadError) {
+    return (
+      <ErrorState
+        title="Couldn't load promotion setup"
+        message={loadError.message || 'Check your connection and try again.'}
+        onRetry={() => {
+          void years.refetch();
+          onRetryExistingPlan();
+        }}
+      />
+    );
+  }
+
+  const canContinue =
+    !!fromYearId && !!toYearId && fromYearId !== toYearId && !isCheckingPlan;
 
   return (
     <div className="flex flex-col gap-6">

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { PageHeader, useToast } from '@/foundation/design';
+import { PageHeader, ErrorState, Skeleton, Button, useToast } from '@/foundation/design';
 import { PageWrapper } from '@/domains/_shared/ui';
 import { useYears } from '@/domains/academic';
 import {
@@ -161,22 +161,53 @@ export default function PromotionPage() {
             onContinue={onSetupContinue}
             existingPlanCount={existingPlan.data?.filter((r) => r.status === 'planned').length ?? 0}
             isCheckingPlan={existingPlan.isLoading}
+            existingPlanError={existingPlan.error}
+            onRetryExistingPlan={() => {
+              void existingPlan.refetch();
+            }}
           />
         ) : null}
 
         {phase === 'plan' ? (
           <PlanStep
-            fromYearId={fromYearId}
             toYearId={toYearId}
             candidates={candidates.data ?? []}
             isLoading={candidates.isLoading}
+            error={candidates.error}
+            onRetry={() => {
+              void candidates.refetch();
+            }}
             onBack={() => setPhase('setup')}
             onSave={onPlanSave}
             isSaving={planMutation.isPending}
           />
         ) : null}
 
-        {phase === 'review' ? (
+        {phase === 'review' && existingPlan.isFetching ? (
+          <div className="flex flex-col gap-3">
+            <Skeleton className="h-20 w-full rounded-md" />
+            <Skeleton className="h-64 w-full rounded-md" />
+          </div>
+        ) : null}
+
+        {phase === 'review' && existingPlan.isError ? (
+          <div className="flex flex-col gap-4">
+            <ErrorState
+              title="Couldn't load the promotion plan"
+              message={existingPlan.error.message || 'Check your connection and try again.'}
+              onRetry={() => {
+                void existingPlan.refetch();
+              }}
+            />
+            <div className="flex justify-end">
+              <Button variant="secondary" size="md" onClick={() => setPhase('plan')}>
+                Back to planning
+              </Button>
+            </div>
+          </div>
+        ) : null}
+
+        {phase === 'review' && !existingPlan.isFetching && !existingPlan.isError ? (
           <ReviewStep
             rows={existingPlan.data ?? []}
             onBack={() => setPhase('plan')}

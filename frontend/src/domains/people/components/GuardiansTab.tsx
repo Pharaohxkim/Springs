@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { PhoneCallIcon, PlusIcon } from '@phosphor-icons/react';
-import { Skeleton, EmptyState, ErrorState, useToast } from '@/foundation/design';
+import { Skeleton, EmptyState, ErrorState, ConfirmDialog, useToast } from '@/foundation/design';
 import { ActionButton, useCan } from '@/foundation/permissions';
 import { useStudentGuardians, useSetGuardianLinkFlags, useUnlinkGuardian } from '../hooks';
 import { GuardianLinkCard } from './GuardianLinkCard';
 import { LinkGuardianDrawer } from './LinkGuardianDrawer';
+import type { GuardianLink } from '../types';
 
 type GuardianLinkFlag = 'is_primary' | 'is_emergency' | 'can_pickup' | 'has_custody';
 
@@ -30,6 +31,7 @@ export function GuardiansTab({ studentId }: { studentId: string }) {
   const { allowed: canCreate } = useCan('people.guardian.create');
   const { allowed: canUnlink } = useCan('people.guardian.unlink');
   const [linkOpen, setLinkOpen] = useState(false);
+  const [unlinkTarget, setUnlinkTarget] = useState<GuardianLink | null>(null);
 
   if (isLoading) {
     return (
@@ -132,25 +134,7 @@ export function GuardiansTab({ studentId }: { studentId: string }) {
                 }}
                 disabled={setFlags.isPending || unlink.isPending}
                 onUnlink={() => {
-                  if (!window.confirm(`Unlink ${link.guardian_full_name} from this student?`))
-                    return;
-                  unlink.mutate(
-                    { studentId, guardianId: link.guardian_id },
-                    {
-                      onSuccess: () => {
-                        toast.success('Guardian unlinked', link.guardian_full_name);
-                        void refetch();
-                      },
-                      onError: (err) => {
-                        toast.error(
-                          'Unlink failed',
-                          err instanceof Error
-                            ? err.message
-                            : 'The guardian could not be unlinked.',
-                        );
-                      },
-                    },
-                  );
+                  setUnlinkTarget(link);
                 }}
               />
             </li>
@@ -166,8 +150,9 @@ export function GuardiansTab({ studentId }: { studentId: string }) {
             className="touch-target inline-flex h-12 w-full items-center justify-center gap-2 rounded-md bg-petrol px-4 text-small font-semibold text-ink-inverse shadow-elev1 transition-colors duration-fast hover:bg-petrol-hover active:bg-petrol-press focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
           >
             <PhoneCallIcon size={18} weight="bold" />
-            <span>Call {primaryGuardian.is_primary ? 'primary guardian' : 'guardian'}</span>
-            <span className="max-w-[40%] truncate font-normal text-ink-inverse/80">
+            <span>Call guardian</span>
+            <span aria-hidden="true" className="text-ink-inverse/60">·</span>
+            <span className="min-w-0 max-w-[45%] truncate font-normal text-ink-inverse/80">
               {primaryGuardian.guardian_full_name}
             </span>
           </a>
@@ -184,6 +169,42 @@ export function GuardiansTab({ studentId }: { studentId: string }) {
         onLinked={() => {
           setLinkOpen(false);
           void refetch();
+        }}
+      />
+      <ConfirmDialog
+        open={unlinkTarget !== null}
+        onOpenChange={(open) => {
+          if (!open && !unlink.isPending) setUnlinkTarget(null);
+        }}
+        title="Unlink guardian?"
+        {...(unlinkTarget
+          ? {
+              description: `${unlinkTarget.guardian_full_name} will no longer be linked to this student.`,
+            }
+          : {})}
+        confirmLabel="Unlink guardian"
+        tone="danger"
+        loading={unlink.isPending}
+        onConfirm={() => {
+          if (!unlinkTarget) return;
+          unlink.mutate(
+            { studentId, guardianId: unlinkTarget.guardian_id },
+            {
+              onSuccess: () => {
+                toast.success('Guardian unlinked', unlinkTarget.guardian_full_name);
+                setUnlinkTarget(null);
+                void refetch();
+              },
+              onError: (err) => {
+                toast.error(
+                  'Unlink failed',
+                  err instanceof Error
+                    ? err.message
+                    : 'The guardian could not be unlinked.',
+                );
+              },
+            },
+          );
         }}
       />
     </div>

@@ -74,7 +74,7 @@ export default function StudentDetailPage() {
       },
       {
         root: header.closest('main'),
-        rootMargin: '-8px 0px 0px 0px',
+        rootMargin: '-48px 0px 0px 0px',
         threshold: 0,
       },
     );
@@ -269,14 +269,16 @@ export default function StudentDetailPage() {
               <div className="overflow-hidden rounded-md border border-line bg-paper-raised/95 shadow-elev1 backdrop-blur-sm">
                 <div
                   aria-hidden={!compactHeader}
-                  className={`grid transition-[grid-template-rows] duration-fast motion-reduce:transition-none ${
+                  className={`grid transition-[grid-template-rows] duration-base ease-standard motion-reduce:transition-none ${
                     compactHeader ? 'grid-rows-[1fr]' : 'grid-rows-[0fr]'
                   }`}
                 >
                   <div className="min-h-0 overflow-hidden">
                     <div
-                      className={`flex min-w-0 items-center gap-3 px-3 transition-[padding] duration-fast motion-reduce:transition-none ${
-                        compactHeader ? 'border-b border-line py-2.5' : 'border-b-0 py-0'
+                      className={`flex min-w-0 items-center gap-3 px-3 transition-[opacity,transform,padding] duration-base ease-standard motion-reduce:transition-none ${
+                        compactHeader
+                          ? 'translate-y-0 border-b border-line py-2.5 opacity-100'
+                          : '-translate-y-1 border-b-0 py-0 opacity-0'
                       }`}
                     >
                       <Avatar

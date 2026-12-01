@@ -16,6 +16,24 @@ vi.mock('@/foundation/permissions', () => ({
 
 vi.mock('@/domains/_shared/ui', () => ({
   PageWrapper: ({ children }: { children: ReactNode }) => <main>{children}</main>,
+  SearchInput: ({
+    value,
+    onChange,
+    placeholder,
+  }: {
+    value: string;
+    onChange: (value: string) => void;
+    placeholder?: string;
+  }) => (
+    <input
+      aria-label={placeholder}
+      placeholder={placeholder}
+      value={value}
+      onChange={(event) => {
+        onChange(event.target.value);
+      }}
+    />
+  ),
   useMediaQuery: () => false,
   useKeyboardShortcuts: vi.fn(),
   MobileFAB: () => null,
@@ -54,5 +72,25 @@ describe('GuardianListPage', () => {
     await waitFor(() => {
       expect(api.listGuardians).toHaveBeenCalledTimes(2);
     });
+  });
+
+  it('uses one mobile page heading and offers to clear filters when there are no matches', async () => {
+    vi.mocked(api.listGuardians).mockReset().mockResolvedValue({
+      items: [],
+      total: 0,
+      limit: 50,
+      offset: 0,
+    });
+
+    renderPage();
+
+    expect(screen.getAllByRole('heading', { level: 1, name: 'Guardians' })).toHaveLength(1);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Search name, phone, email…' }), {
+      target: { value: 'No match' },
+    });
+
+    expect(await screen.findByText('No guardians match your filters')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+    expect(await screen.findByText('No guardians yet')).toBeInTheDocument();
   });
 });

@@ -6,6 +6,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TooltipProvider } from '@/foundation/design';
 import StudentListPage from './StudentListPage';
 
+const studentQueryState = vi.hoisted(() => ({
+  hasNextPage: false,
+  isFetchNextPageError: false,
+  fetchNextPage: vi.fn(),
+}));
+
 vi.mock('@/domains/academic', () => ({
   useCurrentAcademicContext: () => ({ year: null }),
   useGrades: () => ({ data: [] }),
@@ -74,10 +80,10 @@ vi.mock('../hooks', () => ({
     isLoading: false,
     isFetching: false,
     isError: false,
-    hasNextPage: false,
-    isFetchNextPageError: false,
+    hasNextPage: studentQueryState.hasNextPage,
+    isFetchNextPageError: studentQueryState.isFetchNextPageError,
     refetch: vi.fn(),
-    fetchNextPage: vi.fn(),
+    fetchNextPage: studentQueryState.fetchNextPage,
   }),
 }));
 
@@ -96,6 +102,8 @@ vi.mock('../components/ChangeStatusDrawer', () => ({
 describe('StudentListPage desktop preview', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    studentQueryState.hasNextPage = false;
+    studentQueryState.isFetchNextPageError = false;
   });
 
   it('starts with the full table and returns focus to the row after closing the preview', async () => {
@@ -147,5 +155,29 @@ describe('StudentListPage desktop preview', () => {
     fireEvent.keyDown(window, { key: 'Escape' });
 
     expect(screen.getByRole('checkbox', { name: 'Select Angel Wanjeri' })).not.toBeChecked();
+  });
+
+  it('explains and retries a failed next-page request when the alert filter has no loaded matches', () => {
+    studentQueryState.hasNextPage = true;
+    studentQueryState.isFetchNextPageError = true;
+
+    render(
+      <TooltipProvider>
+        <MemoryRouter>
+          <StudentListPage />
+        </MemoryRouter>
+      </TooltipProvider>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Filter students with medical alerts/ }));
+
+    expect(
+      screen.getByText(
+        'Could not load the next group of students. Retry to check for more matches.',
+      ),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retry loading students' }));
+    expect(studentQueryState.fetchNextPage).toHaveBeenCalledOnce();
   });
 });

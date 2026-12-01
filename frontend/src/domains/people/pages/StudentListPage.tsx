@@ -609,11 +609,13 @@ export default function StudentListPage() {
                 }
                 title={hasActiveFilters ? 'No students match your filters' : 'No students yet'}
                 description={
-                  onlyAlerts && query.hasNextPage
-                    ? 'No matches in the loaded results yet. Load more students to check the remaining records.'
-                    : hasActiveFilters
-                      ? 'Try clearing the filters or searching by a different name.'
-                      : 'Add the first student to get started.'
+                  query.isFetchNextPageError
+                    ? 'Could not load the next group of students. Retry to check for more matches.'
+                    : onlyAlerts && query.hasNextPage
+                      ? 'No matches in the loaded results yet. Load more students to check the remaining records.'
+                      : hasActiveFilters
+                        ? 'Try clearing the filters or searching by a different name.'
+                        : 'Add the first student to get started.'
                 }
                 action={
                   <div className="flex flex-wrap justify-center gap-2">
@@ -644,7 +646,7 @@ export default function StudentListPage() {
                         }}
                         loading={query.isFetchingNextPage}
                       >
-                        Load more
+                        {query.isFetchNextPageError ? 'Retry loading students' : 'Load more'}
                       </Button>
                     ) : null}
                   </div>
@@ -842,7 +844,7 @@ export default function StudentListPage() {
                   </Button>
                 </div>
               ) : null}
-              {query.isFetchNextPageError ? (
+              {query.isFetchNextPageError && filtered.length > 0 ? (
                 <div
                   className="flex items-center justify-center gap-3 px-3 pb-3 text-caption text-state-danger"
                   role="alert"
@@ -993,6 +995,7 @@ export default function StudentListPage() {
             ? `${countLabel} · Every student in the school.`
             : 'Every student in the school.'
         }
+        compactOnMobile
         breadcrumb={[
           { label: 'Home', to: '/' },
           { label: 'People', to: '/people' },

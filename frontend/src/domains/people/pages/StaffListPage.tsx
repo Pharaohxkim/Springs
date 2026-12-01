@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Users, ArrowDown, MagnifyingGlass } from '@phosphor-icons/react';
+import { Plus, Users, ArrowDown } from '@phosphor-icons/react';
 import {
-  PageHeader, Button, EmptyState, Skeleton, Select,
+  PageHeader, Button, EmptyState, ErrorState, Skeleton, Select,
 } from '@/foundation/design';
 import { Can } from '@/foundation/permissions';
 import {
-  PageWrapper, useMediaQuery, useKeyboardShortcuts, MobileFAB,
+  PageWrapper, SearchInput, useMediaQuery, useKeyboardShortcuts, MobileFAB,
 } from '@/domains/_shared/ui';
 import { useStaffInfinite, useStaffDepartments } from '../hooks';
 import type { StaffFilters } from '../hooks/staff';
@@ -14,7 +14,6 @@ import type { StaffListItem } from '../types';
 import { StaffRow } from '../components/StaffRow';
 import { StaffPreview } from '../components/StaffPreview';
 import { StaffStatusBadge } from '../components/StaffStatusBadge';
-import { EMPLOYMENT_TYPE_LABELS } from '../constants';
 
 export default function StaffListPage() {
   const nav = useNavigate();
@@ -37,6 +36,16 @@ export default function StaffListPage() {
     [query.data],
   );
   const total = query.data?.pages[0]?.total ?? 0;
+  const hasActiveFilters = search.trim() !== '' || department !== '' || !activeOnly;
+  const queryErrorMessage =
+    query.error instanceof Error && query.error.message
+      ? query.error.message
+      : 'Check your connection and try again.';
+  const clearFilters = () => {
+    setSearch('');
+    setDepartment('');
+    setActiveOnly(true);
+  };
 
   const [previewId, setPreviewId] = useState<string | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -51,8 +60,9 @@ export default function StaffListPage() {
   });
 
   useEffect(() => {
-    if (splitView && items.length > 0 && !previewId) {
-      setPreviewId(items[0].id);
+    const firstItem = items[0];
+    if (splitView && firstItem && !previewId) {
+      setPreviewId(firstItem.id);
     }
   }, [splitView, items, previewId]);
 
@@ -63,42 +73,37 @@ export default function StaffListPage() {
 
   const headerBlock = (
     <>
-      <div className="flex items-center gap-2 flex-wrap">
-        <h1 className="text-h2 font-display text-ink flex-1 min-w-0">
-          Staff
-          {total > 0 ? (
-            <span className="ml-2 text-caption font-sans font-normal text-ink-muted tabular-nums">
-              {total}
-            </span>
-          ) : null}
-        </h1>
-        <Can permission="people.staff.create">
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => nav('/people/staff/new')}
-            className="hidden lg:inline-flex"
-          >
-            <Plus size={16} weight="bold" />
-            New staff
-          </Button>
-        </Can>
-      </div>
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <div className="relative flex-1 min-w-[200px]">
-          <MagnifyingGlass
-            size={16}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted pointer-events-none"
-            aria-hidden
-          />
-          <input
-            ref={searchRef}
-            placeholder="Search name, employee #, position…"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="h-9 w-full rounded-md border border-line-input bg-paper-raised pl-9 pr-3 text-small text-ink"
-          />
+      {splitView ? (
+        <div className="flex items-center gap-2 flex-wrap">
+          <h1 className="text-h2 font-display text-ink flex-1 min-w-0">
+            Staff
+            {total > 0 ? (
+              <span className="ml-2 text-caption font-sans font-normal text-ink-muted tabular-nums">
+                {total}
+              </span>
+            ) : null}
+          </h1>
+          <Can permission="people.staff.create">
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => nav('/people/staff/new')}
+              className="hidden lg:inline-flex"
+            >
+              <Plus size={16} weight="bold" />
+              New staff
+            </Button>
+          </Can>
         </div>
+      ) : null}
+      <div className={`${splitView ? 'mt-3' : 'mt-0'} flex flex-wrap items-center gap-2`}>
+        <SearchInput
+          inputRef={searchRef}
+          value={search}
+          onChange={setSearch}
+          placeholder="Search name, employee #, position…"
+          className="flex-1 min-w-[200px]"
+        />
         <div className="w-44">
           <Select
             value={department}
@@ -138,28 +143,42 @@ export default function StaffListPage() {
             </div>
           ))}
         </div>
+      ) : query.isError && !query.data ? (
+        <div className="p-4">
+          <ErrorState
+            title="Couldn't load staff"
+            message={queryErrorMessage}
+            onRetry={() => {
+              void query.refetch();
+            }}
+          />
+        </div>
       ) : items.length === 0 ? (
         <div className="p-8">
           <EmptyState
             title={
-              search || department || !activeOnly
+              hasActiveFilters
                 ? 'No staff match your filters'
                 : 'No staff records yet'
             }
             description={
-              search || department || !activeOnly
+              hasActiveFilters
                 ? 'Try clearing the filters.'
                 : 'Add a staff record for an existing user.'
             }
             action={
-              !search && !department && activeOnly ? (
+              hasActiveFilters ? (
+                <Button variant="secondary" size="md" onClick={clearFilters}>
+                  Clear filters
+                </Button>
+              ) : (
                 <Can permission="people.staff.create">
                   <Button variant="primary" size="md" onClick={() => nav('/people/staff/new')}>
                     <Plus size={16} weight="bold" />
                     New staff
                   </Button>
                 </Can>
-              ) : undefined
+              )
             }
           />
         </div>
@@ -199,7 +218,11 @@ export default function StaffListPage() {
           <div className="flex-1 min-h-0 overflow-y-auto">{listContent}</div>
         </aside>
         <section className="overflow-y-auto bg-paper">
-          {previewId ? (
+          {query.isError && !query.data ? (
+            <div className="h-full flex items-center justify-center p-12 text-center">
+              <p className="text-small text-ink-muted">Staff preview is unavailable until records load.</p>
+            </div>
+          ) : previewId ? (
             <div className="px-8 py-8 max-w-2xl">
               <StaffPreview staffId={previewId} />
             </div>
@@ -231,6 +254,7 @@ export default function StaffListPage() {
       <PageHeader
         title="Staff"
         subtitle="Employment records for teachers, administrators, and support staff."
+        compactOnMobile
         breadcrumb={[
           { label: 'Home', to: '/' },
           { label: 'People', to: '/people' },
@@ -248,17 +272,35 @@ export default function StaffListPage() {
             <Skeleton key={i} className="h-20 w-full rounded-md" />
           ))}
         </div>
+      ) : query.isError && !query.data ? (
+        <ErrorState
+          title="Couldn't load staff"
+          message={queryErrorMessage}
+          onRetry={() => {
+            void query.refetch();
+          }}
+        />
       ) : items.length === 0 ? (
         <EmptyState
-          title="No staff records yet"
-          description="Add a staff record for an existing user."
+          title={hasActiveFilters ? 'No staff match your filters' : 'No staff records yet'}
+          description={
+            hasActiveFilters
+              ? 'Try clearing the filters.'
+              : 'Add a staff record for an existing user.'
+          }
           action={
-            <Can permission="people.staff.create">
-              <Button variant="primary" size="md" onClick={() => nav('/people/staff/new')}>
-                <Plus size={16} weight="bold" />
-                New staff
+            hasActiveFilters ? (
+              <Button variant="secondary" size="md" onClick={clearFilters}>
+                Clear filters
               </Button>
-            </Can>
+            ) : (
+              <Can permission="people.staff.create">
+                <Button variant="primary" size="md" onClick={() => nav('/people/staff/new')}>
+                  <Plus size={16} weight="bold" />
+                  New staff
+                </Button>
+              </Can>
+            )
           }
         />
       ) : (

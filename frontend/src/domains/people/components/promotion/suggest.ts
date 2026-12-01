@@ -29,7 +29,9 @@ export function suggestPlan(
   const nextSeq = new Map<number, number>();
   const sortedGrades = [...allGrades].sort((a, b) => a.sequence - b.sequence);
   for (let i = 0; i < sortedGrades.length - 1; i++) {
-    nextSeq.set(sortedGrades[i].sequence, sortedGrades[i + 1].sequence);
+    const grade = sortedGrades[i];
+    const nextGrade = sortedGrades[i + 1];
+    if (grade && nextGrade) nextSeq.set(grade.sequence, nextGrade.sequence);
   }
 
   // Group target streams by (grade_id, suffix)
@@ -72,16 +74,17 @@ export function suggestPlan(
     const key = `${nextGrade.id}::${suffix.toLowerCase()}`;
     const matches = targetByGradeAndSuffix.get(key) ?? [];
 
-    if (matches.length === 1) {
+    const firstMatch = matches[0];
+    if (matches.length === 1 && firstMatch) {
       return {
         student_id: c.student_id,
         from_stream_id: c.current_stream_id,
-        to_stream_id: matches[0].id,
+        to_stream_id: firstMatch.id,
         notes: null,
       };
     }
 
-    if (matches.length === 0) {
+    if (matches.length === 0 || !firstMatch) {
       return {
         student_id: c.student_id,
         from_stream_id: c.current_stream_id,
@@ -94,7 +97,7 @@ export function suggestPlan(
     return {
       student_id: c.student_id,
       from_stream_id: c.current_stream_id,
-      to_stream_id: matches[0].id,
+      to_stream_id: firstMatch.id,
       notes: `Multiple matches in ${nextGrade.name}; verify target`,
     };
   });

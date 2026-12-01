@@ -9,6 +9,7 @@ import { RunStep } from '../components/import/RunStep';
 import {
   autoDetectMapping,
   parseCsvHeaders,
+  parseCsvRows,
   transformHeaderLine,
 } from '../components/import/template';
 import {
@@ -48,11 +49,12 @@ export default function StudentImportPage() {
   const onFilePicked = (file: File, text: string) => {
     setOriginalFile(file);
     setOriginalText(text);
-    const lines = text.split(/\r?\n/).filter((l) => l.length > 0);
     const headers = parseCsvHeaders(text);
     setOriginalHeaders(headers);
-    const dataLines = lines.slice(1, 4);
-    setSampleRows(dataLines.map((l) => l.split(',').map((c) => c.trim().replace(/^"(.*)"$/, '$1'))));
+    const dataRows = parseCsvRows(text, 4)
+      .slice(1)
+      .map((row) => row.map((cell) => cell.trim()));
+    setSampleRows(dataRows);
     setMapping(autoDetectMapping(headers));
     setPhase('map');
   };

@@ -57,7 +57,7 @@ export function ReviewStep({ rows, onBack, onExecute, isExecuting }: ReviewStepP
               <tr key={r.id} className="border-t border-line">
                 <td className="px-4 py-2.5">
                   <div className="flex items-center gap-2.5">
-                    <Avatar name={r.student_name} seed={r.student_id} src={r.photo_url} size={28} />
+                    <Avatar name={r.student_name} seed={r.student_id} src={r.photo_url} size={32} />
                     <div className="min-w-0">
                       <div className="text-small text-ink truncate">{r.student_name}</div>
                       <div className="text-caption text-ink-muted tabular-nums">

@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, DotsThreeVerticalIcon, ShieldCheck } from '@phosphor-icons/react';
+import { PlusIcon, DotsThreeVerticalIcon, ShieldCheckIcon } from '@phosphor-icons/react';
 import {
   PageHeader, Button, IconButton, Select, StampBadge, Avatar, ContextMenu,
   RuledRule, useToast,
 } from '@/foundation/design';
-import { Can } from '@/foundation/permissions';
+import { ActionButton, Can } from '@/foundation/permissions';
 import { PageWrapper, SearchInput, DataTable, MobileFAB, useKeyboardShortcuts } from '@/domains/_shared/ui';
 import { useUsers, useRoles } from '../hooks';
 import type { User } from '../types';
@@ -31,7 +31,9 @@ export default function UserListPage() {
   const roles = useRoles();
 
   useKeyboardShortcuts({
-    n: () => nav('/identity/users/invite'),
+    n: () => {
+      nav('/identity/users/invite');
+    },
   });
 
   const items = data?.items ?? [];
@@ -51,28 +53,37 @@ export default function UserListPage() {
   ];
 
   return (
-    <PageWrapper>
+    <PageWrapper size="wide">
       <PageHeader
         title="Users"
         subtitle="Every staff, guardian, and student account in the school."
         breadcrumb={[{ label: 'Home', to: '/' }, { label: 'Identity' }, { label: 'Users' }]}
+        compactOnMobile
         actions={
-          <Can permission="identity.user.create">
-            <Button variant="primary" size="md" onClick={() => nav('/identity/users/invite')}>
-              <Plus size={16} weight="bold" />
-              Invite user
-            </Button>
-          </Can>
+          <ActionButton
+            permission="identity.user.create"
+            deniedFallback={null}
+            loadingFallback={null}
+            variant="primary"
+            size="md"
+            onClick={() => {
+              nav('/identity/users/invite');
+            }}
+          >
+            <PlusIcon size={16} weight="bold" />
+            Invite user
+          </ActionButton>
         }
       />
 
-      <div className="flex flex-wrap items-center gap-3 mb-6">
+      <div className="mb-4 grid grid-cols-2 gap-2 sm:mb-6 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
         <SearchInput
           value={search}
           onChange={setSearch}
           placeholder="Search by email or name…"
+          className="col-span-2 min-w-0 w-full sm:flex-1 sm:min-w-[220px] sm:max-w-md"
         />
-        <div className="w-40">
+        <div className="min-w-0 sm:w-40">
           <Select
             value={roleCode}
             onValueChange={setRoleCode}
@@ -80,7 +91,7 @@ export default function UserListPage() {
             aria-label="Filter users by role"
           />
         </div>
-        <div className="w-36">
+        <div className="min-w-0 sm:w-36">
           <Select
             value={status}
             onValueChange={setStatus}
@@ -113,11 +124,18 @@ export default function UserListPage() {
               Clear filters
             </Button>
           ) : (
-              <Can permission="identity.user.create">
-                <Button variant="primary" size="md" onClick={() => nav('/identity/users/invite')}>
-                  Invite user
-                </Button>
-              </Can>
+              <ActionButton
+                permission="identity.user.create"
+                deniedFallback={null}
+                loadingFallback={null}
+                variant="primary"
+                size="md"
+                onClick={() => {
+                  nav('/identity/users/invite');
+                }}
+              >
+                Invite user
+              </ActionButton>
             ),
         }}
         columns={[
@@ -127,8 +145,13 @@ export default function UserListPage() {
             cell: (u) => (
               <div className="flex items-center gap-2.5">
                 <Avatar name={u.full_name ?? u.email} seed={u.id} size={32} />
-                <span className="text-small text-ink truncate">
-                  {u.full_name ?? '(no name)'}
+                <span className="min-w-0">
+                  <span className="block truncate text-small text-ink">
+                    {u.full_name ?? '(no name)'}
+                  </span>
+                  <span className="block truncate text-caption text-ink-muted md:hidden">
+                    {u.email}
+                  </span>
                 </span>
               </div>
             ),
@@ -176,10 +199,17 @@ export default function UserListPage() {
               </IconButton>
             }
             items={[
-              { label: 'View profile', onSelect: () => nav(`/identity/users/${u.id}`) },
+              {
+                label: 'View profile',
+                onSelect: () => {
+                  nav(`/identity/users/${u.id}`);
+                },
+              },
               {
                 label: 'Preview as user',
-                onSelect: () => toast.info('Impersonation preview', 'Opens from the user detail page.'),
+                onSelect: () => {
+                  toast.info('Impersonation preview', 'Opens from the user detail page.');
+                },
               },
               {
                 label: 'Copy email',
@@ -204,8 +234,10 @@ export default function UserListPage() {
 
       <Can permission="identity.user.create">
         <MobileFAB
-          onClick={() => nav('/identity/users/invite')}
-          icon={<ShieldCheck size={22} weight="fill" />}
+          onClick={() => {
+            nav('/identity/users/invite');
+          }}
+          icon={<ShieldCheckIcon size={22} weight="fill" />}
           label="Invite user"
         />
       </Can>

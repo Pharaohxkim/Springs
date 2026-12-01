@@ -3,14 +3,14 @@ import { cn } from '@/foundation/design';
 
 export interface PageWrapperProps {
   children: ReactNode;
-  /** default = max-w-6xl; wide = max-w-7xl; narrow = max-w-3xl */
+  /** default = max-w-7xl; wide = max-w-screen-2xl; narrow = max-w-3xl */
   size?: 'default' | 'wide' | 'narrow';
   className?: string;
 }
 
 const sizeClass: Record<NonNullable<PageWrapperProps['size']>, string> = {
-  default: 'max-w-6xl',
-  wide: 'max-w-7xl',
+  default: 'max-w-7xl',
+  wide: 'max-w-screen-2xl',
   narrow: 'max-w-3xl',
 };
 

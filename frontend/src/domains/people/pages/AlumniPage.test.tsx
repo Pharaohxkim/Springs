@@ -23,6 +23,7 @@ vi.mock('@/domains/_shared/ui', () => ({
   }) => (
     <input
       aria-label={placeholder}
+      placeholder={placeholder}
       value={value}
       onChange={(event) => {
         onChange(event.target.value);
@@ -64,5 +65,59 @@ describe('AlumniPage', () => {
     await waitFor(() => {
       expect(api.listAlumni).toHaveBeenCalledTimes(2);
     });
+  });
+
+  it('lets users clear filters from the filtered empty state', async () => {
+    vi.mocked(api.listAlumni).mockReset().mockResolvedValue({
+      items: [],
+      total: 0,
+      limit: 50,
+      offset: 0,
+    });
+
+    renderPage();
+
+    expect(screen.getAllByRole('heading', { level: 1, name: 'Alumni' })).toHaveLength(1);
+    fireEvent.change(screen.getByRole('textbox', { name: 'Search name or admission…' }), {
+      target: { value: 'No match' },
+    });
+
+    expect(await screen.findByText('No alumni match your filters')).toBeInTheDocument();
+    const clearButton = screen.getAllByRole('button', { name: 'Clear filters' })[0];
+    if (!clearButton) throw new Error('Expected the clear-filters button to be rendered.');
+    fireEvent.click(clearButton);
+    expect(await screen.findByText('No alumni records')).toBeInTheDocument();
+  });
+
+  it('shows a retry action when loading another page fails', async () => {
+    const alumni = {
+      id: 'student-1',
+      admission_number: 'SSA-2026-001',
+      full_name: 'Angel Wanjeri',
+      photo_url: null,
+      status: 'graduated' as const,
+      enrolled_on: '2020-01-01',
+      exited_on: '2026-11-30',
+      exit_reason: null,
+      last_stream_name: null,
+      last_grade_name: 'Grade 9',
+    };
+    vi.mocked(api.listAlumni)
+      .mockReset()
+      .mockResolvedValueOnce({ items: [alumni], total: 2, limit: 50, offset: 0 })
+      .mockRejectedValueOnce(new Error('Next page unavailable'))
+      .mockResolvedValueOnce({ items: [], total: 2, limit: 50, offset: 50 });
+
+    renderPage();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Load more' }));
+
+    expect(await screen.findByText('Couldn’t load more alumni.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+
+    await waitFor(() => {
+      expect(api.listAlumni).toHaveBeenCalledTimes(3);
+    });
+    expect(screen.queryByText('Couldn’t load more alumni.')).not.toBeInTheDocument();
   });
 });

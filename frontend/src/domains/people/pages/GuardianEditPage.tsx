@@ -1,5 +1,5 @@
 import { useNavigate, useParams } from 'react-router-dom';
-import { PageHeader, Skeleton, EmptyState, Button, useToast } from '@/foundation/design';
+import { PageHeader, Skeleton, EmptyState, ErrorState, Button, useToast } from '@/foundation/design';
 import { PageWrapper } from '@/domains/_shared/ui';
 import { useGuardian, useUpdateGuardian } from '../hooks';
 import { GuardianForm } from '../components/GuardianForm';
@@ -8,7 +8,7 @@ export default function GuardianEditPage() {
   const { id } = useParams<{ id: string }>();
   const nav = useNavigate();
   const toast = useToast();
-  const { data, isLoading } = useGuardian(id);
+  const { data, isLoading, error, refetch } = useGuardian(id);
   const update = useUpdateGuardian();
 
   if (isLoading) {
@@ -16,6 +16,19 @@ export default function GuardianEditPage() {
       <PageWrapper>
         <Skeleton className="h-8 w-64 mb-6" />
         <Skeleton className="h-96 w-full" />
+      </PageWrapper>
+    );
+  }
+  if (error && !data) {
+    return (
+      <PageWrapper>
+        <ErrorState
+          title="Couldn't load guardian"
+          message={error.message || 'Check your connection and try again.'}
+          onRetry={() => {
+            void refetch();
+          }}
+        />
       </PageWrapper>
     );
   }

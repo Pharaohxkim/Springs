@@ -9,6 +9,7 @@ import { ToastProvider } from '@/foundation/design';
 vi.mock('../api/guardians', () => ({
   listStudentGuardians: vi.fn(),
   setGuardianLinkFlags: vi.fn(),
+  unlinkGuardian: vi.fn(),
 }));
 
 vi.mock('@/foundation/permissions/useMyPermissions', () => ({
@@ -56,6 +57,7 @@ describe('GuardiansTab', () => {
     vi.clearAllMocks();
     vi.mocked(api.listStudentGuardians).mockResolvedValue([guardianLink]);
     vi.mocked(api.setGuardianLinkFlags).mockResolvedValue();
+    vi.mocked(api.unlinkGuardian).mockResolvedValue();
   });
 
   it('maps guardian link flags to the API field names', async () => {
@@ -98,6 +100,23 @@ describe('GuardiansTab', () => {
       name: 'Call primary guardian Primary Guardian',
     });
     expect(callAction).toHaveAttribute('href', 'tel:+254711222333');
+  });
+
+  it('confirms unlinking in-app before sending the mutation', async () => {
+    renderWithClient();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Unlink' }));
+
+    expect(screen.getByRole('dialog', { name: 'Unlink guardian?' })).toHaveTextContent(
+      'Robin Karanja will no longer be linked to this student.',
+    );
+    expect(api.unlinkGuardian).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Unlink guardian' }));
+
+    await waitFor(() => {
+      expect(api.unlinkGuardian).toHaveBeenCalledWith('student-1', 'guardian-1');
+    });
   });
 
   it('shows a retryable error instead of an empty guardians state', async () => {

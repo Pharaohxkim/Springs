@@ -9,11 +9,19 @@ export interface PageHeaderProps {
   breadcrumb?: { label: string; to?: string }[];
   actions?: ReactNode;
   back?: string;
+  compactOnMobile?: boolean;
 }
 
-export function PageHeader({ title, subtitle, breadcrumb, actions, back }: PageHeaderProps) {
+export function PageHeader({
+  title,
+  subtitle,
+  breadcrumb,
+  actions,
+  back,
+  compactOnMobile = false,
+}: PageHeaderProps) {
   return (
-    <header className="mb-8">
+    <header className={compactOnMobile ? 'mb-5 sm:mb-8' : 'mb-8'}>
       {back && (
         <Link
           to={back}
@@ -30,9 +38,25 @@ export function PageHeader({ title, subtitle, breadcrumb, actions, back }: PageH
         <div className="min-w-0">
           <h1 className="font-display text-h1 text-ink">{title}</h1>
           <div className="h-px w-12 bg-brass mt-3" />
-          {subtitle && <p className="text-body text-ink-muted mt-3 max-w-2xl">{subtitle}</p>}
+          {subtitle ? (
+            <p
+              className={`text-body text-ink-muted mt-3 max-w-2xl ${
+                compactOnMobile ? 'hidden sm:block' : ''
+              }`}
+            >
+              {subtitle}
+            </p>
+          ) : null}
         </div>
-        {actions && <div className="flex items-center gap-2 flex-wrap">{actions}</div>}
+        {actions ? (
+          <div
+            className={`flex items-center gap-2 flex-wrap ${
+              compactOnMobile ? 'hidden sm:flex' : ''
+            }`}
+          >
+            {actions}
+          </div>
+        ) : null}
       </div>
     </header>
   );
