@@ -38,6 +38,7 @@ export default {
         DEFAULT: 'var(--paper)',
         raised: 'var(--paper-raised)',
         sunk: 'var(--paper-sunk)',
+        inverse: 'var(--paper-inverse)',
       },
       ink: {
         DEFAULT: 'var(--ink)',

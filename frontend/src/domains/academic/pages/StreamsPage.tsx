@@ -1,13 +1,15 @@
 import { useMemo, useState } from 'react';
 import { PlusIcon, CopyIcon } from '@phosphor-icons/react';
 import { PageHeader, Button, Field, Input, Select, StampBadge, RuledRule, useToast } from '@/foundation/design';
-import { ActionButton, Can } from '@/foundation/permissions';
+import { ActionButton, Can, useCan } from '@/foundation/permissions';
 import { PageWrapper, DataTable, FormDrawer, MobileFAB, useKeyboardShortcuts } from '@/domains/_shared/ui';
 import { useStreams, useGrades, useYears, useCreateStream, useCloneStreams, useSuggestStreamName } from '../hooks';
 
 export default function StreamsPage() {
   const toast = useToast();
-  const years = useYears();
+  const { allowed: canReadYears } = useCan('academic.year.read');
+  const { allowed: canManageStreams } = useCan('academic.stream.manage');
+  const years = useYears(canReadYears);
   const grades = useGrades();
   const create = useCreateStream();
   const clone = useCloneStreams();
@@ -45,12 +47,8 @@ export default function StreamsPage() {
   const [cloneError, setCloneError] = useState('');
 
   useKeyboardShortcuts({
-    n: () => {
-      setShowNew(true);
-    },
-    c: () => {
-      setShowClone(true);
-    },
+    n: () => { if (canManageStreams) setShowNew(true); },
+    c: () => { if (canManageStreams) setShowClone(true); },
   });
 
   const openNew = () => {
@@ -76,10 +74,14 @@ export default function StreamsPage() {
     <PageWrapper>
       <PageHeader
         title="Streams"
-        subtitle={`Class streams for ${effectiveYear?.name ?? 'the current year'}.`}
+        subtitle={
+          canReadYears
+            ? `Class streams for ${effectiveYear?.name ?? 'the current year'}.`
+            : 'Streams available to your role scope.'
+        }
         breadcrumb={[
           { label: 'Home', to: '/' },
-          { label: 'Academic', to: '/academic' },
+          ...(canReadYears ? [{ label: 'Academic', to: '/academic' }] : [{ label: 'Academic' }]),
           { label: 'Streams' },
         ]}
         actions={
@@ -114,17 +116,19 @@ export default function StreamsPage() {
       />
 
       <div className="flex flex-wrap gap-3 mb-6">
-        <Field label="Year" className="w-56">
-          <Select
-            value={effectiveYearId}
-            onValueChange={setYearId}
-            placeholder="Choose a year"
-            options={(years.data ?? []).map((y) => ({
-              value: y.id,
-              label: `${y.name}${y.is_current ? ' · current' : ''}`,
-            }))}
-          />
-        </Field>
+        {canReadYears ? (
+          <Field label="Year" className="w-56">
+            <Select
+              value={effectiveYearId}
+              onValueChange={setYearId}
+              placeholder="Choose a year"
+              options={(years.data ?? []).map((y) => ({
+                value: y.id,
+                label: `${y.name}${y.is_current ? ' · current' : ''}`,
+              }))}
+            />
+          </Field>
+        ) : null}
         <Field label="Grade" className="w-48">
           <Select
             value={gradeId}
@@ -154,9 +158,13 @@ export default function StreamsPage() {
 
       <DataTable
         loading={streams.isLoading}
-        error={streams.error ?? years.error ?? grades.error}
+        error={streams.error ?? (canReadYears ? years.error : null) ?? grades.error}
         onRetry={() => {
-          void Promise.all([streams.refetch(), years.refetch(), grades.refetch()]);
+          void Promise.all([
+            streams.refetch(),
+            ...(canReadYears ? [years.refetch()] : []),
+            grades.refetch(),
+          ]);
         }}
         rows={rows}
         rowKey={(s) => s.id}

@@ -37,6 +37,10 @@ vi.mock('../hooks', () => ({
 }));
 
 vi.mock('@/foundation/permissions', () => ({
+  useCan: (permission: string) => ({
+    allowed: permission === 'academic.year.read' || permission === 'academic.stream.manage',
+    loading: false,
+  }),
   Can: ({ children }: { children: ReactNode }) => <>{children}</>,
   ActionButton: ({
     children,

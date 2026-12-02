@@ -18,7 +18,8 @@ function cssVariables(source: string): Map<string, string> {
   return found;
 }
 
-const variables = cssVariables(css);
+const root = css.match(/:root\s*\{([\s\S]*?)\}/)?.[1] ?? '';
+const variables = cssVariables(root);
 
 describe('design tokens', () => {
   it('mirrors every colour token into index.css', () => {

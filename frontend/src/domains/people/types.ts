@@ -348,7 +348,7 @@ export type EmploymentType = 'permanent' | 'contract' | 'casual' | 'intern';
 
 export interface StaffListItem {
   id: string;
-  employee_number: string;
+  employee_number: string | null;
   full_name: string;
   position: string;
   department: string | null;
@@ -358,8 +358,8 @@ export interface StaffListItem {
   is_active: boolean;
   phone: string | null;
   email: string | null;
-  profile_id: string;
-  active_role_count: number;
+  profile_id: string | null;
+  active_role_count: number | null;
 }
 
 export interface StaffListPage {
@@ -378,7 +378,7 @@ export interface StaffRole {
 
 export interface StaffDetail {
   id: string;
-  employee_number: string;
+  employee_number: string | null;
   full_name: string;
   position: string;
   department: string | null;
@@ -400,7 +400,7 @@ export interface StaffDetail {
   exit_reason: string | null;
   is_active: boolean;
   notes: string | null;
-  profile_id: string;
+  profile_id: string | null;
   active_roles: StaffRole[];
   created_at: string;
   updated_at: string;

@@ -17,7 +17,7 @@ export const color = {
   paper: '#F5EFE3',
   'paper-raised': '#FBF7EE',
   'paper-sunk': '#EDE5D6',
-  paperInverse: '#1A1714',
+  'paper-inverse': '#1A1714',
 
   ink: '#1A1714', // 15.59:1
   'ink-muted': '#5C554B', // 6.42:1

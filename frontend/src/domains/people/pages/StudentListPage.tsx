@@ -23,6 +23,7 @@ import {
   Sheet,
   Avatar,
   listRowFeedback,
+  RoleNote,
 } from '@/foundation/design';
 import { Can } from '@/foundation/permissions';
 import { PageWrapper, useMediaQuery, useKeyboardShortcuts, MobileFAB } from '@/domains/_shared/ui';
@@ -349,6 +350,7 @@ export default function StudentListPage() {
   // Header content, shared between mobile and desktop
   const headerBlock = (
     <>
+      <RoleNote entity="students" />
       <div className="flex flex-col gap-2">
         <div className="flex items-center gap-2">
           <div className="relative min-w-0 flex-1">

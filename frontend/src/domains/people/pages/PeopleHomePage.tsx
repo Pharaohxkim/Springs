@@ -13,122 +13,114 @@ import {
 import { ErrorState, PageHeader, Skeleton } from '@/foundation/design';
 import { PageWrapper } from '@/domains/_shared/ui';
 import { Can, useCan } from '@/foundation/permissions';
-import { supabase } from '@/lib/supabase';
+import { useMyScope } from '@/foundation/session/useMyScope';
 import * as staffApi from '../api/staff';
+import { listAlumni, getStudentOverviewCounts } from '../api/students';
+import { listGuardians } from '../api/guardians';
 
 export default function PeopleHomePage() {
+  const { allowed: canReadStudents } = useCan('people.student.read');
+  const { allowed: canReadGuardians } = useCan('people.guardian.read');
   const { allowed: canReadStaff } = useCan('people.staff.read');
+  const { scope, isLoading: scopeLoading, error: scopeError, refetch: refetchScope } = useMyScope();
+  const scopeUnavailable = !scopeLoading && scope === null;
 
   const currentStudentsCount = useQuery({
-    queryKey: ['people', 'students', 'count-current'],
-    queryFn: async () => {
-      const { count, error } = await supabase
-        .from('students')
-        .select('id', { count: 'exact', head: true })
-        .in('status', ['active', 'suspended']);
-      if (error) throw error;
-      return count ?? 0;
-    },
+    queryKey: ['people', 'students', 'count-current', scope?.stream_ids, scope?.student_ids],
+    queryFn: getStudentOverviewCounts,
+    enabled: canReadStudents && scope !== null,
     staleTime: 60_000,
   });
 
   const alumniCount = useQuery({
-    queryKey: ['people', 'alumni', 'count'],
-    queryFn: async () => {
-      const { count, error } = await supabase
-        .from('students')
-        .select('id', { count: 'exact', head: true })
-        .in('status', ['graduated', 'transferred', 'withdrawn', 'expelled']);
-      if (error) throw error;
-      return count ?? 0;
-    },
+    queryKey: ['people', 'alumni', 'count', scope?.stream_ids, scope?.student_ids],
+    queryFn: () => listAlumni({ limit: 1, offset: 0 }),
+    enabled: canReadStudents && scope !== null,
     staleTime: 60_000,
   });
 
   const guardiansCount = useQuery({
-    queryKey: ['people', 'guardians', 'count'],
-    queryFn: async () => {
-      const { count, error } = await supabase
-        .from('guardians')
-        .select('id', { count: 'exact', head: true })
-        .is('deleted_at', null);
-      if (error) throw error;
-      return count ?? 0;
-    },
+    queryKey: ['people', 'guardians', 'count', scope?.stream_ids, scope?.student_ids],
+    queryFn: () => listGuardians({ limit: 1, offset: 0 }),
+    enabled: canReadGuardians && scope !== null,
     staleTime: 60_000,
   });
 
   const staffCount = useQuery({
-    queryKey: ['people', 'staff', 'count-active'],
+    queryKey: ['people', 'staff', 'count-active', scope?.staff_record_id, scope?.role_labels],
     queryFn: () => staffApi.listStaff({ active: true, limit: 1, offset: 0 }),
-    enabled: canReadStaff,
-    staleTime: 60_000,
-  });
-
-  const alertsCount = useQuery({
-    queryKey: ['people', 'students', 'count-alerts'],
-    queryFn: async () => {
-      const { count, error } = await supabase
-        .from('students')
-        .select('id', { count: 'exact', head: true })
-        .eq('medical_alert', true)
-        .in('status', ['active', 'suspended']);
-      if (error) throw error;
-      return count ?? 0;
-    },
+    enabled: canReadStaff && scope !== null,
     staleTime: 60_000,
   });
 
   const cards = [
-    {
-      label: 'Current students',
-      value: currentStudentsCount.data,
-      loading: currentStudentsCount.isLoading,
-      href: '/people/students',
-      icon: UsersThreeIcon,
-      description: 'Active and suspended',
-      unavailable: currentStudentsCount.isError && currentStudentsCount.data === undefined,
-    },
-    {
-      label: 'Guardians',
-      value: guardiansCount.data,
-      loading: guardiansCount.isLoading,
-      href: '/people/guardians',
-      icon: HandHeartIcon,
-      description: 'Parents and Contacts',
-      unavailable: guardiansCount.isError && guardiansCount.data === undefined,
-    },
-    {
-      label: 'Staff',
-      value: staffCount.data?.total,
-      loading: staffCount.isLoading,
-      href: '/people/staff',
-      icon: BriefcaseIcon,
-      description: 'Employment records',
-      unavailable: staffCount.isError && staffCount.data === undefined,
-    },
-    {
-      label: 'Alumni',
-      value: alumniCount.data,
-      loading: alumniCount.isLoading,
-      href: '/people/alumni',
-      icon: GraduationCapIcon,
-      description: 'Graduated, transferred, withdrawn',
-      unavailable: alumniCount.isError && alumniCount.data === undefined,
-    },
+    ...(canReadStudents
+      ? [
+          {
+            label: 'Current students',
+            value:
+              (currentStudentsCount.data?.active ?? 0) +
+              (currentStudentsCount.data?.suspended ?? 0),
+            loading: scopeLoading || currentStudentsCount.isLoading,
+            href: '/people/students',
+            icon: UsersThreeIcon,
+            description: 'Active and suspended in your scope',
+            unavailable: scopeUnavailable || currentStudentsCount.isError,
+          },
+          {
+            label: 'Alumni',
+            value: alumniCount.data?.total,
+            loading: scopeLoading || alumniCount.isLoading,
+            href: '/people/alumni',
+            icon: GraduationCapIcon,
+            description: 'Former students in your scope',
+            unavailable: scopeUnavailable || alumniCount.isError,
+          },
+        ]
+      : []),
+    ...(canReadGuardians
+      ? [
+          {
+            label: 'Guardians',
+            value: guardiansCount.data?.total,
+            loading: scopeLoading || guardiansCount.isLoading,
+            href: '/people/guardians',
+            icon: HandHeartIcon,
+            description: 'Guardians in your scope',
+            unavailable: scopeUnavailable || guardiansCount.isError,
+          },
+        ]
+      : []),
+    ...(canReadStaff
+      ? [
+          {
+            label: 'Staff',
+            value: staffCount.data?.total,
+            loading: scopeLoading || staffCount.isLoading,
+            href: '/people/staff',
+            icon: BriefcaseIcon,
+            description: 'Employment records you can access',
+            unavailable: scopeUnavailable || staffCount.isError,
+          },
+        ]
+      : []),
   ];
   const countError =
-    currentStudentsCount.error ??
-    alumniCount.error ??
-    guardiansCount.error ??
+    scopeError ??
+    (canReadStudents ? (currentStudentsCount.error ?? alumniCount.error) : null) ??
+    (canReadGuardians ? guardiansCount.error : null) ??
     (canReadStaff ? staffCount.error : null) ??
-    alertsCount.error;
+    null;
 
   return (
     <PageWrapper>
       <PageHeader
         title="People"
-        subtitle="Every student, guardian, and staff member in the school."
+        subtitle={
+          scope?.is_scoped
+            ? 'Records within your assigned role scope.'
+            : 'Records available to your permissions.'
+        }
         breadcrumb={[{ label: 'Home', to: '/' }, { label: 'People' }]}
         actions={
           <>
@@ -160,17 +152,16 @@ export default function PeopleHomePage() {
           message={countError.message || 'Check your connection and try again.'}
           onRetry={() => {
             void Promise.all([
-              currentStudentsCount.refetch(),
-              alumniCount.refetch(),
-              guardiansCount.refetch(),
+              ...(canReadStudents ? [currentStudentsCount.refetch(), alumniCount.refetch()] : []),
+              ...(canReadGuardians ? [guardiansCount.refetch()] : []),
               ...(canReadStaff ? [staffCount.refetch()] : []),
-              alertsCount.refetch(),
+              refetchScope(),
             ]);
           }}
         />
       ) : null}
 
-      <div className="grid grid-cols-2 gap-3 mb-8 sm:gap-4 xl:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 mb-8 sm:gap-4 xl:grid-cols-4">
         {cards.map((c) => {
           const Icon = c.icon;
           const card = (
@@ -196,13 +187,7 @@ export default function PeopleHomePage() {
               <ArrowRightIcon size={14} className="text-ink-muted self-end" weight="bold" />
             </Link>
           );
-          return c.label === 'Staff' ? (
-            <Can key={c.label} permission="people.staff.read">
-              {card}
-            </Can>
-          ) : (
-            card
-          );
+          return card;
         })}
         <Can permission="academic.promotion.plan">
           <Link
@@ -223,25 +208,6 @@ export default function PeopleHomePage() {
           </Link>
         </Can>
       </div>
-
-      {alertsCount.data && alertsCount.data > 0 ? (
-        <div className="bg-state-warn/5 border border-state-warn/30 rounded-md p-4 mb-8 flex items-start gap-3">
-          <div className="flex-1">
-            <strong className="text-small font-medium text-ink">Medical alerts</strong>
-            <p className="text-caption text-ink-muted mt-0.5">
-              {alertsCount.data} active student{alertsCount.data === 1 ? '' : 's'} with a medical
-              alert flag. Ensure class teachers are aware.
-            </p>
-          </div>
-          <Link
-            to="/people/students?alert=1"
-            className="text-caption text-petrol hover:underline whitespace-nowrap"
-          >
-            View
-          </Link>
-        </div>
-      ) : null}
-
     </PageWrapper>
   );
 }

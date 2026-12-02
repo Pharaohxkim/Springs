@@ -26,6 +26,7 @@ export interface CurrentAcademicContextResult {
   isReady: boolean;
   isLoading: boolean;
   error: Error | null;
+  refetch: () => Promise<void>;
 }
 
 export function useCurrentAcademicContext(): CurrentAcademicContextResult {
@@ -43,17 +44,21 @@ export function useCurrentAcademicContext(): CurrentAcademicContextResult {
     isReady: !!(data?.year && data?.term),
     isLoading: query.isLoading,
     error: (query.error as Error | null) ?? null,
+    refetch: async () => {
+      await query.refetch();
+    },
   };
 }
 
 // ---------- Years ----------
 
-export function useYears() {
+export function useYears(enabled = true) {
   return useOfflineQuery<AcademicYearListItem[]>({
     queryKey: ['academic', 'years'],
     queryFn: () => api.listYears(),
     cache: { domain: 'academic', entity: 'years', id: 'all', ttl_s: 3600 },
     staleTime: 60_000,
+    enabled,
   });
 }
 
@@ -232,10 +237,9 @@ export function useToggleGrade() {
 // ---------- Streams ----------
 
 export function useStreams(args: api.ListStreamsArgs) {
-  return useOfflineQuery<AcademicStreamListItem[]>({
+  return useQuery<AcademicStreamListItem[]>({
     queryKey: ['academic', 'streams', args],
     queryFn: () => api.listStreams(args),
-    cache: { domain: 'academic', entity: 'streams', id: JSON.stringify(args), ttl_s: 1800 },
     staleTime: 30_000,
   });
 }

@@ -5,7 +5,7 @@ import {
   PageHeader, Button, IconButton, Select, StampBadge, Avatar, ContextMenu,
   RuledRule, useToast,
 } from '@/foundation/design';
-import { ActionButton, Can } from '@/foundation/permissions';
+import { ActionButton, Can, useCan } from '@/foundation/permissions';
 import { PageWrapper, SearchInput, DataTable, MobileFAB, useKeyboardShortcuts } from '@/domains/_shared/ui';
 import { useUsers, useRoles } from '../hooks';
 import type { User } from '../types';
@@ -22,13 +22,14 @@ export default function UserListPage() {
   const [search, setSearch] = useState('');
   const [roleCode, setRoleCode] = useState('all');
   const [status, setStatus] = useState('all');
+  const { allowed: canReadRoles } = useCan('identity.role.read');
 
   const { data, isLoading, error, refetch } = useUsers({
     ...(search ? { search } : {}),
-    role_code: roleCode === 'all' ? null : roleCode,
+    role_code: !canReadRoles || roleCode === 'all' ? null : roleCode,
     status: status === 'all' ? null : status,
   });
-  const roles = useRoles();
+  const roles = useRoles(canReadRoles);
 
   useKeyboardShortcuts({
     n: () => {
@@ -38,7 +39,8 @@ export default function UserListPage() {
 
   const items = data?.items ?? [];
   const total = data?.total ?? 0;
-  const hasFilters = search !== '' || roleCode !== 'all' || status !== 'all';
+  const hasFilters =
+    search !== '' || (canReadRoles && roleCode !== 'all') || status !== 'all';
 
   const roleOptions = [
     { value: 'all', label: 'All roles' },
@@ -83,14 +85,16 @@ export default function UserListPage() {
           placeholder="Search by email or name…"
           className="col-span-2 min-w-0 w-full sm:flex-1 sm:min-w-[220px] sm:max-w-md"
         />
-        <div className="min-w-0 sm:w-40">
-          <Select
-            value={roleCode}
-            onValueChange={setRoleCode}
-            options={roleOptions}
-            aria-label="Filter users by role"
-          />
-        </div>
+        {canReadRoles ? (
+          <div className="min-w-0 sm:w-40">
+            <Select
+              value={roleCode}
+              onValueChange={setRoleCode}
+              options={roleOptions}
+              aria-label="Filter users by role"
+            />
+          </div>
+        ) : null}
         <div className="min-w-0 sm:w-36">
           <Select
             value={status}
@@ -142,7 +146,7 @@ export default function UserListPage() {
           {
             key: 'name',
             header: 'Name',
-            cell: (u) => (
+            cell: (u: User) => (
               <div className="flex items-center gap-2.5">
                 <Avatar name={u.full_name ?? u.email} seed={u.id} size={32} />
                 <span className="min-w-0">
@@ -162,10 +166,10 @@ export default function UserListPage() {
             cell: (u) => <span className="text-small text-ink-muted">{u.email}</span>,
             hideOnMobile: true,
           },
-          {
+          ...(canReadRoles ? [{
             key: 'roles',
             header: 'Roles',
-            cell: (u) => (
+            cell: (u: User) => (
               <div className="flex flex-wrap gap-1">
                 {u.roles.length === 0 ? (
                   <span className="text-caption text-ink-muted">—</span>
@@ -180,7 +184,7 @@ export default function UserListPage() {
               </div>
             ),
             hideOnMobile: true,
-          },
+          }] : []),
           {
             key: 'status',
             header: 'Status',

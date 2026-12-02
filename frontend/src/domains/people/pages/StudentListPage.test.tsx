@@ -40,6 +40,25 @@ vi.mock('@/foundation/permissions', () => ({
   Can: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
 
+vi.mock('@/foundation/session/useMyScope', () => ({
+  useMyScope: () => ({
+    scope: {
+      is_admin: true,
+      is_scoped: false,
+      is_self_only: false,
+      stream_ids: [],
+      student_ids: [],
+      subject_ids: [],
+      staff_record_id: null,
+      role_labels: ['school admin'],
+      display_name: 'School Admin',
+    },
+    isLoading: false,
+    error: null,
+    refetch: vi.fn(),
+  }),
+}));
+
 vi.mock('../hooks', () => ({
   useStudentOverviewCounts: () => ({
     data: { active: 1, suspended: 0 },

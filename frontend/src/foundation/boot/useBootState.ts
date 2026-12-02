@@ -1,4 +1,5 @@
 import { useEffect, useReducer, useRef } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Capacitor } from '@capacitor/core';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { supabase } from '@/lib/supabase';
@@ -114,6 +115,7 @@ export function useBootState(): {
   lockNow: () => void;
   signOut: () => Promise<void>;
 } {
+  const queryClient = useQueryClient();
   const [state, dispatch] = useReducer(reducer, { kind: 'splash' });
   const initialized = useRef(false);
 
@@ -143,9 +145,11 @@ export function useBootState(): {
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_IN' && session) {
+        queryClient.clear();
         localStorage.setItem(SESSION_MARKER_KEY, '1');
         dispatch({ type: 'SIGNED_IN', session: toSessionInfo(session) });
       } else if (event === 'SIGNED_OUT') {
+        queryClient.clear();
         const hadSession = localStorage.getItem(SESSION_MARKER_KEY) === '1';
         localStorage.removeItem(SESSION_MARKER_KEY);
         dispatch({ type: 'SIGNED_OUT_EXPIRED', expired: hadSession });
@@ -154,7 +158,7 @@ export function useBootState(): {
       // no state change needed unless we want to update session info.
     });
     return () => subscription.unsubscribe();
-  }, []);
+  }, [queryClient]);
 
   // Network changes.
   useEffect(() => {

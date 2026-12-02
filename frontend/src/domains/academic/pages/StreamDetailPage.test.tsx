@@ -42,6 +42,7 @@ vi.mock('../hooks', () => ({
 }));
 
 vi.mock('@/foundation/permissions', () => ({
+  useCan: () => ({ allowed: true, loading: false }),
   ActionButton: ({
     children,
     onClick,

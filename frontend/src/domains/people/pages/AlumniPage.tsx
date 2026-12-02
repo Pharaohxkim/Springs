@@ -12,6 +12,7 @@ import {
   RuledRule,
   Skeleton,
   Button,
+  RoleNote,
 } from '@/foundation/design';
 import { PageWrapper, SearchInput } from '@/domains/_shared/ui';
 import { useAlumniInfinite } from '../hooks';
@@ -63,6 +64,8 @@ export default function AlumniPage() {
           { label: 'Alumni' },
         ]}
       />
+
+      <RoleNote entity="alumni" />
 
       <div className="sticky top-0 z-10 -mx-4 mb-4 border-b border-line bg-paper px-4 py-3 sm:-mx-6 sm:px-6 lg:-mx-10 lg:px-10">
         <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-3">

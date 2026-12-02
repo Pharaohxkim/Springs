@@ -44,6 +44,10 @@ Domain 0 is designed.
 | F-19 | `/print/...` route family | Pre-domain | Phase L6 |
 | F-20 | Health dashboard skeleton (nullable slices) | Pre-domain | Phase L5 |
 | F-21 | Detail slot registry (`<DetailSlots>`, registries) | Pre-domain | Phase M |
+| F-22 | Caller data scope (`identity_get_my_scope`) | Pre-domain | **Phase N freeze** |
+| F-23 | Effective permissions read (`identity_get_user_effective_permissions`) | Pre-domain | **Phase N freeze** |
+| F-24 | Home primary section registry (`registerHomePrimarySection`) | Pre-domain | **Phase N freeze** |
+| F-25 | `<RoleNote>` design primitive | Pre-domain | **Phase N freeze** |
 
 ## Domain-to-domain entries (D-series)
 

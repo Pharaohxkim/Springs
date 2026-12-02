@@ -4,12 +4,12 @@ import { supabase } from '@/lib/supabase';
 import { useBoot } from '@/foundation/boot';
 
 /**
- * Subscribe to the current user's role, grant, and revoke tables.
- * Any change triggers a re-fetch of the permission set — capability
- * changes reach the UI without a page refresh.
+ * Subscribe to the current user's role and direct-permission changes, plus
+ * role-bundle changes. Resetting the query cache prevents stale scoped data
+ * from surviving a permission change.
  *
- * Mount exactly once per shell. Filtering on user_id keeps the
- * subscription narrow; RLS enforces the same on the server.
+ * Mount exactly once per shell. User-specific subscriptions are filtered by
+ * user_id; role-bundle updates are global because they affect assigned users.
  */
 export function usePermissionRealtimeSync(): void {
   const queryClient = useQueryClient();
@@ -22,7 +22,7 @@ export function usePermissionRealtimeSync(): void {
     if (!userId) return;
 
     const invalidate = () => {
-      void queryClient.invalidateQueries({ queryKey: ['foundation', 'my-permissions'] });
+      void queryClient.resetQueries();
     };
 
     const channel = supabase
@@ -54,6 +54,15 @@ export function usePermissionRealtimeSync(): void {
           schema: 'public',
           table: 'user_permission_revokes',
           filter: `user_id=eq.${userId}`,
+        },
+        invalidate,
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'role_permissions',
         },
         invalidate,
       )

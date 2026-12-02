@@ -138,3 +138,17 @@ Domain 2 total deliverable:
 ## Revision history
 
 - v1.0.0 — 2026-11-22 — Part 2.5 initial freeze. Domain 2 complete.
+
+## Revision history
+
+- v1.0.0 — 2026-11-22 — Part 2.5 initial freeze. Domain 2 complete.
+- v1.1.0 — 2026-11-29 — Role-aware retrofit. Migration `0021` adds scope
+  filtering to `people_list_students`, `people_list_alumni`,
+  `people_list_guardians`, and `people_search_guardians` via
+  `identity_get_my_scope()` (Phase N). Backwards-compatible: admins and
+  permission holders without scope constraints see everything. Class
+  teachers see their streams. Guardians and students see their linked
+  rows. UI additions:
+  - `<RoleNote>` on StudentListPage, GuardianListPage, AlumniPage
+  - `PeopleAdminOverview` registered as admin primary section
+  - No changes to types, hooks, or existing components

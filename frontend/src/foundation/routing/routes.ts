@@ -8,6 +8,7 @@ export interface RouteMeta {
   path: string;
   label: string;
   permission: Permission | null;
+  permissionsAnyOf?: readonly Permission[];
   scope?: Record<string, unknown>;
   nav: NavKind;
   component: LazyExoticComponent<ComponentType>;
@@ -68,7 +69,7 @@ export const ROUTES: RouteMeta[] = [
     nav: 'hidden',
     component: lazy(() => import('@/domains/identity/pages/UserDetailPage')),
     parentPath: '/identity/users',
-    resolveCrumb: (params) => params.id ? `User ${params.id.slice(0, 8)}` : 'User',
+    resolveCrumb: (params) => (params.id ? `User ${params.id.slice(0, 8)}` : 'User'),
   },
   {
     path: '/identity/roles',
@@ -131,7 +132,7 @@ export const ROUTES: RouteMeta[] = [
     nav: 'hidden',
     component: lazy(() => import('@/domains/academic/pages/YearDetailPage')),
     parentPath: '/academic/years',
-    resolveCrumb: (params) => params.id ? `Year ${params.id.slice(0, 8)}` : 'Year',
+    resolveCrumb: (params) => (params.id ? `Year ${params.id.slice(0, 8)}` : 'Year'),
   },
   {
     path: '/academic/terms/:id',
@@ -140,7 +141,7 @@ export const ROUTES: RouteMeta[] = [
     nav: 'hidden',
     component: lazy(() => import('@/domains/academic/pages/TermDetailPage')),
     parentPath: '/academic',
-    resolveCrumb: (params) => params.id ? `Term ${params.id.slice(0, 8)}` : 'Term',
+    resolveCrumb: (params) => (params.id ? `Term ${params.id.slice(0, 8)}` : 'Term'),
   },
   {
     path: '/academic/grades',
@@ -154,9 +155,8 @@ export const ROUTES: RouteMeta[] = [
     path: '/academic/streams',
     label: 'Streams',
     permission: 'academic.stream.read',
-    nav: 'hidden',
+    nav: 'side',
     component: lazy(() => import('@/domains/academic/pages/StreamsPage')),
-    parentPath: '/academic',
   },
   {
     path: '/academic/streams/:id',
@@ -165,7 +165,7 @@ export const ROUTES: RouteMeta[] = [
     nav: 'hidden',
     component: lazy(() => import('@/domains/academic/pages/StreamDetailPage')),
     parentPath: '/academic/streams',
-    resolveCrumb: (params) => params.id ? `Stream ${params.id.slice(0, 8)}` : 'Stream',
+    resolveCrumb: (params) => (params.id ? `Stream ${params.id.slice(0, 8)}` : 'Stream'),
   },
   {
     path: '/academic/calendar',
@@ -189,7 +189,17 @@ export const ROUTES: RouteMeta[] = [
   {
     path: '/people',
     label: 'People',
-    permission: 'people.student.read',
+    permission: null,
+    permissionsAnyOf: [
+      'people.student.read',
+      'people.guardian.read',
+      'people.staff.read',
+      'people.student.create',
+      'people.student.import',
+      'people.guardian.create',
+      'people.staff.create',
+      'academic.promotion.plan',
+    ],
     nav: 'side',
     component: lazy(() => import('@/domains/people/pages/PeopleHomePage')),
   },
@@ -224,7 +234,7 @@ export const ROUTES: RouteMeta[] = [
     nav: 'hidden',
     component: lazy(() => import('@/domains/people/pages/StudentDetailPage')),
     parentPath: '/people/students',
-    resolveCrumb: (params) => params.id ? `Student ${params.id.slice(0, 8)}` : 'Student',
+    resolveCrumb: (params) => (params.id ? `Student ${params.id.slice(0, 8)}` : 'Student'),
   },
   {
     path: '/people/students/:id/edit',
@@ -284,7 +294,7 @@ export const ROUTES: RouteMeta[] = [
     nav: 'hidden',
     component: lazy(() => import('@/domains/people/pages/GuardianDetailPage')),
     parentPath: '/people/guardians',
-    resolveCrumb: (params) => params.id ? `Guardian ${params.id.slice(0, 8)}` : 'Guardian',
+    resolveCrumb: (params) => (params.id ? `Guardian ${params.id.slice(0, 8)}` : 'Guardian'),
   },
   {
     path: '/people/guardians/:id/edit',
@@ -301,9 +311,8 @@ export const ROUTES: RouteMeta[] = [
     path: '/people/staff',
     label: 'Staff',
     permission: 'people.staff.read',
-    nav: 'hidden',
+    nav: 'side',
     component: lazy(() => import('@/domains/people/pages/StaffListPage')),
-    parentPath: '/people',
   },
   {
     path: '/people/staff/new',
@@ -320,7 +329,7 @@ export const ROUTES: RouteMeta[] = [
     nav: 'hidden',
     component: lazy(() => import('@/domains/people/pages/StaffDetailPage')),
     parentPath: '/people/staff',
-    resolveCrumb: (params) => params.id ? `Staff ${params.id.slice(0, 8)}` : 'Staff',
+    resolveCrumb: (params) => (params.id ? `Staff ${params.id.slice(0, 8)}` : 'Staff'),
   },
   {
     path: '/people/staff/:id/edit',

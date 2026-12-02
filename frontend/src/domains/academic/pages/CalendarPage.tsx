@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { CaretLeftIcon, CaretRightIcon, PlusIcon, CalendarBlankIcon } from '@phosphor-icons/react';
 import { PageHeader, Button, EmptyState, ErrorState, Skeleton, StampBadge } from '@/foundation/design';
-import { ActionButton, Can } from '@/foundation/permissions';
+import { ActionButton, Can, useCan } from '@/foundation/permissions';
 import { PageWrapper, MobileFAB, useKeyboardShortcuts } from '@/domains/_shared/ui';
 import { useCurrentAcademicContext, useYears, useCalendarEvents } from '../hooks';
 import { CalendarGrid } from '../components/CalendarGrid';
@@ -26,7 +26,9 @@ const MONTH_NAMES = [
 export default function CalendarPage() {
   const navigate = useNavigate();
   const current = useCurrentAcademicContext();
-  const years = useYears();
+  const { allowed: canReadYears } = useCan('academic.year.read');
+  const { allowed: canManageCalendar } = useCan('academic.calendar.manage');
+  const years = useYears(canReadYears);
   const queryClient = useQueryClient();
 
   const [viewYear, setViewYear] = useState(() => new Date().getFullYear());
@@ -40,7 +42,7 @@ export default function CalendarPage() {
   const range = useMemo(() => monthRange(viewYear, viewMonth), [viewYear, viewMonth]);
   const events = useCalendarEvents({ year_id: yearId, from_date: range.from, to_date: range.to });
   const yearLocked = !!years.data?.find((y) => y.id === yearId)?.locked_at;
-  const dataError = current.error ?? years.error ?? events.error;
+  const dataError = current.error ?? (canReadYears ? years.error : null) ?? events.error;
 
   const goPrev = () => {
     if (viewMonth === 0) {
@@ -64,19 +66,20 @@ export default function CalendarPage() {
     setViewMonth(now.getMonth());
   };
   const openNewEvent = () => {
+    if (!canManageCalendar) return;
     setDialogExisting(null);
     setDialogDefaultDate(undefined);
     setDialogOpen(true);
   };
 
   useKeyboardShortcuts({
-    n: openNewEvent,
+    n: () => { if (canManageCalendar) openNewEvent(); },
     t: goToday,
     ArrowLeft: goPrev,
     ArrowRight: goNext,
   });
 
-  if (current.isLoading || years.isLoading) {
+  if (current.isLoading || (canReadYears && years.isLoading)) {
     return (
       <PageWrapper>
         <PageHeader title="Calendar" subtitle="Loading the academic calendar…" />
@@ -142,7 +145,7 @@ export default function CalendarPage() {
         subtitle={`Events for ${current.year?.name ?? 'this year'}.`}
         breadcrumb={[
           { label: 'Home', to: '/' },
-          { label: 'Academic', to: '/academic' },
+          ...(canReadYears ? [{ label: 'Academic', to: '/academic' }] : [{ label: 'Academic' }]),
           { label: 'Calendar' },
         ]}
         actions={
@@ -191,7 +194,7 @@ export default function CalendarPage() {
           year={viewYear}
           month={viewMonth}
           events={events.data ?? []}
-          dayClickDisabled={yearLocked}
+          dayClickDisabled={!canManageCalendar || yearLocked}
           onDayClick={(iso) => {
             setDialogExisting(null);
             setDialogDefaultDate(iso);

@@ -1,7 +1,7 @@
 import { registerSyncAdapter } from '@/foundation/offline/adapters';
 import { registerReadiness } from '@/foundation/health';
 import { registerSettingsSection } from '@/foundation/settings';
-import { registerHomeWidget } from '@/foundation/home';
+import { registerHomePrimarySection } from '@/foundation/home';
 import { identitySyncAdapter } from './sync.adapter';
 import { identityReadinessSlice } from './readiness';
 import { UserHomeWidget } from './components/UserHomeWidget';
@@ -17,10 +17,10 @@ export function register(): void {
     permission: 'identity.user.read',
     component: IdentitySettingsSection,
   });
-  registerHomeWidget({
+  registerHomePrimarySection({
     id: 'identity.pending-invites',
-    domain: 'identity',
-    order: 100,
+    scope: 'admin',
+    order: 50,
     permissions: ['identity.user.read'],
     component: UserHomeWidget,
   });

@@ -9,3 +9,4 @@ export { listRowFeedback } from './listRowFeedback';
 export { usePress } from './usePress';
 export { hapticImpact, hapticNotification } from './haptics';
 export type { ColorToken, Tokens } from './tokens';
+export { RoleNote, type RoleNoteProps } from './components/RoleNote';

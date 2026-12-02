@@ -39,7 +39,9 @@ export function App() {
           <p className="text-small text-ink-muted mt-2">{state.message}</p>
           <button
             type="button"
-            onClick={() => window.location.reload()}
+            onClick={() => {
+              window.location.reload();
+            }}
             className="mt-6 text-small text-brass hover:text-brass-hover"
           >
             Reload
@@ -70,12 +72,14 @@ function SignedInShell() {
             key={route.path}
             path={route.path}
             element={
-              <RouteGuard permission={route.permission} scope={route.scope}>
+              <RouteGuard
+                permission={route.permission}
+                {...(route.permissionsAnyOf ? { permissionsAnyOf: route.permissionsAnyOf } : {})}
+                {...(route.scope ? { scope: route.scope } : {})}
+              >
                 <RouteBoundary route={route.path}>
                   <Suspense
-                    fallback={
-                      <div className="p-6 text-small text-ink-muted">Loading…</div>
-                    }
+                    fallback={<div className="p-6 text-small text-ink-muted">Loading…</div>}
                   >
                     <Component />
                   </Suspense>

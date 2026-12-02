@@ -6,32 +6,56 @@ import type {
   UserDetail, RoleSummary, RoleDetail, PermissionDefinition, Invitation,
   SchoolProfile, AuditEntry, ImpersonationPreview, UserListPage,
 } from '../types';
+import { supabase } from '@/lib/supabase';
 
+export interface EffectivePermission {
+  code: string;
+  domain: string;
+  description: string;
+  source_roles: string[];
+  is_direct_grant: boolean;
+  is_super_bypass: boolean;
+}
+
+export function useUserEffectivePermissions(userId: string | undefined) {
+  return useQuery<EffectivePermission[]>({
+    queryKey: ['identity', 'user-effective-permissions', userId],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc(
+        'identity_get_user_effective_permissions',
+        { p_user_id: userId },
+      );
+      if (error) throw new Error(error.message);
+      return (data ?? []) as EffectivePermission[];
+    },
+    enabled: !!userId,
+    staleTime: 30_000,
+  });
+}
 export function useUsers(args: api.ListUsersArgs) {
-  return useOfflineQuery<UserListPage>({
+  return useQuery<UserListPage>({
     queryKey: ['identity', 'users', args],
     queryFn: () => api.listUsers(args),
-    cache: { domain: 'identity', entity: 'users', id: JSON.stringify(args), ttl_s: 300 },
     staleTime: 30_000,
   });
 }
 
 export function useUser(userId: string | undefined) {
-  return useOfflineQuery<UserDetail>({
+  return useQuery<UserDetail>({
     queryKey: ['identity', 'user', userId],
     queryFn: () => api.getUser(userId!),
-    cache: { domain: 'identity', entity: 'user', id: userId ?? '', ttl_s: 300 },
     staleTime: 30_000,
     enabled: !!userId,
   });
 }
 
-export function useRoles() {
+export function useRoles(enabled = true) {
   return useOfflineQuery<RoleSummary[]>({
     queryKey: ['identity', 'roles'],
     queryFn: () => api.listRoles(),
     cache: { domain: 'identity', entity: 'roles', id: 'all', ttl_s: 3600 },
     staleTime: 5 * 60_000,
+    enabled,
   });
 }
 

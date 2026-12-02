@@ -320,7 +320,7 @@ export default function StaffListPage() {
                       {s.department ? ` · ${s.department}` : ''}
                     </div>
                     <div className="text-caption text-ink-muted tabular-nums mt-0.5 font-mono">
-                      {s.employee_number}
+                      {s.employee_number ?? '—'}
                     </div>
                   </div>
                   <StaffStatusBadge isActive={s.is_active} />

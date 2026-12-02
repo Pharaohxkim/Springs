@@ -24,21 +24,34 @@ function derivePresence(lastHeartbeat: string | null): Presence {
  *
  * Refetches every 30s so the UI updates as heartbeats age.
  */
-export function useDevicesWithPresence(): { devices: DeviceWithPresence[]; isLoading: boolean } {
-  const { data: devices = [], isLoading: devicesLoading } = useMyDevices();
-  const { data: sessions = [], isLoading: sessionsLoading } = useMySessions();
+export function useDevicesWithPresence(): {
+  devices: DeviceWithPresence[];
+  isLoading: boolean;
+  error: Error | null;
+  refetch: () => Promise<void>;
+} {
+  const devicesQuery = useMyDevices();
+  const sessionsQuery = useMySessions();
 
   const devicesWithPresence = useMemo<DeviceWithPresence[]>(() => {
+    const devices = devicesQuery.data ?? [];
+    const sessions = sessionsQuery.data ?? [];
+
     return devices.map((d) => {
-      const session = sessions.find(
-        (s) => s.device_id === d.device_id && s.status !== 'revoked',
-      );
+      const session = sessions.find((s) => s.device_id === d.device_id && s.status !== 'revoked');
       return {
         ...d,
         presence: session ? derivePresence(session.last_heartbeat_at) : 'offline',
       };
     });
-  }, [devices, sessions]);
+  }, [devicesQuery.data, sessionsQuery.data]);
 
-  return { devices: devicesWithPresence, isLoading: devicesLoading || sessionsLoading };
+  return {
+    devices: devicesWithPresence,
+    isLoading: devicesQuery.isLoading || sessionsQuery.isLoading,
+    error: devicesQuery.error ?? sessionsQuery.error,
+    refetch: async () => {
+      await Promise.all([devicesQuery.refetch(), sessionsQuery.refetch()]);
+    },
+  };
 }

@@ -10,6 +10,7 @@ import {
   ErrorState,
   Skeleton,
   Select,
+  RoleNote,
 } from '@/foundation/design';
 import { Can } from '@/foundation/permissions';
 import { PageWrapper, SearchInput, useMediaQuery, useKeyboardShortcuts, MobileFAB } from '@/domains/_shared/ui';
@@ -97,6 +98,7 @@ export default function GuardianListPage() {
           </Can>
         </div>
       ) : null}
+      <RoleNote entity="guardians" />
       <div className={`${splitView ? 'mt-3' : 'mt-0'} flex flex-wrap items-center gap-2`}>
         <SearchInput
           inputRef={searchRef}

@@ -40,7 +40,9 @@ export function StaffPreview({ staffId }: { staffId: string }) {
       <dl className="grid grid-cols-2 gap-y-3 gap-x-6 text-small">
         <div>
           <dt className="text-caption text-ink-muted">Employee #</dt>
-          <dd className="text-ink tabular-nums font-mono mt-0.5">{data.employee_number}</dd>
+          <dd className="text-ink tabular-nums font-mono mt-0.5">
+            {data.employee_number ?? '—'}
+          </dd>
         </div>
         <div>
           <dt className="text-caption text-ink-muted">Employment</dt>

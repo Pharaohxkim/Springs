@@ -6,11 +6,17 @@ export function useVisibleNavigation() {
   const { data: permissions } = useMyPermissions();
 
   return useMemo(() => {
-    const routes = getVisibleRoutes().filter(
-      (route) =>
+    const routes = getVisibleRoutes().filter((route) => {
+      const hasSinglePermission =
         route.permission === null ||
-        permissionIsGranted(permissions, route.permission, route.scope),
-    );
+        permissionIsGranted(permissions, route.permission, route.scope);
+      const hasAnyPermission =
+        route.permissionsAnyOf === undefined ||
+        route.permissionsAnyOf.some((permission) =>
+          permissionIsGranted(permissions, permission, route.scope),
+        );
+      return hasSinglePermission && hasAnyPermission;
+    });
     const visiblePaths = new Set(routes.map((route) => route.path));
     const groups = getNavigationGroups()
       .map((group) => ({

@@ -66,8 +66,8 @@ function defaultState(): FormState {
 
 function fromDetail(s: StaffDetail): FormState {
   return {
-    profile_id: s.profile_id,
-    employee_number: s.employee_number,
+    profile_id: s.profile_id ?? '',
+    employee_number: s.employee_number ?? '',
     full_name: s.full_name,
     position: s.position,
     department: s.department ?? '',

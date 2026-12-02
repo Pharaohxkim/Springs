@@ -11,3 +11,4 @@ export { DevicesSheet } from './DevicesSheet';
 export { RequiresCapability, useHasCapability } from './RequiresCapability';
 export type { Capability } from './RequiresCapability';
 export { getOrCreateDeviceId, detectDeviceKind } from './device';
+export { useMyScope, type MyScope, type MyScopeResult } from './useMyScope';

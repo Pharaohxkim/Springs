@@ -1,9 +1,10 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type * as PermissionModule from '@/foundation/permissions';
 
 vi.mock('@/foundation/permissions', async (importOriginal) => {
-  const actual =
-    await importOriginal<typeof import('@/foundation/permissions')>();
+  const actual = await importOriginal<typeof PermissionModule>();
   return {
     ...actual,
     useMyPermissions: vi.fn(() => new Set<string>()),
@@ -20,9 +21,7 @@ import {
   __resetDetailSlotsForTests,
 } from '../registry';
 
-const useMyPermissionsMock = useMyPermissions as unknown as ReturnType<
-  typeof vi.fn
->;
+const useMyPermissionsMock = useMyPermissions as unknown as ReturnType<typeof vi.fn>;
 
 function grant(...permissions: Permission[]): void {
   useMyPermissionsMock.mockReturnValue(new Set(permissions));
@@ -39,9 +38,7 @@ describe('DetailSlots', () => {
   });
 
   it('renders nothing when there are no contributions', () => {
-    const { container } = render(
-      <DetailSlots entity="student" entityId="s-1" />,
-    );
+    const { container } = render(<DetailSlots entity="student" entityId="s-1" />);
     expect(container.firstChild).toBeNull();
   });
 
@@ -78,12 +75,10 @@ describe('DetailSlots', () => {
     render(<DetailSlots entity="student" entityId="s-1" />);
     const first = screen.getByText('first');
     const second = screen.getByText('second');
-    expect(first.compareDocumentPosition(second)).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING,
-    );
+    expect(first.compareDocumentPosition(second)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
-  it('renders a registered tab and switches panel content on click', () => {
+  it('renders a registered tab and switches panel content on click', async () => {
     registerDetailTab({
       entity: 'student',
       domain: 'finance',
@@ -103,7 +98,7 @@ describe('DetailSlots', () => {
     render(<DetailSlots entity="student" entityId="s-1" />);
     expect(screen.getByText('Statement content')).toBeInTheDocument();
     expect(screen.queryByText('Attendance content')).not.toBeInTheDocument();
-    screen.getByRole('tab', { name: 'Attendance' }).click();
+    await userEvent.click(screen.getByRole('tab', { name: 'Attendance' }));
     expect(screen.getByText('Attendance content')).toBeInTheDocument();
   });
 
@@ -121,7 +116,7 @@ describe('DetailSlots', () => {
     const button = screen.getByRole('button', { name: 'Print statement' });
     button.click();
     expect(onClick).toHaveBeenCalledTimes(1);
-    expect(onClick.mock.calls[0][0]).toMatchObject({
+    expect(onClick.mock.calls.at(0)?.[0]).toMatchObject({
       entity: 'student',
       entityId: 's-1',
     });
@@ -132,17 +127,15 @@ describe('DetailSlots', () => {
       entity: 'student',
       domain: 'finance',
       order: 100,
-      permission: 'finance.invoice.read' as Permission,
+      permission: 'finance.invoice.read',
       component: () => <div>Invoices</div>,
     });
     denyAll();
-    const { container } = render(
-      <DetailSlots entity="student" entityId="s-1" />,
-    );
+    const { container } = render(<DetailSlots entity="student" entityId="s-1" />);
     expect(screen.queryByText('Invoices')).not.toBeInTheDocument();
     expect(container.firstChild).toBeNull();
 
-    grant('finance.invoice.read' as Permission);
+    grant('finance.invoice.read');
     render(<DetailSlots entity="student" entityId="s-1" />);
     expect(screen.getByText('Invoices')).toBeInTheDocument();
   });

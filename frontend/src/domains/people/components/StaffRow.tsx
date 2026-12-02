@@ -42,7 +42,7 @@ export function StaffRow({ staff, active, onActivate }: StaffRowProps) {
           {staff.department ? ` · ${staff.department}` : ''}
         </div>
         <div className="mt-0.5 text-caption text-ink-muted tabular-nums truncate">
-          {staff.employee_number}
+          {staff.employee_number ?? '—'}
         </div>
       </div>
     </div>

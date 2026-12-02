@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { PencilIcon } from '@phosphor-icons/react';
 import { PageHeader, Button, Field, Input, StampBadge, Skeleton, EmptyState, ErrorState, Separator, RuledRule, useToast } from '@/foundation/design';
-import { ActionButton } from '@/foundation/permissions';
+import { ActionButton, useCan } from '@/foundation/permissions';
 import { DetailSlots } from '@/foundation/slots';
 import { PageWrapper, DetailLayout, FormDrawer } from '@/domains/_shared/ui';
 import { useStream, useUpdateStream, useSetStreamActive } from '../hooks';
@@ -11,6 +11,7 @@ import { formatAcademicTimestamp } from '../formatters';
 
 export default function StreamDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const { allowed: canReadYears } = useCan('academic.year.read');
   const toast = useToast();
   const { data, isLoading, error, refetch } = useStream(id);
   const update = useUpdateStream();
@@ -55,7 +56,9 @@ export default function StreamDetailPage() {
         subtitle={`${data.year_name} · ${data.grade_name}`}
         breadcrumb={[
           { label: 'Home', to: '/' },
-          { label: 'Academic', to: '/academic' },
+          ...(canReadYears
+            ? [{ label: 'Academic', to: '/academic' }]
+            : [{ label: 'Academic' }]),
           { label: 'Streams', to: '/academic/streams' },
           { label: data.name },
         ]}

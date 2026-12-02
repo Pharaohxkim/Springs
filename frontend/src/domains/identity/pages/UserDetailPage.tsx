@@ -1,4 +1,4 @@
-import { useState, type SubmitEvent } from 'react';
+import { useMemo, useState, type SubmitEvent } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { Trash, Plus, ShieldCheck } from '@phosphor-icons/react';
 import {
@@ -12,9 +12,12 @@ import { DetailSlots } from '@/foundation/slots';
 import { PageWrapper, DetailLayout } from '@/domains/_shared/ui';
 import {
   useUser, useRoles, useToggleUserStatus, useAssignRole, useUnassignRole,
-  useGrantOverride, useRevokeOverride,
+  useGrantOverride, useRevokeOverride, useUserEffectivePermissions,
 } from '../hooks';
+import type { EffectivePermission } from '../hooks';
 import { subRolesFor } from '../constants';
+
+const EMPTY_EFFECTIVE_PERMISSIONS: EffectivePermission[] = [];
 
 type RemovalTarget =
   | { kind: 'role'; code: string; label: string }
@@ -170,192 +173,200 @@ export default function UserDetailPage() {
       <DetailLayout
         main={
           <>
-            <section className="bg-paper-raised border border-line rounded-md p-5">
-              <h2 className="text-h4 font-display text-ink mb-4">Roles</h2>
-              {user.roles.length === 0 ? (
-                <p className="text-small text-ink-muted">No roles assigned.</p>
-              ) : (
-                <ul className="flex flex-col gap-2">
-                  {user.roles.map((r) => (
-                    <li
-                      key={r.id}
-                      className="flex items-center justify-between gap-3 py-2 border-t border-line first:border-t-0 first:pt-0"
-                    >
-                      <div className="flex items-center gap-2 min-w-0">
-                        <ShieldCheck size={16} className="text-petrol shrink-0" />
-                        <span className="text-small text-ink">{r.role_name}</span>
-                        {r.sub_role ? (
-                          <StampBadge tone="draft">{r.sub_role}</StampBadge>
-                        ) : null}
-                      </div>
-                      <Can permission="identity.role.manage">
-                        <ActionButton
-                          permission="identity.role.manage"
-                          onClick={() => {
-                            requestRemoval({
-                              kind: 'role',
-                              code: r.role_code,
-                              label: r.role_name,
-                            });
-                          }}
-                          className="text-small"
-                        >
-                          <Trash size={14} weight="bold" />
-                          Remove
-                        </ActionButton>
-                      </Can>
-                    </li>
-                  ))}
-                </ul>
-              )}
+            <Can permission="identity.role.read">
+              <section className="bg-paper-raised border border-line rounded-md p-5">
+                <h2 className="text-h4 font-display text-ink mb-4">Roles</h2>
+                {user.roles.length === 0 ? (
+                  <p className="text-small text-ink-muted">No roles assigned.</p>
+                ) : (
+                  <ul className="flex flex-col gap-2">
+                    {user.roles.map((r) => (
+                      <li
+                        key={r.id}
+                        className="flex items-center justify-between gap-3 py-2 border-t border-line first:border-t-0 first:pt-0"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <ShieldCheck size={16} className="text-petrol shrink-0" />
+                          <span className="text-small text-ink">{r.role_name}</span>
+                          {r.sub_role ? (
+                            <StampBadge tone="draft">{r.sub_role}</StampBadge>
+                          ) : null}
+                        </div>
+                        <Can permission="identity.role.manage">
+                          <ActionButton
+                            permission="identity.role.manage"
+                            onClick={() => {
+                              requestRemoval({
+                                kind: 'role',
+                                code: r.role_code,
+                                label: r.role_name,
+                              });
+                            }}
+                            className="text-small"
+                          >
+                            <Trash size={14} weight="bold" />
+                            Remove
+                          </ActionButton>
+                        </Can>
+                      </li>
+                    ))}
+                  </ul>
+                )}
 
-              <Can permission="identity.role.manage">
-                <Separator className="my-4" />
-                <form
-                  className="flex flex-wrap items-end gap-3"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    assignRole.mutate(
-                      { userId: user.id, roleCode: pickedRole, subRole: pickedSubRole, reason },
-                      {
-                        onSuccess: () => {
-                          toast.success('Role assigned', pickedRole);
-                          setPickedRole('');
-                          setPickedSubRole(null);
-                          setReason('');
+                <Can permission="identity.role.manage">
+                  <Separator className="my-4" />
+                  <form
+                    className="flex flex-wrap items-end gap-3"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      assignRole.mutate(
+                        { userId: user.id, roleCode: pickedRole, subRole: pickedSubRole, reason },
+                        {
+                          onSuccess: () => {
+                            toast.success('Role assigned', pickedRole);
+                            setPickedRole('');
+                            setPickedSubRole(null);
+                            setReason('');
+                          },
+                          onError: (err) => toast.error('Could not assign', err.message),
                         },
-                        onError: (err) => toast.error('Could not assign', err.message),
-                      },
-                    );
-                  }}
-                >
-                  <Field label="Add role" required className="flex-1 min-w-[180px]">
-                    <Select
-                      value={pickedRole}
-                      onValueChange={(v) => { setPickedRole(v); setPickedSubRole(null); }}
-                      required
-                      options={[
-                        { value: '', label: 'Choose…' },
-                        ...availableRoles.map((r) => ({ value: r.code, label: r.name })),
-                      ]}
-                    />
-                  </Field>
-                  {showSubRolePicker ? (
-                    <Field label="Sub-role" className="w-40">
+                      );
+                    }}
+                  >
+                    <Field label="Add role" required className="flex-1 min-w-[180px]">
                       <Select
-                        value={pickedSubRole ?? ''}
-                        onValueChange={(v) => setPickedSubRole(v || null)}
+                        value={pickedRole}
+                        onValueChange={(v) => { setPickedRole(v); setPickedSubRole(null); }}
+                        required
                         options={[
-                          { value: '', label: '—' },
-                          ...subRolesFor(pickedRole)!.map((s) => ({ value: s, label: s })),
+                          { value: '', label: 'Choose…' },
+                          ...availableRoles.map((r) => ({ value: r.code, label: r.name })),
                         ]}
                       />
                     </Field>
-                  ) : null}
-                  <Field label="Reason" hint="At least 3 characters." required className="w-full sm:w-48">
-                    <Input
-                      value={reason}
-                      onChange={(e) => setReason(e.target.value)}
-                      minLength={3}
-                      required
-                    />
-                  </Field>
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    size="md"
-                    loading={assignRole.isPending}
-                  >
-                    <Plus size={16} weight="bold" />
-                    Assign
-                  </Button>
-                </form>
-              </Can>
-            </section>
+                    {showSubRolePicker ? (
+                      <Field label="Sub-role" className="w-40">
+                        <Select
+                          value={pickedSubRole ?? ''}
+                          onValueChange={(v) => setPickedSubRole(v || null)}
+                          options={[
+                            { value: '', label: '—' },
+                            ...subRolesFor(pickedRole)!.map((s) => ({ value: s, label: s })),
+                          ]}
+                        />
+                      </Field>
+                    ) : null}
+                    <Field label="Reason" hint="At least 3 characters." required className="w-full sm:w-48">
+                      <Input
+                        value={reason}
+                        onChange={(e) => setReason(e.target.value)}
+                        minLength={3}
+                        required
+                      />
+                    </Field>
+                    <Button
+                      type="submit"
+                      variant="primary"
+                      size="md"
+                      loading={assignRole.isPending}
+                    >
+                      <Plus size={16} weight="bold" />
+                      Assign
+                    </Button>
+                  </form>
+                </Can>
+              </section>
+            </Can>
 
-            <section className="bg-paper-raised border border-line rounded-md p-5">
-              <h2 className="text-h4 font-display text-ink mb-4">Direct permission overrides</h2>
-              <p className="text-caption text-ink-muted mb-4">
-                Additive grants extend role permissions; revokes subtract. Roles remain the source of truth.
-              </p>
-              {user.permission_grants.length + user.permission_revokes.length === 0 ? (
-                <p className="text-small text-ink-muted">No direct overrides.</p>
-              ) : (
-                <ul className="flex flex-col gap-2">
-                  {user.permission_grants.map((g) => (
-                    <li key={g.id} className="flex items-center justify-between gap-3 py-1.5">
-                      <span className="font-mono text-small text-state-ok">+ {g.permission_code}</span>
-                      <ActionButton
-                        permission="identity.permission.grant"
-                        className="text-small"
-                        onClick={() => {
-                          requestRemoval({ kind: 'grant', code: g.permission_code });
-                        }}
-                      >
-                        Revoke
-                      </ActionButton>
-                    </li>
-                  ))}
-                  {user.permission_revokes.map((r) => (
-                    <li key={r.id} className="flex items-center justify-between gap-3 py-1.5">
-                      <span className="font-mono text-small text-state-danger">− {r.permission_code}</span>
-                      <span className="text-caption text-ink-muted truncate">{r.reason}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <Can permission="identity.permission.grant">
-                <Separator className="my-4" />
-                <form
-                  className="flex flex-wrap items-end gap-3"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    const code = permissionCode.trim();
-                    if (!isPermission(code)) {
-                      toast.error('Unknown permission', 'Enter a permission from the catalog.');
-                      return;
-                    }
-                    grantOverride.mutate(
-                      { userId: user.id, permission: code, reason: permissionReason },
-                      {
-                        onSuccess: () => {
-                          toast.success('Granted', code);
-                          setPermissionCode('');
-                          setPermissionReason('');
+            <Can permission="identity.permission.read">
+              <section className="bg-paper-raised border border-line rounded-md p-5">
+                <h2 className="text-h4 font-display text-ink mb-4">Direct permission overrides</h2>
+                <p className="text-caption text-ink-muted mb-4">
+                  Additive grants extend role permissions; revokes subtract. Roles remain the source of truth.
+                </p>
+                {user.permission_grants.length + user.permission_revokes.length === 0 ? (
+                  <p className="text-small text-ink-muted">No direct overrides.</p>
+                ) : (
+                  <ul className="flex flex-col gap-2">
+                    {user.permission_grants.map((g) => (
+                      <li key={g.id} className="flex items-center justify-between gap-3 py-1.5">
+                        <span className="font-mono text-small text-state-ok">+ {g.permission_code}</span>
+                        <ActionButton
+                          permission="identity.permission.grant"
+                          className="text-small"
+                          onClick={() => {
+                            requestRemoval({ kind: 'grant', code: g.permission_code });
+                          }}
+                        >
+                          Revoke
+                        </ActionButton>
+                      </li>
+                    ))}
+                    {user.permission_revokes.map((r) => (
+                      <li key={r.id} className="flex items-center justify-between gap-3 py-1.5">
+                        <span className="font-mono text-small text-state-danger">− {r.permission_code}</span>
+                        <span className="text-caption text-ink-muted truncate">{r.reason}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <Can permission="identity.permission.grant">
+                  <Separator className="my-4" />
+                  <form
+                    className="flex flex-wrap items-end gap-3"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      const code = permissionCode.trim();
+                      if (!isPermission(code)) {
+                        toast.error('Unknown permission', 'Enter a permission from the catalog.');
+                        return;
+                      }
+                      grantOverride.mutate(
+                        { userId: user.id, permission: code, reason: permissionReason },
+                        {
+                          onSuccess: () => {
+                            toast.success('Granted', code);
+                            setPermissionCode('');
+                            setPermissionReason('');
+                          },
+                          onError: (err) => toast.error('Could not grant', err.message),
                         },
-                        onError: (err) => toast.error('Could not grant', err.message),
-                      },
-                    );
-                  }}
-                >
-                  <Field label="Grant permission" required className="flex-1 min-w-[220px]">
-                    <Input
-                      value={permissionCode}
-                      onChange={(e) => setPermissionCode(e.target.value)}
-                      placeholder="e.g. finance.invoice.read"
-                      className="font-mono"
-                      required
-                    />
-                  </Field>
-                  <Field label="Reason" hint="At least 3 characters." required className="flex-1 min-w-[180px]">
-                    <Input
-                      value={permissionReason}
-                      onChange={(e) => setPermissionReason(e.target.value)}
-                      minLength={3}
-                      required
-                    />
-                  </Field>
-                  <Button
-                    type="submit"
-                    variant="secondary"
-                    size="md"
-                    loading={grantOverride.isPending}
+                      );
+                    }}
                   >
-                    Grant
-                  </Button>
-                </form>
-              </Can>
-            </section>
+                    <Field label="Grant permission" required className="flex-1 min-w-[220px]">
+                      <Input
+                        value={permissionCode}
+                        onChange={(e) => setPermissionCode(e.target.value)}
+                        placeholder="e.g. finance.invoice.read"
+                        className="font-mono"
+                        required
+                      />
+                    </Field>
+                    <Field label="Reason" hint="At least 3 characters." required className="flex-1 min-w-[180px]">
+                      <Input
+                        value={permissionReason}
+                        onChange={(e) => setPermissionReason(e.target.value)}
+                        minLength={3}
+                        required
+                      />
+                    </Field>
+                    <Button
+                      type="submit"
+                      variant="secondary"
+                      size="md"
+                      loading={grantOverride.isPending}
+                    >
+                      Grant
+                    </Button>
+                  </form>
+                </Can>
+              </section>
+            </Can>
+
+            <Can permission="identity.permission.read">
+              <EffectivePermissionsSection userId={user.id} />
+            </Can>
 
             <DetailSlots entity="user" entityId={user.id} entityData={user} />
           </>
@@ -387,16 +398,20 @@ export default function UserDetailPage() {
                     </StampBadge>
                   </dd>
                 </div>
-                <div className="flex items-center justify-between">
-                  <dt className="text-caption text-ink-muted">Roles</dt>
-                  <dd className="text-ink">{user.roles.length}</dd>
-                </div>
-                <div className="flex items-center justify-between">
-                  <dt className="text-caption text-ink-muted">Overrides</dt>
-                  <dd className="text-ink">
-                    {user.permission_grants.length + user.permission_revokes.length}
-                  </dd>
-                </div>
+                <Can permission="identity.role.read">
+                  <div className="flex items-center justify-between">
+                    <dt className="text-caption text-ink-muted">Roles</dt>
+                    <dd className="text-ink">{user.roles.length}</dd>
+                  </div>
+                </Can>
+                <Can permission="identity.permission.read">
+                  <div className="flex items-center justify-between">
+                    <dt className="text-caption text-ink-muted">Overrides</dt>
+                    <dd className="text-ink">
+                      {user.permission_grants.length + user.permission_revokes.length}
+                    </dd>
+                  </div>
+                </Can>
               </dl>
               <RuledRule className="my-3" />
               <div className="text-caption text-ink-muted">
@@ -471,5 +486,96 @@ export default function UserDetailPage() {
         </form>
       </Modal>
     </PageWrapper>
+  );
+}
+
+function EffectivePermissionsSection({ userId }: { userId: string }) {
+  const { data, isLoading, error, refetch } = useUserEffectivePermissions(userId);
+  const perms = data ?? EMPTY_EFFECTIVE_PERMISSIONS;
+
+  const grouped = useMemo(() => {
+    const map = new Map<string, EffectivePermission[]>();
+    for (const permission of perms) {
+      const items = map.get(permission.domain) ?? [];
+      items.push(permission);
+      map.set(permission.domain, items);
+    }
+    return Array.from(map.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+  }, [perms]);
+
+  if (isLoading) {
+    return (
+      <section className="bg-paper-raised border border-line rounded-md p-5">
+        <Skeleton className="h-6 w-48 mb-3" />
+        <Skeleton className="h-32 w-full" />
+      </section>
+    );
+  }
+
+  if (error) {
+    return (
+      <section className="bg-paper-raised border border-line rounded-md p-5">
+        <h2 className="text-h4 font-display text-ink mb-4">Effective permissions</h2>
+        <ErrorState
+          title="Couldn't load effective permissions"
+          message={error.message}
+          onRetry={() => { void refetch(); }}
+        />
+      </section>
+    );
+  }
+
+  return (
+    <section className="bg-paper-raised border border-line rounded-md p-5">
+      <details>
+        <summary className="cursor-pointer flex items-center justify-between">
+          <span role="heading" aria-level={2} className="text-h4 font-display text-ink">
+            Effective permissions
+            <span className="ml-2 text-caption font-sans font-normal text-ink-muted tabular-nums">
+              ({perms.length})
+            </span>
+          </span>
+          <span className="text-caption text-ink-muted">Click to expand</span>
+        </summary>
+        <div className="mt-4 flex flex-col gap-4">
+          {grouped.length === 0 ? (
+            <p className="text-small text-ink-muted">
+              This user has no effective permissions.
+            </p>
+          ) : (
+            grouped.map(([domain, items]) => (
+              <div key={domain}>
+                <div className="text-micro uppercase tracking-[0.08em] text-ink-muted font-medium mb-2">
+                  {domain}
+                </div>
+                <ul className="flex flex-col gap-1">
+                  {items.map((permission) => (
+                    <li
+                      key={permission.code}
+                      className="flex items-baseline justify-between gap-2 text-caption"
+                    >
+                      <span className="font-mono text-ink">{permission.code}</span>
+                      <span className="flex items-center gap-1.5 shrink-0">
+                        {permission.is_super_bypass ? (
+                          <span className="text-state-warn">super_admin</span>
+                        ) : permission.is_direct_grant ? (
+                          <span className="text-state-ok">direct grant</span>
+                        ) : (
+                          permission.source_roles.map((role) => (
+                            <span key={role} className="text-ink-muted">
+                              {role}
+                            </span>
+                          ))
+                        )}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))
+          )}
+        </div>
+      </details>
+    </section>
   );
 }
