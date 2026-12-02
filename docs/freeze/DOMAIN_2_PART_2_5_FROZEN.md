@@ -152,3 +152,6 @@ Domain 2 total deliverable:
   - `<RoleNote>` on StudentListPage, GuardianListPage, AlumniPage
   - `PeopleAdminOverview` registered as admin primary section
   - No changes to types, hooks, or existing components
+- v1.1.1 — 2026-12-02 — Added the Phase M `<DetailSlots entity="staff">`
+  render to `StaffDetailPage` for Domain 3 teaching schedule contributions.
+  UI-only; no schema or public API changes.

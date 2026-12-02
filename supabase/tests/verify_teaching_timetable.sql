@@ -1,0 +1,74 @@
+do $$
+declare
+  v_count int;
+  v_has_default int;
+begin
+  for v_count in
+    select count(*) from information_schema.tables
+    where table_schema = 'public'
+      and table_name in (
+        'timetable_templates','timetable_periods','timetable_rooms',
+        'timetable_stream_settings','timetable_versions','timetable_slots'
+      )
+  loop
+    if v_count < 6 then
+      raise exception 'Expected 6 timetable tables, found %', v_count;
+    end if;
+  end loop;
+
+  for v_count in
+    select count(*) from pg_tables
+    where schemaname = 'public'
+      and tablename like 'timetable_%'
+      and rowsecurity = true
+  loop
+    if v_count < 6 then
+      raise exception 'RLS missing on % timetable table(s)', 6 - v_count;
+    end if;
+  end loop;
+
+  select count(*) into v_has_default
+  from public.timetable_templates where is_default = true;
+  if v_has_default <> 1 then
+    raise exception 'Expected exactly one default template, found %', v_has_default;
+  end if;
+
+  select count(*) into v_count
+  from public.permissions
+  where code = 'teaching.timetable.read' and scope_kind = 'stream';
+  if v_count <> 1 then
+    raise exception 'teaching.timetable.read must be stream-scoped';
+  end if;
+
+  select count(*) into v_count from pg_proc p
+  join pg_namespace n on n.oid = p.pronamespace
+  where n.nspname = 'public'
+    and p.proname in (
+      'teaching_effective_template_for_stream','teaching_teacher_busy_cells',
+      'teaching_room_busy_cells','teaching_list_timetable_templates',
+      'teaching_get_timetable_template','teaching_create_timetable_template',
+      'teaching_update_timetable_template','teaching_set_default_template',
+      'teaching_set_period','teaching_delete_period',
+      'teaching_list_timetable_rooms','teaching_create_timetable_room',
+      'teaching_update_timetable_room','teaching_set_room_active',
+      'teaching_assign_stream_template','teaching_timetable_overview',
+      'teaching_get_stream_timetable_draft','teaching_upsert_slot',
+      'teaching_clear_slot','teaching_clear_draft',
+      'teaching_detect_timetable_conflicts','teaching_generate_draft',
+      'teaching_publish_timetable','teaching_amend_from_published'
+    );
+  if v_count < 24 then
+    raise exception 'Expected 24 timetable RPCs, found %', v_count;
+  end if;
+
+  -- Default template has periods seeded
+  if not exists (
+    select 1 from public.timetable_periods p
+    join public.timetable_templates t on t.id = p.template_id
+    where t.is_default = true
+  ) then
+    raise exception 'Default template has no periods';
+  end if;
+
+  raise notice '✓ verify_teaching_timetable: all checks passed';
+end $$;

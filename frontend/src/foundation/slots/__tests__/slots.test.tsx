@@ -7,7 +7,7 @@ vi.mock('@/foundation/permissions', async (importOriginal) => {
   const actual = await importOriginal<typeof PermissionModule>();
   return {
     ...actual,
-    useMyPermissions: vi.fn(() => new Set<string>()),
+    useMyPermissions: vi.fn(() => ({ data: [], isLoading: false })),
   };
 });
 
@@ -24,11 +24,14 @@ import {
 const useMyPermissionsMock = useMyPermissions as unknown as ReturnType<typeof vi.fn>;
 
 function grant(...permissions: Permission[]): void {
-  useMyPermissionsMock.mockReturnValue(new Set(permissions));
+  useMyPermissionsMock.mockReturnValue({
+    data: permissions.map((permission_code) => ({ permission_code })),
+    isLoading: false,
+  });
 }
 
 function denyAll(): void {
-  useMyPermissionsMock.mockReturnValue(new Set());
+  useMyPermissionsMock.mockReturnValue({ data: [], isLoading: false });
 }
 
 describe('DetailSlots', () => {

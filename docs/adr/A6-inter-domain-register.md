@@ -58,14 +58,14 @@ where the dependency closes.
 | ID | Dependency | From → To | Resolves at |
 |---|---|---|---|
 | D-01 | `promotion_log.student_id` FK to `students` | 1 → 2 | Domain 2 freeze (additive migration) |
-| D-02 | Guardian search read (`searchGuardians`) | 2 → 2 | Domain 2 freeze |
+| D-02 | Guardian search read (`searchGuardians`) | 2 → 2 | **Resolved at Domain 2 Part 2.2 freeze** — `people_search_guardians` |
 | D-03 | `students.profile_id` for student self-access | 2 → 2 | Domain 2 freeze |
 | D-04 | `is_exam_period()` in Domain 5 reads `exams` | 5 → 4 | Domain 5 start; if 5 ships first, stub returns false and is wired at D-04 resolution |
 | D-05 | Report-card attendance summary read | 4 ← 5 | Domain 5 freeze (Domain 5 exposes the read) |
 | D-06 | Report-card hooks exported | 4 → public | Domain 4 freeze (additive) |
 | D-07 | `useCustomAssessments` exported | 4 → public | Domain 4 freeze (additive) |
 | D-08 | `exam_invigilators.submitted_at` consumer | 5 → 4 | Domain 5 start (direct read or RPC) |
-| D-09 | Staff-to-teacher sub-role mapping | 0 ↔ 2 | **Resolved at Domain 0 freeze** — `SUB_ROLES` exported from `domains/identity/constants.ts`; `user_roles.sub_role` column shipped |
+| D-09 | Staff-to-teacher sub-role mapping | 0 ↔ 2 | **Resolved at Domain 0 freeze + Domain 2 Part 2.3 freeze** — `SUB_ROLES` catalog (0) + `staff_records` (2.3) + `user_roles.sub_role` (0) |
 | D-10 | Supplementary enrolment write RPC | 6 → public | Domain 6 freeze (additive) |
 | D-11 | Supplementary auto-enroll on term transition | 6 ← 1 | Domain 6 start (reads Domain 1 term lifecycle) |
 | D-12 | Supplementary student self-access (needs D-03) | 6 → 2 | After D-03 resolves |
@@ -99,23 +99,26 @@ where the dependency closes.
 | D-40 | `useCurrentAcademicContext` hook for current year/term | all → 1 | **Resolved at Domain 1 freeze** |
 | D-41 | `academic_is_school_day(date)` helper | 5 → 1 | **Resolved at Domain 1 freeze** |
 | D-42 | `people_student_events` pg_notify channel | 8 → 2 | **Resolved at Domain 2 Part 2.1 freeze** |
-| D-43 | `people_guardian_events` pg_notify channel | 8 → 2 | Domain 2 Part 2.2 freeze |
-| D-44 | `people_list_stream_roster(stream_id)` helper for slot contributions | 1 → 2 | Domain 2 Part 2.5 freeze |
+| D-43 | `people_guardian_events` pg_notify channel | 8 → 2 | **Resolved at Domain 2 Part 2.2 freeze** |
+| D-44 | `people_list_stream_roster(stream_id)` helper for slot contributions | 1 → 2 | **Resolved at Domain 2 Part 2.5 freeze** |
 | D-45 | Student self-service portal UI (relies on `students.profile_id`) | 2 internal | v2.1.x |
 | D-46 | Server-side PDF ID card via `render_pdf` job | 2 internal | v2.1.1 |
+| D-47 | `people_staff_events` pg_notify channel | 3/10 → 2 | **Resolved at Domain 2 Part 2.3 freeze** |
 | D-48 | `/imports/*` FastAPI router (preview, commit, batch) | 2 → backend | **Resolved at Domain 2 Part 2.4 freeze** |
 | D-49 | `suzzie-springs-imports` storage bucket | 2 internal | **Resolved at Domain 2 Part 2.4 freeze** |
 | D-50 | `people_import_student_row` RPC (per-row import) | 2 internal | **Resolved at Domain 2 Part 2.4 freeze** |
 | D-51 | `commit_import` job handler | 2 → backend | **Resolved at Domain 2 Part 2.4 freeze** |
-
-
-| D-02 | Guardian search read (`searchGuardians`) | 2 → 2 | **Resolved at Domain 2 Part 2.2 freeze** — `people_search_guardians` |
-| D-43 | `people_guardian_events` pg_notify channel | 8 → 2 | **Resolved at Domain 2 Part 2.2 freeze** |
-| D-44 | `people_list_stream_roster` helper for slot contributions | 1 → 2 | **Resolved at Domain 2 Part 2.5 freeze** |
 | D-52 | Promotion execution (fills Domain 1 stubs) | 1 → 2 | **Resolved at Domain 2 Part 2.5 freeze** |
 | D-53 | `StudentRosterSection` slot contribution into `entity="stream"` | 1 ← 2 | **Resolved at Domain 2 Part 2.5 freeze** (Phase M proof) |
-| D-09 | Staff-to-teacher sub-role mapping | 0 ↔ 2 | **Resolved at Domain 0 freeze + Domain 2 Part 2.3 freeze** — SUB_ROLES catalog (0) + staff_records (2.3) + user_roles.sub_role (0) |
-| D-47 | `people_staff_events` pg_notify channel | 3/10 → 2 | **Resolved at Domain 2 Part 2.3 freeze** |
+
+| D-56 | `teaching_events` pg_notify channel | 4/5/8 → 3 | **Resolved at Domain 3 Part 3.1 freeze** |
+| D-54 | `teaching_allocations` read by Domain 4/5 for ownership | 4/5 → 3 | **Resolved at Domain 3 Part 3.2B freeze** |
+| D-55 | `timetable_slots` read by Domain 4/5 for exam/register timing | 4/5 → 3 | Domain 3 Part 3.3B freeze |
+| D-57 | `teaching_list_subjects_for_stream` helper | 4/5 → 3 | **No longer needed at Domain 3 Part 3.2B** — `teaching_get_stream_allocation_summary` covers this |
+| D-58 | `teaching_get_teacher_timetable` helper | 4/5 → 3 | Domain 3 Part 3.3B freeze |
+| D-59 | `teaching_profile_is_teaching` helper for user slot gating | 2 internal | **Resolved at Domain 3 Part 3.2B freeze** |
+| D-60 | `substitute.created` / `substitute.deleted` events on `teaching_events` | 8 → 3 | **Resolved at Domain 3 Part 3.2B freeze** |
+| D-61 | `timetable.published` / `timetable.draft_generated` events on `teaching_events` | 4/5/8 → 3 | **Resolved at Domain 3 Part 3.3A freeze** |
 
 ## Test fixture entries (T-series)
 

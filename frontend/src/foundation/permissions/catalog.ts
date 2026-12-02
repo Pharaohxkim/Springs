@@ -57,13 +57,17 @@ const DOMAINS = {
   teaching: [
     'subject.read',
     'subject.create',
+    'subject.update',
+    'subject.deactivate',
     'allocation.read',
     'allocation.manage',
+    'allocation.substitute',
     'timetable.read',
     'timetable.generate',
     'timetable.publish',
     'timetable.amend',
     'workload.read',
+    'workload.read_all',
   ],
   assessment: [
     'exam.read',

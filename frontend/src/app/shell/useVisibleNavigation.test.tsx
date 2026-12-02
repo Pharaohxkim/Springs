@@ -21,17 +21,21 @@ vi.mock('@/foundation/permissions/useMyPermissions', () => ({
 
 function NavigationLinks() {
   const { groups } = useVisibleNavigation();
-  const routes = groups.flatMap((group) => group.routes);
   return (
     <nav>
-      {routes.map((route) => (
-        <span key={route.path}>{route.path}</span>
+      {groups.map((group) => (
+        <section key={group.label}>
+          <h2>{group.label}</h2>
+          {group.routes.map((route) => (
+            <span key={route.path}>{route.path}</span>
+          ))}
+        </section>
       ))}
     </nav>
   );
 }
 
-describe('People route permissions', () => {
+describe('Route permissions and navigation', () => {
   beforeEach(() => {
     mocks.permissions = [];
   });
@@ -92,5 +96,15 @@ describe('People route permissions', () => {
     expect(screen.queryByText('/people')).not.toBeInTheDocument();
     expect(screen.queryByText('People landing content')).not.toBeInTheDocument();
     expect(screen.getByText('Access denied')).toBeInTheDocument();
+  });
+
+  it('places Teaching routes in their own navigation group', () => {
+    mocks.permissions = [{ permission_code: 'teaching.subject.read' }];
+
+    render(<NavigationLinks />);
+
+    expect(screen.getByRole('heading', { name: 'Teaching' })).toBeInTheDocument();
+    expect(screen.getByText('/teaching/subjects')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Administration' })).not.toBeInTheDocument();
   });
 });

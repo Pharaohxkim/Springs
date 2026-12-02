@@ -340,6 +340,125 @@ export const ROUTES: RouteMeta[] = [
     parentPath: '/people/staff',
   },
 
+    // ---- Domain 3 — Teaching (Part 3.1: Subjects) --------------------------
+  {
+    path: '/teaching/subjects',
+    label: 'Subjects',
+    permission: 'teaching.subject.read',
+    nav: 'side',
+    component: lazy(() => import('@/domains/teaching/pages/SubjectsEntryPage')),
+  },
+  {
+    path: '/teaching/subjects/matrix',
+    label: 'Grade matrix',
+    permission: 'teaching.subject.update',
+    nav: 'hidden',
+    component: lazy(() => import('@/domains/teaching/pages/admin/GradeSubjectsMatrixPage')),
+    parentPath: '/teaching/subjects',
+  },
+  {
+    path: '/teaching/subjects/:id',
+    label: 'Subject',
+    permission: 'teaching.subject.update',
+    nav: 'hidden',
+    component: lazy(() => import('@/domains/teaching/pages/admin/SubjectDetailPage')),
+    parentPath: '/teaching/subjects',
+    resolveCrumb: (params) => params.id ? `Subject ${params.id.slice(0, 8)}` : 'Subject',
+  },
+  // ---- End Domain 3 Part 3.1 --------------------------------------------
+
+  // ---- Domain 3 — Teaching (Part 3.2: Allocations) -----------------------
+  {
+    path: '/teaching/allocations',
+    label: 'Allocations',
+    permission: 'teaching.allocation.read',
+    nav: 'hidden',
+    component: lazy(() => import('@/domains/teaching/pages/AllocationsEntryPage')),
+    parentPath: '/teaching/subjects',
+  },
+  {
+    path: '/teaching/allocations/stream/:id',
+    label: 'Stream allocations',
+    permission: 'teaching.allocation.read',
+    nav: 'hidden',
+    component: lazy(() => import('@/domains/teaching/pages/admin/StreamAllocationEditorPage')),
+    parentPath: '/teaching/allocations',
+    resolveCrumb: (params) => params.id ? `Stream ${params.id.slice(0, 8)}` : 'Stream',
+  },
+  {
+    path: '/teaching/allocations/teacher/:id',
+    label: 'Teacher allocations',
+    permission: 'teaching.workload.read_all',
+    nav: 'hidden',
+    component: lazy(() => import('@/domains/teaching/pages/admin/TeacherAllocationViewPage')),
+    parentPath: '/teaching/allocations',
+    resolveCrumb: (params) => params.id ? `Teacher ${params.id.slice(0, 8)}` : 'Teacher',
+  },
+
+  // ---- End Domain 3 Part 3.2 ---------------------------------------------
+
+  // ---- Domain 3 part 3.3: Workload ---------------------------------------------
+  {
+    path: '/teaching/workload',
+    label: 'Workload',
+    permission: 'teaching.workload.read_all',
+    nav: 'hidden',
+    component: lazy(() => import('@/domains/teaching/pages/admin/WorkloadDashboardPage')),
+    parentPath: '/teaching/allocations',
+  },
+  {
+    path: '/teaching/substitutes',
+    label: 'Substitutes',
+    permission: 'teaching.allocation.substitute',
+    nav: 'hidden',
+    component: lazy(() => import('@/domains/teaching/pages/admin/SubstitutesPage')),
+    parentPath: '/teaching/allocations',
+  },
+
+  // ---- Domain 3 — Teaching (Part 3.3: Timetable) -------------------------
+  {
+    path: '/teaching/timetable',
+    label: 'Timetable',
+    permission: 'teaching.timetable.read',
+    nav: 'hidden',
+    component: lazy(() => import('@/domains/teaching/pages/admin/TimetableLandingPage')),
+    parentPath: '/teaching/subjects',
+  },
+  {
+    path: '/teaching/timetable/templates',
+    label: 'Templates',
+    permission: 'teaching.timetable.read',
+    nav: 'hidden',
+    component: lazy(() => import('@/domains/teaching/pages/admin/TemplatesListPage')),
+    parentPath: '/teaching/timetable',
+  },
+  {
+    path: '/teaching/timetable/templates/:id',
+    label: 'Template',
+    permission: 'teaching.timetable.read',
+    nav: 'hidden',
+    component: lazy(() => import('@/domains/teaching/pages/admin/TemplateEditorPage')),
+    parentPath: '/teaching/timetable/templates',
+    resolveCrumb: (params) => params.id ? `Template ${params.id.slice(0, 8)}` : 'Template',
+  },
+  {
+    path: '/teaching/timetable/rooms',
+    label: 'Rooms',
+    permission: 'teaching.timetable.read',
+    nav: 'hidden',
+    component: lazy(() => import('@/domains/teaching/pages/admin/RoomsListPage')),
+    parentPath: '/teaching/timetable',
+  },
+  {
+    path: '/teaching/timetable/stream/:id',
+    label: 'Stream timetable',
+    permission: 'teaching.timetable.read',
+    nav: 'hidden',
+    component: lazy(() => import('@/domains/teaching/pages/admin/StreamTimetableEditorPage')),
+    parentPath: '/teaching/timetable',
+    resolveCrumb: (params) => params.id ? `Stream ${params.id.slice(0, 8)}` : 'Stream',
+  },
+
   {
     path: '/_smoke',
     label: 'Smoke (dev)',
@@ -398,7 +517,9 @@ export function getNavigationGroups(): NavigationGroup[] {
           ? 'Academic'
           : route.path.startsWith('/people')
             ? 'People'
-            : 'Administration';
+            : route.path.startsWith('/teaching')
+              ? 'Teaching'
+              : 'Administration';
     const group = grouped.get(label) ?? [];
     group.push(route);
     grouped.set(label, group);

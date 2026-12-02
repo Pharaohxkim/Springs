@@ -1,6 +1,9 @@
 import { Fragment, useMemo, useState } from 'react';
-import { useMyPermissions } from '@/foundation/permissions';
-import type { Permission } from '@/foundation/permissions';
+import {
+  isPermission,
+  useMyPermissions,
+  type Permission,
+} from '@/foundation/permissions';
 import {
   getDetailActions,
   getDetailSections,
@@ -19,24 +22,12 @@ export interface DetailSlotsProps {
   entityData?: unknown;
 }
 
-/**
- * Normalise the return of `useMyPermissions()` into a Set. The
- * foundation currently returns a Set; the branches cover Array and
- * `{ permissions }` shapes so this module is resilient to a shape
- * change without needing a coordinated edit.
- */
 function usePermissionSet(): Set<Permission> {
-  const raw = useMyPermissions() as unknown;
-  return useMemo(() => {
-    if (raw instanceof Set) return raw as Set<Permission>;
-    if (Array.isArray(raw)) return new Set(raw as Permission[]);
-    if (raw && typeof raw === 'object' && 'permissions' in raw) {
-      const inner = (raw as { permissions: unknown }).permissions;
-      if (inner instanceof Set) return inner as Set<Permission>;
-      if (Array.isArray(inner)) return new Set(inner as Permission[]);
-    }
-    return new Set<Permission>();
-  }, [raw]);
+  const { data = [] } = useMyPermissions();
+  return useMemo(
+    () => new Set(data.map(({ permission_code }) => permission_code).filter(isPermission)),
+    [data],
+  );
 }
 
 /**
