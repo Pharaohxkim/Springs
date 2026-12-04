@@ -23,6 +23,7 @@ import { DetailSlots } from '@/foundation/slots';
 import { PageWrapper, DetailLayout } from '@/domains/_shared/ui';
 import { useGuardian } from '../hooks';
 import { GuardianLinkedStudentCard } from '../components/GuardianLinkedStudentCard';
+import { GuardianAccountSection } from '../components/GuardianAccountSection';
 
 function phoneHref(phone: string): string {
   return `tel:${phone.replace(/[^\d+]/g, '')}`;
@@ -157,6 +158,16 @@ export default function GuardianDetailPage() {
                 </ul>
               )}
             </section>
+
+            <Can permission="people.guardian.account_link">
+              <GuardianAccountSection
+                guardianId={data.id}
+                guardianEmail={data.email}
+                profileId={data.profile_id}
+                accountFullName={data.account_full_name}
+                accountEmail={data.account_email}
+              />
+            </Can>
 
             <section className="bg-paper-raised border border-line rounded-md p-5">
               <h2 className="text-h4 font-display text-ink mb-4">Contact</h2>

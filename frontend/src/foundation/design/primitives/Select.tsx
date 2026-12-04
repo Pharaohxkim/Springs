@@ -1,6 +1,6 @@
 import * as RadixSelect from '@radix-ui/react-select';
 import { Check, CaretDown } from '@phosphor-icons/react';
-import { forwardRef, type AriaAttributes } from 'react';
+import { forwardRef, useRef, useState, type AriaAttributes } from 'react';
 import { cn } from '../cn';
 
 export interface SelectOption {
@@ -40,10 +40,28 @@ export function Select({
 }: SelectProps) {
   const emptyOption = options.find((option) => option.value === '');
   const displayedOptions = options.filter((option) => option.value !== '');
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  const [portalContainer, setPortalContainer] = useState<HTMLElement>();
+
+  const handleOpenChange = (nextOpen: boolean) => {
+    setOpen(nextOpen);
+    setPortalContainer(
+      nextOpen ? triggerRef.current?.closest('dialog') ?? undefined : undefined,
+    );
+  };
 
   return (
-    <RadixSelect.Root value={value} onValueChange={onValueChange} disabled={disabled} required={required}>
+    <RadixSelect.Root
+      value={value}
+      onValueChange={onValueChange}
+      disabled={disabled}
+      required={required}
+      open={open}
+      onOpenChange={handleOpenChange}
+    >
       <RadixSelect.Trigger
+        ref={triggerRef}
         id={id}
         aria-label={ariaLabel}
         aria-describedby={ariaDescribedBy}
@@ -66,7 +84,7 @@ export function Select({
         </RadixSelect.Icon>
       </RadixSelect.Trigger>
 
-      <RadixSelect.Portal>
+      <RadixSelect.Portal container={portalContainer}>
         <RadixSelect.Content
           position="popper"
           sideOffset={4}

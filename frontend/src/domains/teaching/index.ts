@@ -64,3 +64,22 @@ export {
   useStreamTimetableDraft,
   useTimetableConflicts,
 } from './hooks';
+
+// Append:
+
+export type {
+  TimetableSlotSubstitute,
+  PublishedTimetableSlot,
+  PublishedTimetable,
+  TeacherTimetableSlot,
+  TeacherTimetable,
+  TimetableVersionSummary,
+} from './types';
+
+export {
+  useStreamTimetable,
+  useTeacherTimetable,
+  useMyTimetable,
+  useStreamTimetableHistory,
+  useVersionSlots,
+} from './hooks';

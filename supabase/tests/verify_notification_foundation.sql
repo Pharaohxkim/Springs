@@ -28,6 +28,17 @@ begin
   if v_count != 1 then
     raise exception 'RLS not enabled on notifications';
   end if;
+  if not has_table_privilege('authenticated', 'public.notifications', 'select') then
+    raise exception 'Authenticated users are missing notifications read grant';
+  end if;
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public'
+      and tablename = 'notifications'
+      and policyname = 'notifications_read'
+  ) then
+    raise exception 'notifications_read policy missing';
+  end if;
 
   -- RPCs granted to authenticated
   select count(*) into v_count

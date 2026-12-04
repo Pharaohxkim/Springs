@@ -7,6 +7,7 @@ import type {
   GuardianLink,
   GuardianListPage,
   GuardianRelationship,
+  StudentScheduleContext,
   UpdateGuardianPatch,
 } from '../types';
 
@@ -42,6 +43,26 @@ export function useGuardian(guardianId: string | undefined) {
     queryFn: () => api.getGuardian(guardianId!),
     enabled: !!guardianId,
     staleTime: 30_000,
+  });
+}
+
+export function useMyGuardianScheduleContexts() {
+  return useQuery<StudentScheduleContext[]>({
+    queryKey: ['people', 'my-guardian-schedule-contexts'],
+    queryFn: () => api.listMyGuardianScheduleContexts(),
+    staleTime: 60_000,
+  });
+}
+
+export function useGuardianAccountCandidates(guardianId: string | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: ['people', 'guardian-account-candidates', guardianId],
+    queryFn: () => {
+      if (!guardianId) throw new Error('Guardian ID is required.');
+      return api.listGuardianAccountCandidates(guardianId);
+    },
+    enabled: !!guardianId && enabled,
+    staleTime: 15_000,
   });
 }
 
@@ -89,6 +110,24 @@ export function useUpdateGuardian() {
       api.updateGuardian(args.guardianId, args.patch),
     onSuccess: (_, vars) => {
       qc.invalidateQueries({ queryKey: ['people', 'guardian', vars.guardianId] });
+      void qc.invalidateQueries({
+        queryKey: ['people', 'guardian-account-candidates', vars.guardianId],
+      });
+      qc.invalidateQueries({ queryKey: ['people', 'guardians'] });
+    },
+  });
+}
+
+export function useSetGuardianAccount() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (args: { guardianId: string; profileId: string | null }) =>
+      api.setGuardianAccount(args),
+    onSuccess: (_, vars) => {
+      qc.invalidateQueries({ queryKey: ['people', 'guardian', vars.guardianId] });
+      void qc.invalidateQueries({
+        queryKey: ['people', 'guardian-account-candidates', vars.guardianId],
+      });
       qc.invalidateQueries({ queryKey: ['people', 'guardians'] });
     },
   });

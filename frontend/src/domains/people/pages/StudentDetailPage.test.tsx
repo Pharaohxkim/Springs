@@ -3,9 +3,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ToastProvider } from '@/foundation/design';
 import * as api from '../api/students';
 import type { StudentDetail } from '../types';
 import StudentDetailPage from './StudentDetailPage';
+
+const { permissions } = vi.hoisted(() => ({ permissions: new Set<string>() }));
 
 vi.mock('../api/students', () => ({
   getStudent: vi.fn(),
@@ -13,6 +16,7 @@ vi.mock('../api/students', () => ({
 
 vi.mock('@/foundation/permissions', () => ({
   Can: ({ children }: { children: ReactNode }) => <>{children}</>,
+  useCan: (permission: string) => ({ allowed: permissions.has(permission), loading: false }),
 }));
 
 vi.mock('@/foundation/slots', () => ({
@@ -52,6 +56,9 @@ vi.mock('../components/ChangeStatusDrawer', () => ({
 
 const student: StudentDetail = {
   id: 'student-1',
+  profile_id: null,
+  account_full_name: null,
+  account_email: null,
   admission_number: 'SSA-2026-001',
   first_name: 'Angel',
   last_name: 'Wanjeri',
@@ -95,20 +102,24 @@ function renderStudentDetail(initialEntry = '/people/students/student-1') {
     defaultOptions: { queries: { retry: false } },
   });
   return render(
-    <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={[initialEntry]}>
-        <LocationSearch />
-        <Routes>
-          <Route path="/people/students/:id" element={<StudentDetailPage />} />
-        </Routes>
-      </MemoryRouter>
-    </QueryClientProvider>,
+    <ToastProvider>
+      <QueryClientProvider client={client}>
+        <MemoryRouter initialEntries={[initialEntry]}>
+          <LocationSearch />
+          <Routes>
+            <Route path="/people/students/:id" element={<StudentDetailPage />} />
+          </Routes>
+        </MemoryRouter>
+      </QueryClientProvider>
+    </ToastProvider>,
   );
 }
 
 describe('StudentDetailPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    permissions.clear();
+    permissions.add('people.guardian.read');
     vi.mocked(api.getStudent).mockResolvedValue(student);
   });
 

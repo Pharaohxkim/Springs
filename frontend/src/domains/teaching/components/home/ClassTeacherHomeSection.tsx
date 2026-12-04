@@ -1,38 +1,96 @@
+import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, UsersThree, BookOpen } from '@phosphor-icons/react';
+import { ArrowRight, UsersThree, BookOpen, CalendarBlank } from '@phosphor-icons/react';
+import { Skeleton } from '@/foundation/design';
 import { useMyScope } from '@/foundation/session/useMyScope';
 import { useStreams } from '@/domains/academic';
-import { useStreamAllocationSummary } from '../../hooks';
-import { Skeleton } from '@/foundation/design';
+import { useStreamAllocationSummary, useStreamTimetable } from '../../hooks';
+import { TodayTimeline } from '../timetable/TodayTimeline';
 
 export function ClassTeacherHomeSection() {
   const scope = useMyScope();
   const streams = useStreams({ active: true });
+  const streamIds = scope.scope?.class_teacher_stream_ids ?? [];
 
-  // Filter to streams where I'm the class teacher
   const myStreams = (streams.data ?? []).filter(
-    (s) => scope.scope && scope.scope.stream_ids.includes(s.id),
+    (s) => streamIds.includes(s.id),
   );
+  const firstStream = myStreams[0];
 
   if (myStreams.length === 0) return null;
 
   return (
-    <div className="bg-paper-raised border border-line rounded-md p-5">
-      <div className="flex items-center justify-between gap-2 mb-4 flex-wrap">
-        <div>
-          <h2 className="text-h3 font-display text-ink">My class{myStreams.length > 1 ? 'es' : ''}</h2>
-          <p className="text-caption text-ink-muted mt-0.5">
-            {myStreams.length} stream{myStreams.length === 1 ? '' : 's'} where you are the class teacher
-          </p>
+    <div className="flex flex-col gap-4">
+      {firstStream ? (
+        <ClassTeacherTodayTimeline streamId={firstStream.id} streamName={firstStream.name} />
+      ) : null}
+
+      <div className="bg-paper-raised border border-line rounded-md p-5">
+        <div className="flex items-center justify-between gap-2 mb-4 flex-wrap">
+          <div>
+            <h2 className="text-h3 font-display text-ink">
+              My class{myStreams.length > 1 ? 'es' : ''}
+            </h2>
+            <p className="text-caption text-ink-muted mt-0.5">
+              {myStreams.length} stream{myStreams.length === 1 ? '' : 's'} where you are the class teacher
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {myStreams.slice(0, 4).map((s) => (
+            <ClassTeacherStreamCard
+              key={s.id}
+              streamId={s.id}
+              streamName={s.name}
+              gradeName={s.grade_name}
+            />
+          ))}
         </div>
       </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        {myStreams.slice(0, 4).map((s) => (
-          <ClassTeacherStreamCard key={s.id} streamId={s.id} streamName={s.name} gradeName={s.grade_name} />
-        ))}
-      </div>
     </div>
+  );
+}
+
+function ClassTeacherTodayTimeline({
+  streamId,
+  streamName,
+}: {
+  streamId: string;
+  streamName: string;
+}) {
+  const timetable = useStreamTimetable(streamId);
+
+  const todaySlots = useMemo(() => timetable.data?.slots ?? [], [timetable.data]);
+
+  if (timetable.isLoading) return null;
+
+  if (!timetable.data?.version || todaySlots.length === 0) {
+    return (
+      <div className="bg-paper-raised border border-line rounded-md p-5">
+        <div className="flex items-center gap-2 mb-3">
+          <CalendarBlank size={16} weight="bold" className="text-ink-muted" />
+          <h3 className="text-h4 font-display text-ink">
+            {streamName} today
+          </h3>
+        </div>
+        <p className="text-small text-ink-muted">
+          {timetable.data?.version
+            ? 'No classes scheduled today.'
+            : 'Timetable not yet published for this stream.'}
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <TodayTimeline
+      slots={todaySlots}
+      title={`${streamName} today`}
+      linkTo={`/teaching/timetable/view/${streamId}`}
+      linkLabel="Full week"
+      compact
+    />
   );
 }
 
@@ -49,7 +107,7 @@ function ClassTeacherStreamCard({
 
   return (
     <Link
-      to={`/teaching/allocations/stream/${streamId}`}
+      to={`/teaching/timetable/view/${streamId}`}
       className="rounded-md border border-line bg-paper p-3 flex flex-col gap-2 hover:bg-paper-sunk transition-colors duration-fast press"
     >
       <div className="flex items-start justify-between gap-2">

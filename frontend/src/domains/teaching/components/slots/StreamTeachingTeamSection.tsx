@@ -1,10 +1,12 @@
 import { Link } from 'react-router-dom';
-import { ArrowSquareOut, UsersThree } from '@phosphor-icons/react';
+import { ArrowSquareOutIcon, UsersThreeIcon } from '@phosphor-icons/react';
 import { Skeleton, StampBadge, Separator } from '@/foundation/design';
+import { useCan } from '@/foundation/permissions';
 import type { SlotContext } from '@/foundation/slots';
 import { useStreamAllocationSummary } from '../../hooks';
 
 export function StreamTeachingTeamSection({ entityId }: SlotContext) {
+  const { allowed: canManageAllocations } = useCan('teaching.allocation.manage');
   const { data, isLoading, error } = useStreamAllocationSummary(entityId);
 
   if (isLoading) {
@@ -23,7 +25,7 @@ export function StreamTeachingTeamSection({ entityId }: SlotContext) {
     <section className="bg-paper-raised border border-line rounded-md p-5">
       <div className="flex items-center justify-between gap-2 mb-4">
         <div className="flex items-center gap-2">
-          <UsersThree size={16} weight="bold" className="text-ink-muted" />
+          <UsersThreeIcon size={16} weight="bold" className="text-ink-muted" />
           <h2 className="text-h4 font-display text-ink">
             Teaching team
             <span className="ml-2 text-caption font-sans font-normal text-ink-muted tabular-nums">
@@ -35,8 +37,8 @@ export function StreamTeachingTeamSection({ entityId }: SlotContext) {
           to={`/teaching/allocations/stream/${entityId}`}
           className="text-caption text-petrol hover:underline inline-flex items-center gap-1"
         >
-          Manage
-          <ArrowSquareOut size={11} weight="bold" />
+          {canManageAllocations ? 'Manage' : 'View'}
+          <ArrowSquareOutIcon size={11} weight="bold" />
         </Link>
       </div>
 

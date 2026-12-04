@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Sheet } from '@/foundation/ui/Sheet';
-import { useMyDevices } from './useMyDevices';
 import { useDevicesWithPresence, type Presence } from './useDevicesWithPresence';
 import { getOrCreateDeviceId } from './device';
 import { supabase } from '@/lib/supabase';
@@ -22,15 +21,15 @@ function formatLastSeen(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
   const mins = Math.floor(diff / 60_000);
   if (mins < 1) return 'Just now';
-  if (mins < 60) return `${mins} min ago`;
+  if (mins < 60) return `${String(mins)} min ago`;
   const hours = Math.floor(mins / 60);
-  if (hours < 24) return `${hours} hr ago`;
+  if (hours < 24) return `${String(hours)} hr ago`;
   const days = Math.floor(hours / 24);
-  return `${days}d ago`;
+  return `${String(days)}d ago`;
 }
 
 export function DevicesSheet({ open, onOpenChange }: DevicesSheetProps) {
-  const { devices } = useDevicesWithPresence();
+  const { devices, error, isLoading } = useDevicesWithPresence();
   const currentDeviceId = getOrCreateDeviceId();
   const [busy, setBusy] = useState(false);
 
@@ -46,7 +45,15 @@ export function DevicesSheet({ open, onOpenChange }: DevicesSheetProps) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange} title="Your devices">
       <div className="flex flex-col gap-1">
-        {devices.length === 0 && (
+        {error && (
+          <p role="alert" className="text-small text-state-danger py-4">
+            Could not load devices: {error.message}
+          </p>
+        )}
+        {isLoading && (
+          <p className="text-small text-ink-muted py-4">Loading devices...</p>
+        )}
+        {!error && !isLoading && devices.length === 0 && (
           <p className="text-small text-ink-muted py-4">No devices registered yet.</p>
         )}
         {devices.map((device) => {
@@ -90,7 +97,9 @@ export function DevicesSheet({ open, onOpenChange }: DevicesSheetProps) {
       <div className="mt-6 pt-6 border-t border-line">
         <button
           type="button"
-          onClick={handleSignOutEverywhere}
+          onClick={() => {
+            void handleSignOutEverywhere();
+          }}
           disabled={busy}
           className="w-full press text-small text-state-danger border border-state-danger rounded-md py-2.5 hover:bg-state-danger/5 disabled:opacity-50 transition-colors duration-fast"
         >

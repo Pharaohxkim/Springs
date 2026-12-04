@@ -2,11 +2,13 @@ import { supabase } from '@/lib/supabase';
 import type {
   CreateAndLinkGuardianArgs,
   CreateGuardianPayload,
+  GuardianAccountCandidate,
   GuardianDetail,
   GuardianLink,
   GuardianListPage,
   GuardianRelationship,
   GuardianSearchResult,
+  StudentScheduleContext,
   SiblingInfo,
   UpdateGuardianPatch,
 } from '../types';
@@ -44,6 +46,34 @@ export async function getGuardian(guardianId: string): Promise<GuardianDetail> {
   return unwrap(
     await supabase.rpc('people_get_guardian', { p_guardian_id: guardianId }),
   ) as GuardianDetail;
+}
+
+export async function listMyGuardianScheduleContexts(): Promise<StudentScheduleContext[]> {
+  return unwrap<StudentScheduleContext[]>(
+    await supabase.rpc('people_list_my_guardian_schedule_contexts'),
+  );
+}
+
+export async function listGuardianAccountCandidates(
+  guardianId: string,
+): Promise<GuardianAccountCandidate[]> {
+  return unwrap(
+    await supabase.rpc('people_list_guardian_account_candidates', {
+      p_guardian_id: guardianId,
+    }),
+  ) as GuardianAccountCandidate[];
+}
+
+export async function setGuardianAccount(args: {
+  guardianId: string;
+  profileId: string | null;
+}): Promise<void> {
+  unwrap(
+    await supabase.rpc('people_set_guardian_account', {
+      p_guardian_id: args.guardianId,
+      p_profile_id: args.profileId,
+    }),
+  );
 }
 
 export async function createGuardian(payload: CreateGuardianPayload): Promise<string> {

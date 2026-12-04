@@ -46,6 +46,17 @@ begin
     where schemaname='public' and tablename='identity_profiles' and rowsecurity = true) then
     raise exception 'RLS not enabled on identity_profiles';
   end if;
+  if not has_table_privilege('authenticated', 'public.school_profile', 'select') then
+    raise exception 'Authenticated users are missing school profile read grant';
+  end if;
+  if not exists (
+    select 1 from pg_policies
+    where schemaname = 'public'
+      and tablename = 'school_profile'
+      and policyname = 'school_profile_read'
+  ) then
+    raise exception 'school_profile_read policy missing';
+  end if;
 
   -- 4. RPCs present
   select count(*) into v_count

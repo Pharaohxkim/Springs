@@ -6,6 +6,8 @@ export type {
   StudentGender,
   StudentListItem,
   StudentDetail,
+  StudentAccountCandidate,
+  StudentScheduleContext,
   StudentListPage,
   StudentAddress,
   StudentCurrentStream,
@@ -22,6 +24,7 @@ export type {
   GuardianListItem,
   GuardianListPage,
   GuardianDetail,
+  GuardianAccountCandidate,
   GuardianLinkedStudent,
   GuardianLink,
   GuardianSearchResult,
@@ -48,6 +51,9 @@ export {
 
 export {
   useStudent,
+  useMyStudentScheduleContext,
+  useStudentAccountCandidates,
+  useSetStudentAccount,
   useStudentHistory,
   useStudentsInfinite,
   useStudentOverviewCounts,
@@ -56,6 +62,9 @@ export {
 
 export {
   useGuardian,
+  useMyGuardianScheduleContexts,
+  useGuardianAccountCandidates,
+  useSetGuardianAccount,
   useStudentGuardians,
   useStudentSiblings,
 } from './hooks';

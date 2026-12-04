@@ -58,4 +58,22 @@ describe('CalendarGrid', () => {
 
     expect(screen.getByRole('button', { name: '2025-01-01, 0 events' })).toBeDisabled();
   });
+
+  it('marks the selected date in the calendar', () => {
+    render(
+      <CalendarGrid
+        year={2025}
+        month={0}
+        events={[]}
+        selectedDate="2025-01-15"
+        onDayClick={vi.fn()}
+        onEventClick={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: '2025-01-15, 0 events' })).toHaveAttribute(
+      'aria-current',
+      'date',
+    );
+  });
 });

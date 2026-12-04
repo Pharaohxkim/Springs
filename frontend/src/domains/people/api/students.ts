@@ -4,6 +4,8 @@ import type {
   BulkTransferResult,
   CreateStudentPayload,
   HistoryEntry,
+  StudentAccountCandidate,
+  StudentScheduleContext,
   StudentDetail,
   StudentListPage,
   UpdateStudentPatch,
@@ -77,6 +79,34 @@ export async function getStudent(studentId: string): Promise<StudentDetail> {
   return unwrap(
     await supabase.rpc('people_get_student', { p_student_id: studentId }),
   ) as StudentDetail;
+}
+
+export async function getMyStudentScheduleContext(): Promise<StudentScheduleContext | null> {
+  return unwrap<StudentScheduleContext | null>(
+    await supabase.rpc('people_get_my_student_schedule_context'),
+  );
+}
+
+export async function listStudentAccountCandidates(
+  studentId: string,
+): Promise<StudentAccountCandidate[]> {
+  return unwrap(
+    await supabase.rpc('people_list_student_account_candidates', {
+      p_student_id: studentId,
+    }),
+  ) as StudentAccountCandidate[];
+}
+
+export async function setStudentAccount(args: {
+  studentId: string;
+  profileId: string | null;
+}): Promise<void> {
+  unwrap(
+    await supabase.rpc('people_set_student_account', {
+      p_student_id: args.studentId,
+      p_profile_id: args.profileId,
+    }),
+  );
 }
 
 export async function getStudentHistory(studentId: string): Promise<HistoryEntry[]> {

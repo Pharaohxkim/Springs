@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import { useBoot } from '@/foundation/boot';
 import { TooltipProvider } from '@/foundation/design';
@@ -19,13 +19,14 @@ export function AppShell() {
   const { signOut } = useBoot();
   const registerDevice = useRegisterDevice();
   const toast = useToast();
+  const [deviceRegistered, setDeviceRegistered] = useState(false);
 
   const handleRevoked = useCallback(() => {
     void signOut();
   }, [signOut]);
 
   useSessionGuard(handleRevoked);
-  useSessionHeartbeat(handleRevoked);
+  useSessionHeartbeat(handleRevoked, deviceRegistered);
   usePermissionRealtimeSync();
   useFeatureFlagsRealtimeSync();
   useRegisterPushToken();
@@ -34,7 +35,7 @@ export function AppShell() {
     onNew: (n) => {
       toast.notify({
         title: n.title,
-        description: n.body ?? undefined,
+        ...(n.body ? { description: n.body } : {}),
         tone: n.kind === 'success' ? 'success' : n.kind === 'danger' ? 'error' : 'info',
       });
     },
@@ -44,6 +45,13 @@ export function AppShell() {
     registerDevice.mutate({
       label: `${detectDeviceKind()} · ${getOrCreateDeviceId().slice(0, 6)}`,
       capabilities: {},
+    }, {
+      onSuccess: () => {
+        setDeviceRegistered(true);
+      },
+      onError: (error: Error) => {
+        toast.error('Device registration failed', error.message);
+      },
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

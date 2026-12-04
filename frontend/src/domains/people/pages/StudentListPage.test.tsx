@@ -9,8 +9,11 @@ import StudentListPage from './StudentListPage';
 const studentQueryState = vi.hoisted(() => ({
   hasNextPage: false,
   isFetchNextPageError: false,
+  isEmpty: false,
+  isLoading: false,
   fetchNextPage: vi.fn(),
 }));
+const permissionState = vi.hoisted(() => ({ canReadProfile: true }));
 
 vi.mock('@/domains/academic', () => ({
   useCurrentAcademicContext: () => ({ year: null }),
@@ -38,6 +41,10 @@ vi.mock('@/domains/_shared/ui', () => ({
 
 vi.mock('@/foundation/permissions', () => ({
   Can: ({ children }: { children: ReactNode }) => <>{children}</>,
+  useCan: (permission: string) => ({
+    allowed: permission !== 'people.student.profile.read' || permissionState.canReadProfile,
+    loading: false,
+  }),
 }));
 
 vi.mock('@/foundation/session/useMyScope', () => ({
@@ -47,6 +54,8 @@ vi.mock('@/foundation/session/useMyScope', () => ({
       is_scoped: false,
       is_self_only: false,
       stream_ids: [],
+      class_teacher_stream_ids: [],
+      subject_teacher_stream_ids: [],
       student_ids: [],
       subject_ids: [],
       staff_record_id: null,
@@ -67,11 +76,11 @@ vi.mock('../hooks', () => ({
     refetch: vi.fn(),
   }),
   useStudentsInfinite: () => ({
-    data: {
+    data: studentQueryState.isLoading ? undefined : {
       pages: [
         {
           total: 1,
-          items: [
+          items: studentQueryState.isEmpty ? [] : [
             {
               id: 'student-1',
               admission_number: 'SSA-2026-001',
@@ -96,7 +105,7 @@ vi.mock('../hooks', () => ({
         },
       ],
     },
-    isLoading: false,
+    isLoading: studentQueryState.isLoading,
     isFetching: false,
     isError: false,
     hasNextPage: studentQueryState.hasNextPage,
@@ -123,6 +132,24 @@ describe('StudentListPage desktop preview', () => {
     vi.clearAllMocks();
     studentQueryState.hasNextPage = false;
     studentQueryState.isFetchNextPageError = false;
+    studentQueryState.isEmpty = false;
+    studentQueryState.isLoading = false;
+    permissionState.canReadProfile = true;
+  });
+
+  it('does not show a zero count while the initial list request is loading', () => {
+    studentQueryState.isLoading = true;
+
+    render(
+      <TooltipProvider>
+        <MemoryRouter>
+          <StudentListPage />
+        </MemoryRouter>
+      </TooltipProvider>,
+    );
+
+    expect(screen.getByText('Loading students...')).toBeInTheDocument();
+    expect(screen.queryByText('0 students')).not.toBeInTheDocument();
   });
 
   it('starts with the full table and returns focus to the row after closing the preview', async () => {
@@ -198,5 +225,23 @@ describe('StudentListPage desktop preview', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Retry loading students' }));
     expect(studentQueryState.fetchNextPage).toHaveBeenCalledOnce();
+  });
+
+  it('uses a scoped empty state for teachers without profile access', () => {
+    studentQueryState.isEmpty = true;
+    permissionState.canReadProfile = false;
+
+    render(
+      <TooltipProvider>
+        <MemoryRouter>
+          <StudentListPage />
+        </MemoryRouter>
+      </TooltipProvider>,
+    );
+
+    expect(screen.getByText('No students in your scope')).toBeInTheDocument();
+    expect(
+      screen.getByText('No students currently appear in your assigned stream scope.'),
+    ).toBeInTheDocument();
   });
 });

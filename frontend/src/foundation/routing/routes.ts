@@ -230,7 +230,7 @@ export const ROUTES: RouteMeta[] = [
   {
     path: '/people/students/:id',
     label: 'Student',
-    permission: 'people.student.read',
+    permission: 'people.student.profile.read',
     nav: 'hidden',
     component: lazy(() => import('@/domains/people/pages/StudentDetailPage')),
     parentPath: '/people/students',
@@ -247,7 +247,7 @@ export const ROUTES: RouteMeta[] = [
   {
     path: '/people/students/:id/id-card',
     label: 'ID card',
-    permission: 'people.student.read',
+    permission: 'people.student.profile.read',
     nav: 'hidden',
     component: lazy(() => import('@/domains/people/pages/StudentIdCardPage')),
     parentPath: '/people/students',
@@ -255,7 +255,7 @@ export const ROUTES: RouteMeta[] = [
   {
     path: '/people/alumni',
     label: 'Alumni',
-    permission: 'people.student.read',
+    permission: 'people.student.profile.read',
     nav: 'hidden',
     component: lazy(() => import('@/domains/people/pages/AlumniPage')),
     parentPath: '/people',
@@ -419,7 +419,7 @@ export const ROUTES: RouteMeta[] = [
   {
     path: '/teaching/timetable',
     label: 'Timetable',
-    permission: 'teaching.timetable.read',
+    permission: 'teaching.timetable.read_all',
     nav: 'hidden',
     component: lazy(() => import('@/domains/teaching/pages/admin/TimetableLandingPage')),
     parentPath: '/teaching/subjects',
@@ -427,7 +427,7 @@ export const ROUTES: RouteMeta[] = [
   {
     path: '/teaching/timetable/templates',
     label: 'Templates',
-    permission: 'teaching.timetable.read',
+    permission: 'teaching.timetable.read_all',
     nav: 'hidden',
     component: lazy(() => import('@/domains/teaching/pages/admin/TemplatesListPage')),
     parentPath: '/teaching/timetable',
@@ -435,7 +435,7 @@ export const ROUTES: RouteMeta[] = [
   {
     path: '/teaching/timetable/templates/:id',
     label: 'Template',
-    permission: 'teaching.timetable.read',
+    permission: 'teaching.timetable.read_all',
     nav: 'hidden',
     component: lazy(() => import('@/domains/teaching/pages/admin/TemplateEditorPage')),
     parentPath: '/teaching/timetable/templates',
@@ -444,7 +444,7 @@ export const ROUTES: RouteMeta[] = [
   {
     path: '/teaching/timetable/rooms',
     label: 'Rooms',
-    permission: 'teaching.timetable.read',
+    permission: 'teaching.timetable.read_all',
     nav: 'hidden',
     component: lazy(() => import('@/domains/teaching/pages/admin/RoomsListPage')),
     parentPath: '/teaching/timetable',
@@ -452,12 +452,38 @@ export const ROUTES: RouteMeta[] = [
   {
     path: '/teaching/timetable/stream/:id',
     label: 'Stream timetable',
-    permission: 'teaching.timetable.read',
+    permission: 'teaching.timetable.amend',
     nav: 'hidden',
-    component: lazy(() => import('@/domains/teaching/pages/admin/StreamTimetableEditorPage')),
+    component: lazy(() => import('@/domains/teaching/pages/StreamTimetableEntryPage')),
     parentPath: '/teaching/timetable',
     resolveCrumb: (params) => params.id ? `Stream ${params.id.slice(0, 8)}` : 'Stream',
   },
+  {
+    path: '/teaching/timetable/view/:id',
+    label: 'Stream timetable',
+    permission: 'teaching.timetable.read',
+    nav: 'hidden',
+    component: lazy(() => import('@/domains/teaching/pages/shared/StreamTimetableViewPage')),
+    parentPath: '/teaching/timetable',
+    resolveCrumb: (params) => params.id ? `Stream ${params.id.slice(0, 8)}` : 'Stream',
+  },
+  {
+    path: '/teaching/timetable/me',
+    label: 'My timetable',
+    permission: 'teaching.timetable.read',
+    nav: 'hidden',
+    component: lazy(() => import('@/domains/teaching/pages/shared/MyTimetablePage')),
+    parentPath: '/teaching',
+  },
+  {
+    path: '/teaching/timetable/teacher/:id',
+    label: 'Teacher timetable',
+    permission: 'teaching.workload.read_all',
+    nav: 'hidden',
+    component: lazy(() => import('@/domains/teaching/pages/admin/TeacherTimetableViewPage')),
+    parentPath: '/teaching/timetable',
+    resolveCrumb: (params) => params.id ? `Teacher ${params.id.slice(0, 8)}` : 'Teacher',
+  },  
 
   {
     path: '/_smoke',

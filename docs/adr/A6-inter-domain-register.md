@@ -59,7 +59,7 @@ where the dependency closes.
 |---|---|---|---|
 | D-01 | `promotion_log.student_id` FK to `students` | 1 → 2 | Domain 2 freeze (additive migration) |
 | D-02 | Guardian search read (`searchGuardians`) | 2 → 2 | **Resolved at Domain 2 Part 2.2 freeze** — `people_search_guardians` |
-| D-03 | `students.profile_id` for student self-access | 2 → 2 | Domain 2 freeze |
+| D-03 | `students.profile_id` and the Identity account link for student self-access | 0 ↔ 2 | **Resolved at Domain 2 v1.1.2** — migration `0030` adds exact-email/Student-role linking |
 | D-04 | `is_exam_period()` in Domain 5 reads `exams` | 5 → 4 | Domain 5 start; if 5 ships first, stub returns false and is wired at D-04 resolution |
 | D-05 | Report-card attendance summary read | 4 ← 5 | Domain 5 freeze (Domain 5 exposes the read) |
 | D-06 | Report-card hooks exported | 4 → public | Domain 4 freeze (additive) |
@@ -87,7 +87,7 @@ where the dependency closes.
 | D-28 | Supplementary `poolBreakdown` read by Domain 10 | 10 → 6 | Domain 10 start |
 | D-29 | School settings read by Domain 7 (bank account future move) | 7 ← 11 | Domain 11 freeze |
 | D-30 | School settings read by Domain 8 (channel defaults) | 8 ← 11 | Domain 11 freeze |
-| D-31 | `useUserLookup` name resolution | all → 0 | **Resolved at Domain 0 freeze** — exported from `domains/identity/index.ts` |
+| D-31 | Identity user lookup/list APIs (`useUserLookup`, `useUsers`) and name resolution | all → 0 | **Resolved at Domain 0 freeze** — exported from `domains/identity/index.ts` |
 | D-32 | `SUB_ROLES` constant consumed by Domain 2 staff create | 2 → 0 | **Resolved at Domain 0 freeze** |
 | D-33 | `school_profile` table for branded documents and defaults | 7, 8, 11 → 0 | **Resolved at Domain 0 freeze** — `identity_get_school_profile` / `useSchoolProfile` |
 | D-34 | JWT-minting impersonation upgrade | 0 internal | v1.1 (read-only preview ships in v1.0) |
@@ -113,13 +113,14 @@ where the dependency closes.
 
 | D-56 | `teaching_events` pg_notify channel | 4/5/8 → 3 | **Resolved at Domain 3 Part 3.1 freeze** |
 | D-54 | `teaching_allocations` read by Domain 4/5 for ownership | 4/5 → 3 | **Resolved at Domain 3 Part 3.2B freeze** |
-| D-55 | `timetable_slots` read by Domain 4/5 for exam/register timing | 4/5 → 3 | Domain 3 Part 3.3B freeze |
+| D-55 | `timetable_slots` read by Domain 4/5 for exam/register timing | 4/5 → 3 | **Resolved at Domain 3 Part 3.3B freeze** |
 | D-57 | `teaching_list_subjects_for_stream` helper | 4/5 → 3 | **No longer needed at Domain 3 Part 3.2B** — `teaching_get_stream_allocation_summary` covers this |
-| D-58 | `teaching_get_teacher_timetable` helper | 4/5 → 3 | Domain 3 Part 3.3B freeze |
+| D-58 | `teaching_get_teacher_timetable` helper | 3 internal | **Resolved at Domain 3 Part 3.3B freeze** |
 | D-59 | `teaching_profile_is_teaching` helper for user slot gating | 2 internal | **Resolved at Domain 3 Part 3.2B freeze** |
 | D-60 | `substitute.created` / `substitute.deleted` events on `teaching_events` | 8 → 3 | **Resolved at Domain 3 Part 3.2B freeze** |
 | D-61 | `timetable.published` / `timetable.draft_generated` events on `teaching_events` | 4/5/8 → 3 | **Resolved at Domain 3 Part 3.3A freeze** |
-
+| D-62 | Guardian record ↔ accepted Identity account link for Domain 3 self timetable | 0 ↔ 2 → 3 | **Resolved at Domain 2 v1.1.2** — migration `0030` matches by contact email and requires Guardian role |
+| D-63 | Teaching student/guardian home views use People-owned, self-scoped schedule context APIs rather than direct table reads | 3 → 2 | **Resolved at Domain 3 v1.0.1** — migration `0031` adds the Domain 2 RPCs |
 ## Test fixture entries (T-series)
 
 The v1 freeze docs flagged several RLS tests as "deferred — run once a

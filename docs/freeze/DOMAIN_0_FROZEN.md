@@ -89,11 +89,12 @@ foundation-owned.
 
 ## What Domain X inherits
 
-- **Domain 1 (Academic):** no dependency on Domain 0's schema; uses
-  `<Can>` for identity-gated actions only.
+- **Domain 1 (Academic):** uses the public `useUsers` API to select active
+  `class_teacher` accounts for streams, plus `<Can>` for identity-gated
+  actions. It does not import Domain 0 internals.
 - **Domain 2 (People):** `SUB_ROLES`, `subRolesFor` (D-09, D-32). Staff
-  creation form reads `SUB_ROLES.staff.values`. Student/guardian account
-  creation calls `identity_invite_user`.
+  creation form reads `SUB_ROLES.staff.values`. Student and guardian records
+  link accepted accounts only when email and active role match (D-03, D-62).
 - **Domain 3–6:** no direct dependency.
 - **Domain 7 (Finance):** `useSchoolProfile` for currency / bank account
   defaults (D-33). `SUB_ROLES.bursar` for accounts vs. procurement
@@ -129,7 +130,9 @@ foundation-owned.
 
 ## Downstream consumers of this domain
 
-- Domain 2 — `SUB_ROLES`, `subRolesFor`, `identity_invite_user`.
+- Domain 1 — `useUsers` for class-teacher assignment.
+- Domain 2 — `SUB_ROLES`, `subRolesFor`, `identity_invite_user`, and
+  accepted account lookup through the public `useUsers` API.
 - Domain 7 — `useSchoolProfile`, `SUB_ROLES.bursar`.
 - Domain 8 — `useSchoolProfile`.
 - Domain 11 — `useSchoolProfile`.

@@ -7,7 +7,7 @@ import {
   PageHeader, Button, StampBadge, IconButton, ContextMenu,
   Skeleton, EmptyState, Separator, useToast, cn,
 } from '@/foundation/design';
-import { Can } from '@/foundation/permissions';
+import { Can, useCan } from '@/foundation/permissions';
 import { PageWrapper } from '@/domains/_shared/ui';
 import { useStreamAllocationSummary, useCreateAllocation, useUpdateAllocation, useSetAllocationActive, useBulkAllocate } from '../../hooks';
 import { AllocationTeacherPicker } from '../../components/allocation/AllocationTeacherPicker';
@@ -18,6 +18,7 @@ export default function StreamAllocationEditorPage() {
   const { id } = useParams<{ id: string }>();
   const nav = useNavigate();
   const toast = useToast();
+  const { allowed: canManage } = useCan('teaching.allocation.manage');
   const { data, isLoading, error, refetch } = useStreamAllocationSummary(id);
   const create = useCreateAllocation();
   const update = useUpdateAllocation();
@@ -164,7 +165,7 @@ export default function StreamAllocationEditorPage() {
                     </div>
                   </td>
                   <td className="px-4 py-3">
-                    {assigned ? (
+                    {canManage && assigned ? (
                       <AllocationTeacherPicker
                         value={subj.teacher_profile_id}
                         onChange={(profileId) => {
@@ -182,7 +183,7 @@ export default function StreamAllocationEditorPage() {
                         disabled={yearLocked}
                         projectedAdditionalPeriods={subj.periods_per_week ?? undefined}
                       />
-                    ) : (
+                    ) : canManage ? (
                       <AllocationTeacherPicker
                         value={null}
                         onChange={(profileId) => {
@@ -205,13 +206,17 @@ export default function StreamAllocationEditorPage() {
                         disabled={yearLocked}
                         projectedAdditionalPeriods={subj.suggested_periods}
                       />
+                    ) : (
+                      <span className="text-small text-ink">
+                        {subj.teacher_name ?? '—'}
+                      </span>
                     )}
                   </td>
                   <td className="px-4 py-3 text-right text-small tabular-nums text-ink-muted">
                     {subj.suggested_periods}
                   </td>
                   <td className="px-4 py-3 text-right">
-                    {assigned ? (
+                    {assigned && canManage ? (
                       <input
                         type="number"
                         min={1}
@@ -237,6 +242,10 @@ export default function StreamAllocationEditorPage() {
                             : 'border-line-input',
                         )}
                       />
+                    ) : assigned ? (
+                      <span className="text-small tabular-nums text-ink">
+                        {subj.periods_per_week ?? '—'}
+                      </span>
                     ) : (
                       <span className="text-caption text-ink-muted tabular-nums">—</span>
                     )}
@@ -249,7 +258,7 @@ export default function StreamAllocationEditorPage() {
                     )}
                   </td>
                   <td className="px-4 py-3 text-right">
-                    {assigned ? (
+                    {assigned && canManage ? (
                       <ContextMenu
                         trigger={
                           <IconButton aria-label="Actions" size="sm">
@@ -283,8 +292,9 @@ export default function StreamAllocationEditorPage() {
       </div>
 
       <div className="mt-8 text-caption text-ink-muted">
-        Assigning a teacher here creates an allocation. The suggested period count
-        comes from the subject's grade assignment; you can override it.
+        {canManage
+          ? "Assigning a teacher here creates an allocation. The suggested period count comes from the subject's grade assignment; you can override it."
+          : 'This is a read-only view of your allocations in this stream. Contact an administrator to request changes.'}
       </div>
 
       <BulkAllocateDrawer

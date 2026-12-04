@@ -9,6 +9,8 @@ export interface StudentRowProps {
   student: StudentListItem;
   selected: boolean;
   active: boolean;
+  canReadProfile: boolean;
+  canReadMedical: boolean;
   onToggleSelected: () => void;
   onActivate: () => void;
   buttonRef?: Ref<HTMLButtonElement>;
@@ -19,6 +21,8 @@ export function StudentRow({
   student,
   selected,
   active,
+  canReadProfile,
+  canReadMedical,
   onToggleSelected,
   onActivate,
   buttonRef,
@@ -66,13 +70,18 @@ export function StudentRow({
           'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]',
         )}
       >
-        <Avatar name={student.full_name} seed={student.id} src={student.photo_url} size={40} />
+        <Avatar
+          name={student.full_name}
+          seed={student.id}
+          src={canReadProfile ? student.photo_url : null}
+          size={40}
+        />
         <div className="flex-1 min-w-0">
           <div className="flex items-center justify-between gap-2">
             <span className="text-small font-medium text-ink truncate">{student.full_name}</span>
             <span className="flex shrink-0 items-center gap-1.5">
               <StudentStatusBadge status={student.status} />
-              {student.medical_alert ? <MedicalAlertBadge compact /> : null}
+              {canReadMedical && student.medical_alert ? <MedicalAlertBadge compact /> : null}
             </span>
           </div>
           <div className="mt-1 flex min-w-0 items-center gap-2 text-caption text-ink-muted">
@@ -83,7 +92,7 @@ export function StudentRow({
             </span>
           </div>
         </div>
-        {layout === 'card' ? (
+        {layout === 'card' && canReadProfile && student.age !== null ? (
           <span className="shrink-0 rounded-sm bg-paper-sunk px-2 py-1 text-caption text-ink-muted tabular-nums">
             {student.age}y
           </span>

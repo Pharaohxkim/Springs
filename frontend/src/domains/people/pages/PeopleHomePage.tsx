@@ -20,6 +20,7 @@ import { listGuardians } from '../api/guardians';
 
 export default function PeopleHomePage() {
   const { allowed: canReadStudents } = useCan('people.student.read');
+  const { allowed: canReadStudentProfiles } = useCan('people.student.profile.read');
   const { allowed: canReadGuardians } = useCan('people.guardian.read');
   const { allowed: canReadStaff } = useCan('people.staff.read');
   const { scope, isLoading: scopeLoading, error: scopeError, refetch: refetchScope } = useMyScope();
@@ -35,7 +36,7 @@ export default function PeopleHomePage() {
   const alumniCount = useQuery({
     queryKey: ['people', 'alumni', 'count', scope?.stream_ids, scope?.student_ids],
     queryFn: () => listAlumni({ limit: 1, offset: 0 }),
-    enabled: canReadStudents && scope !== null,
+    enabled: canReadStudentProfiles && scope !== null,
     staleTime: 60_000,
   });
 
@@ -67,15 +68,19 @@ export default function PeopleHomePage() {
             description: 'Active and suspended in your scope',
             unavailable: scopeUnavailable || currentStudentsCount.isError,
           },
-          {
-            label: 'Alumni',
-            value: alumniCount.data?.total,
-            loading: scopeLoading || alumniCount.isLoading,
-            href: '/people/alumni',
-            icon: GraduationCapIcon,
-            description: 'Former students in your scope',
-            unavailable: scopeUnavailable || alumniCount.isError,
-          },
+          ...(canReadStudentProfiles
+            ? [
+                {
+                  label: 'Alumni',
+                  value: alumniCount.data?.total,
+                  loading: scopeLoading || alumniCount.isLoading,
+                  href: '/people/alumni',
+                  icon: GraduationCapIcon,
+                  description: 'Former students in your scope',
+                  unavailable: scopeUnavailable || alumniCount.isError,
+                },
+              ]
+            : []),
         ]
       : []),
     ...(canReadGuardians
@@ -107,7 +112,8 @@ export default function PeopleHomePage() {
   ];
   const countError =
     scopeError ??
-    (canReadStudents ? (currentStudentsCount.error ?? alumniCount.error) : null) ??
+    (canReadStudents ? currentStudentsCount.error : null) ??
+    (canReadStudentProfiles ? alumniCount.error : null) ??
     (canReadGuardians ? guardiansCount.error : null) ??
     (canReadStaff ? staffCount.error : null) ??
     null;
@@ -152,7 +158,8 @@ export default function PeopleHomePage() {
           message={countError.message || 'Check your connection and try again.'}
           onRetry={() => {
             void Promise.all([
-              ...(canReadStudents ? [currentStudentsCount.refetch(), alumniCount.refetch()] : []),
+              ...(canReadStudents ? [currentStudentsCount.refetch()] : []),
+              ...(canReadStudentProfiles ? [alumniCount.refetch()] : []),
               ...(canReadGuardians ? [guardiansCount.refetch()] : []),
               ...(canReadStaff ? [staffCount.refetch()] : []),
               refetchScope(),

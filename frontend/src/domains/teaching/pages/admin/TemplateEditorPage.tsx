@@ -4,7 +4,7 @@ import { Pencil, Star } from '@phosphor-icons/react';
 import {
   PageHeader, Button, StampBadge, Skeleton, EmptyState, useToast,
 } from '@/foundation/design';
-import { Can } from '@/foundation/permissions';
+import { Can, useCan } from '@/foundation/permissions';
 import { PageWrapper } from '@/domains/_shared/ui';
 import { useTimetableTemplate, useSetDefaultTemplate, useTimetableTemplates } from '../../hooks';
 import { TemplatePeriodsEditor } from '../../components/timetable/TemplatePeriodsEditor';
@@ -14,6 +14,7 @@ export default function TemplateEditorPage() {
   const { id } = useParams<{ id: string }>();
   const nav = useNavigate();
   const toast = useToast();
+  const { allowed: canAmend } = useCan('teaching.timetable.amend');
   const { data, isLoading, error } = useTimetableTemplate(id);
   const templates = useTimetableTemplates();
   const setDefault = useSetDefaultTemplate();
@@ -86,10 +87,10 @@ export default function TemplateEditorPage() {
         }
       />
 
-      <TemplatePeriodsEditor template={data} />
+      <TemplatePeriodsEditor template={data} readonly={!canAmend} />
 
       <TemplateFormDrawer
-        open={editOpen}
+        open={canAmend && editOpen}
         onClose={() => setEditOpen(false)}
         existing={data}
       />

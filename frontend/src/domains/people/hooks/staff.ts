@@ -43,6 +43,14 @@ export function useStaff(staffId: string | undefined) {
   });
 }
 
+export function useMyStaffRecord() {
+  return useQuery<StaffDetail | null>({
+    queryKey: ['people', 'my-staff-record'],
+    queryFn: () => api.getMyStaffRecord(),
+    staleTime: 30_000,
+  });
+}
+
 export function useStaffDepartments() {
   return useQuery<string[]>({
     queryKey: ['people', 'staff-departments'],

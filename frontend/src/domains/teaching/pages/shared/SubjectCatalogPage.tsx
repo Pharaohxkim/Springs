@@ -2,11 +2,13 @@ import { useMemo, useState } from 'react';
 import { BookOpen } from '@phosphor-icons/react';
 import { PageHeader, Select, StampBadge, EmptyState, Skeleton, cn } from '@/foundation/design';
 import { PageWrapper, SearchInput } from '@/domains/_shared/ui';
+import { useCan } from '@/foundation/permissions';
 import { useGrades } from '@/domains/academic';
 import { useSubjects } from '../../hooks';
 import { bandForSequence } from '../../constants';
 
 export default function SubjectCatalogPage() {
+  const { allowed: canReadAll } = useCan('teaching.subject.read_all');
   const [search, setSearch] = useState('');
   const [gradeId, setGradeId] = useState('');
   const grades = useGrades();
@@ -29,8 +31,12 @@ export default function SubjectCatalogPage() {
   return (
     <PageWrapper size="wide">
       <PageHeader
-        title="Subject catalog"
-        subtitle="The full set of subjects taught at the school."
+        title={canReadAll ? 'Subject catalog' : 'My subjects'}
+        subtitle={
+          canReadAll
+            ? 'The full set of subjects taught at the school.'
+            : 'Subjects allocated to your teaching.'
+        }
         breadcrumb={[{ label: 'Home', to: '/' }, { label: 'Teaching' }, { label: 'Catalog' }]}
       />
 

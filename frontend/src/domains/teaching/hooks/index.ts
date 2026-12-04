@@ -109,3 +109,4 @@ export * from './allocations';
 export * from './substitutes';
 export * from './workload';
 export * from './timetable';
+export * from './timetable-views';

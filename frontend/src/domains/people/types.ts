@@ -23,12 +23,12 @@ export interface StudentListItem {
   full_name: string;
   first_name: string;
   last_name: string;
-  date_of_birth: string;
-  age: number;
-  gender: StudentGender;
+  date_of_birth: string | null;
+  age: number | null;
+  gender: StudentGender | null;
   photo_url: string | null;
   status: StudentStatus;
-  enrolled_on: string;
+  enrolled_on: string | null;
   exited_on: string | null;
   exit_reason: string | null;
   medical_alert: boolean;
@@ -54,8 +54,21 @@ export interface StudentCurrentStream {
   year_name: string;
 }
 
+export interface StudentScheduleContext {
+  student_id: string;
+  student_name: string;
+  stream_id: string | null;
+  stream_name: string | null;
+  grade_name: string | null;
+  year_id: string | null;
+  year_name: string | null;
+}
+
 export interface StudentDetail {
   id: string;
+  profile_id: string | null;
+  account_full_name: string | null;
+  account_email: string | null;
   admission_number: string;
   first_name: string;
   last_name: string;
@@ -196,6 +209,9 @@ export interface GuardianLinkedStudent {
 
 export interface GuardianDetail {
   id: string;
+  profile_id: string | null;
+  account_full_name: string | null;
+  account_email: string | null;
   full_name: string;
   relationship_default: string | null;
   primary_phone: string;
@@ -209,6 +225,18 @@ export interface GuardianDetail {
   linked_students: GuardianLinkedStudent[];
   created_at: string;
   updated_at: string;
+}
+
+export interface GuardianAccountCandidate {
+  profile_id: string;
+  full_name: string;
+  email: string;
+}
+
+export interface StudentAccountCandidate {
+  profile_id: string;
+  full_name: string;
+  email: string;
 }
 
 export interface GuardianLink {

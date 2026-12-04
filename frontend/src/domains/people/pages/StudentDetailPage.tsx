@@ -20,7 +20,7 @@ import {
   EmptyState,
   ErrorState,
 } from '@/foundation/design';
-import { Can } from '@/foundation/permissions';
+import { Can, useCan } from '@/foundation/permissions';
 import { DetailSlots } from '@/foundation/slots';
 import { PageWrapper, DetailLayout, useKeyboardShortcuts } from '@/domains/_shared/ui';
 import { useStudent } from '../hooks';
@@ -31,6 +31,7 @@ import { TransferDrawer } from '../components/TransferDrawer';
 import { ChangeStatusDrawer } from '../components/ChangeStatusDrawer';
 import { GuardiansTab } from '../components/GuardiansTab';
 import { SiblingsSection } from '../components/SiblingsSection';
+import { StudentAccountSection } from '../components/StudentAccountSection';
 import { formatStreamLabel, formatStreamName, GENDER_LABELS } from '../constants';
 
 type Tab = 'overview' | 'guardians' | 'history';
@@ -44,13 +45,18 @@ export default function StudentDetailPage() {
   const nav = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { data, isLoading, error, refetch } = useStudent(id);
+  const { allowed: canReadMedical } = useCan('people.student.medical.read');
+  const { allowed: canReadGuardians } = useCan('people.guardian.read');
 
   const profileHeaderRef = useRef<HTMLElement | null>(null);
   const [compactHeader, setCompactHeader] = useState(false);
   const [transferOpen, setTransferOpen] = useState(false);
   const [statusOpen, setStatusOpen] = useState(false);
   const requestedTab = searchParams.get('section');
-  const tab: Tab = isTab(requestedTab) ? requestedTab : 'overview';
+  const tab: Tab =
+    isTab(requestedTab) && (requestedTab !== 'guardians' || canReadGuardians)
+      ? requestedTab
+      : 'overview';
 
   function setTab(nextTab: Tab) {
     setSearchParams((current) => {
@@ -93,7 +99,7 @@ export default function StudentDetailPage() {
       if (id) window.open(`/people/students/${id}/id-card`, '_blank');
     },
     t: () => {
-      setTab('guardians');
+      if (canReadGuardians) setTab('guardians');
     },
   });
 
@@ -184,7 +190,9 @@ export default function StudentDetailPage() {
                 {data.full_name}
               </h1>
               <StudentStatusBadge status={data.status} onDarkSurface />
-              {data.medical_alert ? <MedicalAlertBadge onDarkSurface /> : null}
+              {canReadMedical && data.medical_alert ? (
+                <MedicalAlertBadge onDarkSurface />
+              ) : null}
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-small text-ink-inverse/85">
               <span className="rounded-sm bg-paper-raised/10 px-2 py-1 font-mono text-caption tabular-nums text-ink-inverse">
@@ -265,6 +273,15 @@ export default function StudentDetailPage() {
         hideSidebarOnMobile
         main={
           <>
+            <Can permission="people.student.account_link">
+              <StudentAccountSection
+                studentId={data.id}
+                studentEmail={data.email}
+                profileId={data.profile_id}
+                accountFullName={data.account_full_name}
+                accountEmail={data.account_email}
+              />
+            </Can>
             <div className="sticky top-0 z-20 -mx-4 px-4 pb-2 pt-2 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0">
               <div className="overflow-hidden rounded-md border border-line bg-paper-raised/95 shadow-elev1 backdrop-blur-sm">
                 <div
@@ -337,28 +354,31 @@ export default function StudentDetailPage() {
                       { id: 'guardians', label: 'Guardians', Icon: UsersThreeIcon },
                       { id: 'history', label: 'History', Icon: ClockCounterClockwiseIcon },
                     ] as const
-                  ).map(({ id: tabId, label, Icon }) => (
-                    <button
-                      key={tabId}
-                      type="button"
-                      role="tab"
-                      id={`student-detail-tab-${tabId}`}
-                      aria-controls="student-detail-tabpanel"
-                      aria-selected={tab === tabId}
-                      tabIndex={tab === tabId ? 0 : -1}
-                      onClick={() => {
-                        setTab(tabId);
-                      }}
-                      className={`inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-pill px-3 text-small font-medium transition-colors duration-fast press focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--focus-ring)] sm:flex-none sm:px-4 ${
-                        tab === tabId
-                          ? 'bg-petrol text-ink-inverse shadow-elev1'
-                          : 'text-ink-muted hover:bg-paper-sunk hover:text-ink'
-                      }`}
-                    >
-                      <Icon size={16} weight={tab === tabId ? 'fill' : 'regular'} />
-                      {label}
-                    </button>
-                  ))}
+                  ).map(({ id: tabId, label, Icon }) => {
+                    if (tabId === 'guardians' && !canReadGuardians) return null;
+                    return (
+                      <button
+                        key={tabId}
+                        type="button"
+                        role="tab"
+                        id={`student-detail-tab-${tabId}`}
+                        aria-controls="student-detail-tabpanel"
+                        aria-selected={tab === tabId}
+                        tabIndex={tab === tabId ? 0 : -1}
+                        onClick={() => {
+                          setTab(tabId);
+                        }}
+                        className={`inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-pill px-3 text-small font-medium transition-colors duration-fast press focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--focus-ring)] sm:flex-none sm:px-4 ${
+                          tab === tabId
+                            ? 'bg-petrol text-ink-inverse shadow-elev1'
+                            : 'text-ink-muted hover:bg-paper-sunk hover:text-ink'
+                        }`}
+                      >
+                        <Icon size={16} weight={tab === tabId ? 'fill' : 'regular'} />
+                        {label}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             </div>
@@ -483,11 +503,11 @@ export default function StudentDetailPage() {
                     </dl>
                   </section>
 
-                  {data.medical_alert || data.medical_notes_visible ? (
+                  {canReadMedical && (data.medical_alert || data.medical_notes_visible) ? (
                     <section className="bg-paper-raised border border-line rounded-md p-5 shadow-elev1">
                       <div className="flex items-center gap-2 mb-3">
                         <h2 className="text-h4 font-display text-ink">Medical</h2>
-                        {data.medical_alert ? (
+                        {canReadMedical && data.medical_alert ? (
                           <span className="inline-flex items-center gap-1 text-caption text-state-danger">
                             <WarningIcon size={12} weight="fill" />
                             Alert on file

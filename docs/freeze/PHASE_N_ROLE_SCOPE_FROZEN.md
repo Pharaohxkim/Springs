@@ -102,3 +102,11 @@ register sections through `registerHomePrimarySection`.
   permission engine.
 - v1.1.0 — 2026-12-01 — Hardened selected direct reads and detail RPCs;
   refreshed permission-dependent query state on role and permission changes.
+
+
+## Revision history
+
+- v1.0.1 — 2026-12-02 — Bug fix carried in Domain 3 Part 3.3B migration:
+  `identity_get_my_scope()` was overwriting `stream_ids` with subject-teacher
+  streams, losing class-teacher streams when both apply. Now unions both.
+  Behaviour for callers with only one of the two is unchanged.  

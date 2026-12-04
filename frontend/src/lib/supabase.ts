@@ -1,13 +1,10 @@
 import { createClient } from '@supabase/supabase-js';
+import { authStorage } from './authStorage';
 
 /**
  * The single Supabase client re-export (A7). Nothing imports
  * `@supabase/supabase-js` directly; data modules go through the offline
  * repository, which calls this client only when the cache cannot answer.
- *
- * Session persistence is deliberately off: the session is owned by the
- * bootstrap state machine (D2) and stored in platform secure storage, not in
- * the client's default local storage.
  */
 
 import type { Database } from '@/types/supabase';
@@ -22,9 +19,10 @@ if (!url || !anonKey) {
 
 export const supabase = createClient(url, anonKey, {
   auth: {
-    persistSession: false,
-    autoRefreshToken: false,
+    persistSession: true,
+    autoRefreshToken: true,
     detectSessionInUrl: false,
+    storage: authStorage,
   },
 
   realtime: {

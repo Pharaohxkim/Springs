@@ -1327,7 +1327,6 @@ as $$
 declare
   v_actor uuid := auth.uid();
   v_locked timestamptz;
-  v_grade_sequence int;
   v_template_id uuid;
   v_teacher_loads jsonb;
   v_alloc record;
@@ -1348,8 +1347,8 @@ begin
     raise exception 'Unknown strategy: %', v_strategy using errcode = '22023';
   end if;
 
-  select s.grade_id, g.sequence, y.locked_at
-  into v_grade_sequence, v_grade_sequence, v_locked
+  select y.locked_at
+  into v_locked
   from public.academic_streams s
   join public.academic_grades g on g.id = s.grade_id
   join public.academic_years y on y.id = s.year_id

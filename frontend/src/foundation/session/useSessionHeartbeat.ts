@@ -10,11 +10,16 @@ const HEARTBEAT_INTERVAL_MS = 30_000;
  *
  * Paused while the tab is hidden or offline; resumes on return.
  */
-export function useSessionHeartbeat(onRevoked: () => void): void {
+export function useSessionHeartbeat(
+  onRevoked: () => void,
+  enabled = true,
+): void {
   const onRevokedRef = useRef(onRevoked);
   onRevokedRef.current = onRevoked;
 
   useEffect(() => {
+    if (!enabled) return;
+
     const deviceId = getOrCreateDeviceId();
     let interval: ReturnType<typeof setInterval> | null = null;
 
@@ -61,5 +66,5 @@ export function useSessionHeartbeat(onRevoked: () => void): void {
       window.removeEventListener('online', start);
       window.removeEventListener('offline', stop);
     };
-  }, []);
+  }, [enabled]);
 }

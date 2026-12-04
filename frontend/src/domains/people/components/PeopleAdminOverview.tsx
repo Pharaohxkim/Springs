@@ -44,15 +44,19 @@ export function PeopleAdminOverview() {
     staleTime: 60_000,
   });
 
-  const staff = useQuery({
+  const staff = useQuery<number>({
     queryKey: ['people', 'overview-staff'],
     queryFn: async () => {
-      const result = await supabase
-        .from('staff_records')
-        .select('id', { count: 'exact', head: true })
-        .eq('is_active', true);
+      const result = await supabase.rpc('people_count_active_staff');
       if (result.error) throw new Error(result.error.message);
-      return result.count ?? 0;
+      if (
+        typeof result.data !== 'number'
+        || !Number.isSafeInteger(result.data)
+        || result.data < 0
+      ) {
+        throw new Error('Active staff count returned an invalid value.');
+      }
+      return result.data;
     },
     enabled: canReadStaff,
     staleTime: 60_000,

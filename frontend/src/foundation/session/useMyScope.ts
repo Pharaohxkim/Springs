@@ -6,6 +6,8 @@ export interface MyScope {
   is_scoped: boolean;
   is_self_only: boolean;
   stream_ids: string[];
+  class_teacher_stream_ids: string[];
+  subject_teacher_stream_ids: string[];
   student_ids: string[];
   subject_ids: string[];
   staff_record_id: string | null;
@@ -35,6 +37,8 @@ function isMyScope(value: unknown): value is MyScope {
     typeof value.is_scoped === 'boolean' &&
     typeof value.is_self_only === 'boolean' &&
     isStringArray(value.stream_ids) &&
+    isStringArray(value.class_teacher_stream_ids) &&
+    isStringArray(value.subject_teacher_stream_ids) &&
     isStringArray(value.student_ids) &&
     isStringArray(value.subject_ids) &&
     (typeof value.staff_record_id === 'string' || value.staff_record_id === null) &&
@@ -51,6 +55,15 @@ export function useMyScope(): MyScopeResult {
       if (result.error) throw new Error(result.error.message);
       const response: unknown = result.data;
       if (!isMyScope(response)) {
+        if (
+          isRecord(response) &&
+          (!isStringArray(response.class_teacher_stream_ids) ||
+            !isStringArray(response.subject_teacher_stream_ids))
+        ) {
+          throw new TypeError(
+            'Role scope is missing teacher stream scopes. Apply Supabase migration 0039_role_scope_boundaries.sql, then reload.',
+          );
+        }
         throw new TypeError('Role scope response is invalid.');
       }
       return response;

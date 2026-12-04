@@ -4,7 +4,7 @@ import { Plus } from '@phosphor-icons/react';
 import {
   PageHeader, Button, Skeleton, EmptyState, StampBadge, useToast,
 } from '@/foundation/design';
-import { Can } from '@/foundation/permissions';
+import { Can, useCan } from '@/foundation/permissions';
 import { PageWrapper } from '@/domains/_shared/ui';
 import { useTimetableRooms, useSetRoomActive } from '../../hooks';
 import { RoomFormDrawer } from '../../components/timetable/RoomFormDrawer';
@@ -13,6 +13,7 @@ import type { TimetableRoom } from '../../types';
 
 export default function RoomsListPage() {
   const toast = useToast();
+  const { allowed: canAmend } = useCan('teaching.timetable.amend');
   const { data, isLoading } = useTimetableRooms();
   const setActive = useSetRoomActive();
   const [showNew, setShowNew] = useState(false);
@@ -89,27 +90,32 @@ export default function RoomsListPage() {
                     </StampBadge>
                   </td>
                   <td className="px-4 py-3 text-right">
-                    <button
-                      type="button"
-                      onClick={() => setEditing(r)}
-                      className="text-caption text-petrol hover:underline mr-2"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setActive.mutate(
-                          { roomId: r.id, isActive: !r.is_active },
-                          {
-                            onSuccess: () => toast.success(r.is_active ? 'Deactivated' : 'Reactivated'),
-                          },
-                        )
-                      }
-                      className="text-caption text-ink-muted hover:text-ink"
-                    >
-                      {r.is_active ? 'Deactivate' : 'Reactivate'}
-                    </button>
+                    {canAmend ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => setEditing(r)}
+                          className="text-caption text-petrol hover:underline mr-2"
+                        >
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setActive.mutate(
+                              { roomId: r.id, isActive: !r.is_active },
+                              {
+                                onSuccess: () =>
+                                  toast.success(r.is_active ? 'Deactivated' : 'Reactivated'),
+                              },
+                            )
+                          }
+                          className="text-caption text-ink-muted hover:text-ink"
+                        >
+                          {r.is_active ? 'Deactivate' : 'Reactivate'}
+                        </button>
+                      </>
+                    ) : null}
                   </td>
                 </tr>
               ))}
@@ -118,12 +124,16 @@ export default function RoomsListPage() {
         </div>
       )}
 
-      <RoomFormDrawer open={showNew} onClose={() => setShowNew(false)} />
-      <RoomFormDrawer
-        open={!!editing}
-        onClose={() => setEditing(null)}
-        existing={editing}
-      />
+      {canAmend ? (
+        <>
+          <RoomFormDrawer open={showNew} onClose={() => setShowNew(false)} />
+          <RoomFormDrawer
+            open={!!editing}
+            onClose={() => setEditing(null)}
+            existing={editing}
+          />
+        </>
+      ) : null}
     </PageWrapper>
   );
 }

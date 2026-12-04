@@ -46,10 +46,23 @@ begin
       'people_create_guardian','people_update_guardian',
       'people_link_guardian','people_unlink_guardian',
       'people_set_guardian_link_flags','people_create_and_link_guardian',
-      'people_list_student_guardians','people_list_student_siblings'
+      'people_list_student_guardians','people_list_student_siblings',
+      'people_list_guardian_account_candidates','people_set_guardian_account',
+      'people_list_student_account_candidates','people_set_student_account',
+      'people_get_my_student_schedule_context',
+      'people_list_my_guardian_schedule_contexts'
     );
-  if v_count < 11 then
-    raise exception 'Expected 11 guardian RPCs, found %', v_count;
+  if v_count < 17 then
+    raise exception 'Expected 17 guardian, student account-link, and schedule-context RPCs, found %', v_count;
+  end if;
+
+  select count(*) into v_count
+  from public.permissions
+  where code in ('people.guardian.account_link', 'people.student.account_link')
+    and domain = 'people'
+    and scope_kind = 'global';
+  if v_count <> 2 then
+    raise exception 'Student or guardian account-link permission is missing';
   end if;
 
   raise notice '✓ verify_people_guardians: all checks passed';

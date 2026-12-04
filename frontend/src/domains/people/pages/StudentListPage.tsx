@@ -25,7 +25,7 @@ import {
   listRowFeedback,
   RoleNote,
 } from '@/foundation/design';
-import { Can } from '@/foundation/permissions';
+import { Can, useCan } from '@/foundation/permissions';
 import { PageWrapper, useMediaQuery, useKeyboardShortcuts, MobileFAB } from '@/domains/_shared/ui';
 import { useGrades, useStreams, useYears, useCurrentAcademicContext } from '@/domains/academic';
 import { useStudentOverviewCounts, useStudentsInfinite } from '../hooks';
@@ -42,6 +42,8 @@ import { ChangeStatusDrawer } from '../components/ChangeStatusDrawer';
 
 export default function StudentListPage() {
   const nav = useNavigate();
+  const { allowed: canReadProfile } = useCan('people.student.profile.read');
+  const { allowed: canReadMedical } = useCan('people.student.medical.read');
   const splitView = useMediaQuery('(min-width: 1024px)');
   const [params, setParams] = useSearchParams();
 
@@ -72,22 +74,27 @@ export default function StudentListPage() {
   const overview = useStudentOverviewCounts();
 
   const students = useMemo(() => (query.data?.pages ?? []).flatMap((p) => p.items), [query.data]);
-  const loadedAlertCount = students.filter((student) => student.medical_alert).length;
+  const alertFilterActive = canReadMedical && onlyAlerts;
+  const loadedAlertCount = canReadMedical
+    ? students.filter((student) => student.medical_alert).length
+    : 0;
   const filtered = useMemo(
-    () => (onlyAlerts ? students.filter((s) => s.medical_alert) : students),
-    [students, onlyAlerts],
+    () => (alertFilterActive ? students.filter((s) => s.medical_alert) : students),
+    [students, alertFilterActive],
   );
 
   const total = query.data?.pages[0]?.total ?? 0;
-  const countLabel = onlyAlerts
-    ? `${String(filtered.length)} matches in ${String(students.length)} loaded`
-    : `${String(total)} students`;
+  let countLabel: string;
+  if (query.isLoading) countLabel = 'Loading students...';
+  else if (alertFilterActive) {
+    countLabel = `${String(filtered.length)} matches in ${String(students.length)} loaded`;
+  } else countLabel = `${String(total)} students`;
   const activeFilterCount =
     Number(search.trim() !== '') +
     Number(status !== 'active_only') +
     Number(streamId !== '') +
     Number(gradeId !== '') +
-    Number(onlyAlerts);
+    Number(alertFilterActive);
 
   const [previewId, setPreviewId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -111,7 +118,7 @@ export default function StudentListPage() {
   useEffect(() => {
     setSelectedIds(new Set());
     setPreviewId(null);
-  }, [search, status, streamId, gradeId, onlyAlerts]);
+  }, [search, status, streamId, gradeId, alertFilterActive]);
 
   const closePreview = () => {
     const closedStudentId = previewId;
@@ -150,7 +157,7 @@ export default function StudentListPage() {
   };
 
   const activateStudent = (s: StudentListItem) => {
-    if (splitView) setPreviewId(s.id);
+    if (splitView || !canReadProfile) setPreviewId(s.id);
     else nav(`/people/students/${s.id}`);
   };
 
@@ -258,7 +265,7 @@ export default function StudentListPage() {
       },
     });
   }
-  if (onlyAlerts) {
+  if (alertFilterActive) {
     activeFilters.push({
       key: 'alerts',
       label: 'Medical alerts',
@@ -287,7 +294,7 @@ export default function StudentListPage() {
       icon: PauseCircleIcon,
       tone: 'border-l-state-warn',
     },
-    {
+    ...(canReadMedical ? [{
       label: 'Alerts',
       description: 'Medical alerts among currently loaded students',
       value: loadedAlertCount,
@@ -295,11 +302,11 @@ export default function StudentListPage() {
       unavailable: query.isError && !query.data,
       icon: WarningIcon,
       tone: 'border-l-state-danger',
-    },
+    }] : []),
   ];
 
   const overviewCards = (
-    <div className="grid grid-cols-3 gap-2 sm:gap-3">
+    <div className={`grid grid-cols-2 gap-2 sm:gap-3 ${canReadMedical ? 'sm:grid-cols-3' : ''}`}>
       {overviewMetrics.map((metric) => {
         const Icon = metric.icon;
         return (
@@ -386,30 +393,30 @@ export default function StudentListPage() {
               </kbd>
             )}
           </div>
-          <button
+          {canReadMedical ? <button
             type="button"
-            aria-pressed={onlyAlerts}
-            aria-label={`Filter students with medical alerts, ${String(loadedAlertCount)} among loaded results${onlyAlerts ? ', active' : ''}`}
+            aria-pressed={alertFilterActive}
+            aria-label={`Filter students with medical alerts, ${String(loadedAlertCount)} among loaded results${alertFilterActive ? ', active' : ''}`}
             title="Medical alert count among currently loaded students"
             onClick={() => {
-              setAlertFilter(!onlyAlerts);
+              setAlertFilter(!alertFilterActive);
             }}
             className={`inline-flex h-11 shrink-0 items-center gap-1.5 rounded-md border px-2.5 text-caption font-medium transition-colors duration-fast focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] press sm:px-3 ${
-              onlyAlerts
+              alertFilterActive
                 ? 'border-state-danger bg-state-danger/10 text-state-danger'
                 : 'border-line bg-paper-raised text-ink-muted hover:border-state-danger/40 hover:text-state-danger'
             }`}
           >
-            <WarningIcon size={14} weight={onlyAlerts ? 'fill' : 'regular'} aria-hidden />
+            <WarningIcon size={14} weight={alertFilterActive ? 'fill' : 'regular'} aria-hidden />
             <span>Alerts</span>
             <span
               className={`min-w-5 rounded-pill px-1 text-center tabular-nums ${
-                onlyAlerts ? 'bg-state-danger/10' : 'bg-paper-sunk'
+                alertFilterActive ? 'bg-state-danger/10' : 'bg-paper-sunk'
               }`}
             >
               {loadedAlertCount}
             </span>
-          </button>
+          </button> : null}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -507,22 +514,24 @@ export default function StudentListPage() {
               aria-label="Filter students by grade"
             />
           </div>
-          <Button
-            type="button"
-            variant={onlyAlerts ? 'secondary' : 'ghost'}
-            size="md"
-            className={onlyAlerts ? 'text-state-danger' : ''}
-            aria-pressed={onlyAlerts}
-            onClick={() => {
-              setAlertFilter(!onlyAlerts);
-            }}
-          >
-            <WarningIcon size={16} weight={onlyAlerts ? 'fill' : 'regular'} />
-            Medical alerts only
-            <span className="ml-auto rounded-pill bg-paper-sunk px-2 py-0.5 text-caption tabular-nums">
-              {loadedAlertCount}
-            </span>
-          </Button>
+          {canReadMedical ? (
+            <Button
+              type="button"
+              variant={alertFilterActive ? 'secondary' : 'ghost'}
+              size="md"
+              className={alertFilterActive ? 'text-state-danger' : ''}
+              aria-pressed={alertFilterActive}
+              onClick={() => {
+                setAlertFilter(!alertFilterActive);
+              }}
+            >
+              <WarningIcon size={16} weight={alertFilterActive ? 'fill' : 'regular'} />
+              Medical alerts only
+              <span className="ml-auto rounded-pill bg-paper-sunk px-2 py-0.5 text-caption tabular-nums">
+                {loadedAlertCount}
+              </span>
+            </Button>
+          ) : null}
           <div className="flex items-center justify-between gap-3 border-t border-line pt-4">
             <Button type="button" variant="ghost" size="md" onClick={clearFilters}>
               Clear filters
@@ -609,15 +618,23 @@ export default function StudentListPage() {
                     <UsersThreeIcon size={40} className="text-ink-faint" aria-hidden />
                   )
                 }
-                title={hasActiveFilters ? 'No students match your filters' : 'No students yet'}
+                title={
+                  hasActiveFilters
+                    ? 'No students match your filters'
+                    : canReadProfile
+                      ? 'No students yet'
+                      : 'No students in your scope'
+                }
                 description={
                   query.isFetchNextPageError
                     ? 'Could not load the next group of students. Retry to check for more matches.'
-                    : onlyAlerts && query.hasNextPage
+                    : alertFilterActive && query.hasNextPage
                       ? 'No matches in the loaded results yet. Load more students to check the remaining records.'
                       : hasActiveFilters
                         ? 'Try clearing the filters or searching by a different name.'
-                        : 'Add the first student to get started.'
+                        : canReadProfile
+                          ? 'Add the first student to get started.'
+                          : 'No students currently appear in your assigned stream scope.'
                 }
                 action={
                   <div className="flex flex-wrap justify-center gap-2">
@@ -639,7 +656,7 @@ export default function StudentListPage() {
                         </Button>
                       </Can>
                     )}
-                    {onlyAlerts && query.hasNextPage ? (
+                    {alertFilterActive && query.hasNextPage ? (
                       <Button
                         variant="primary"
                         size="md"
@@ -692,24 +709,26 @@ export default function StudentListPage() {
                         >
                           Grade &amp; stream
                         </th>
-                        <th
-                          scope="col"
-                          className="px-4 py-3 text-right text-micro font-medium uppercase tracking-[0.08em] text-ink-muted"
-                        >
-                          Age
-                        </th>
+                        {canReadProfile ? (
+                          <th
+                            scope="col"
+                            className="px-4 py-3 text-right text-micro font-medium uppercase tracking-[0.08em] text-ink-muted"
+                          >
+                            Age
+                          </th>
+                        ) : null}
                         <th
                           scope="col"
                           className="px-4 py-3 text-micro font-medium uppercase tracking-[0.08em] text-ink-muted"
                         >
                           Status
                         </th>
-                        <th
+                        {canReadMedical ? <th
                           scope="col"
                           className="px-4 py-3 text-center text-micro font-medium uppercase tracking-[0.08em] text-ink-muted"
                         >
                           Alert
-                        </th>
+                        </th> : null}
                       </tr>
                     </thead>
                     <tbody>
@@ -752,7 +771,7 @@ export default function StudentListPage() {
                                 <Avatar
                                   name={student.full_name}
                                   seed={student.id}
-                                  src={student.photo_url}
+                                  src={canReadProfile ? student.photo_url : null}
                                   size={40}
                                 />
                                 <span className="min-w-0 truncate text-small font-medium text-ink">
@@ -767,24 +786,28 @@ export default function StudentListPage() {
                               {formatStreamLabel(student.grade_name, student.stream_name) ??
                                 'Not assigned'}
                             </td>
-                            <td className="px-4 py-2 text-right text-small tabular-nums text-ink">
-                              {student.age}
-                            </td>
+                            {canReadProfile ? (
+                              <td className="px-4 py-2 text-right text-small tabular-nums text-ink">
+                                {student.age ?? '—'}
+                              </td>
+                            ) : null}
                             <td className="px-4 py-2">
                               <StudentStatusBadge status={student.status} />
                             </td>
-                            <td className="px-4 py-2 text-center">
-                              {student.medical_alert ? (
-                                <MedicalAlertBadge compact />
-                              ) : (
-                                <span
-                                  className="text-caption text-ink-faint"
-                                  aria-label="No medical alert"
-                                >
-                                  —
-                                </span>
-                              )}
-                            </td>
+                            {canReadMedical ? (
+                              <td className="px-4 py-2 text-center">
+                                {student.medical_alert ? (
+                                  <MedicalAlertBadge compact />
+                                ) : (
+                                  <span
+                                    className="text-caption text-ink-faint"
+                                    aria-label="No medical alert"
+                                  >
+                                    —
+                                  </span>
+                                )}
+                              </td>
+                            ) : null}
                           </tr>
                         );
                       })}
@@ -813,6 +836,8 @@ export default function StudentListPage() {
                       <StudentRow
                         key={student.id}
                         student={student}
+                        canReadProfile={canReadProfile}
+                        canReadMedical={canReadMedical}
                         selected={selectedIds.has(student.id)}
                         active={previewId === student.id}
                         buttonRef={(node) => {
@@ -976,7 +1001,12 @@ export default function StudentListPage() {
           {previewStudent ? (
             <section className="overflow-y-auto bg-paper-sunk/30">
               <div className="mx-auto max-w-5xl px-5 py-6 sm:px-8 sm:py-8 2xl:px-12">
-                <StudentPreview student={previewStudent} onClose={closePreview} />
+                <StudentPreview
+                  student={previewStudent}
+                  onClose={closePreview}
+                  canReadProfile={canReadProfile}
+                  canReadMedical={canReadMedical}
+                />
               </div>
             </section>
           ) : null}

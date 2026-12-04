@@ -2,6 +2,7 @@ do $$
 declare
   v_count int;
   v_has_default int;
+  v_generate_function text;
 begin
   for v_count in
     select count(*) from information_schema.tables
@@ -59,6 +60,16 @@ begin
     );
   if v_count < 24 then
     raise exception 'Expected 24 timetable RPCs, found %', v_count;
+  end if;
+
+  select pg_get_functiondef(
+    'public.teaching_generate_draft(uuid,text,integer,boolean)'::regprocedure
+  ) into v_generate_function;
+  if position(
+    'select s.grade_id, g.sequence, y.locked_at'
+    in lower(v_generate_function)
+  ) > 0 then
+    raise exception 'teaching_generate_draft must not assign the UUID grade_id to an integer';
   end if;
 
   -- Default template has periods seeded

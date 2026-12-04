@@ -66,11 +66,10 @@ check has a `phase` (`close` or `open`) and a `severity`
 
 ### Boundary audit
 
-- No deep imports: downstream domains import only from
-  `domains/academic/index.ts`.
-- No cross-domain leakage: Domain 1 reads only foundation tables
-  (`auth.users`, `user_roles`, `roles`, `identity_profiles`) and its own
-  tables.
+- Domain 1 consumes Identity through its public `domains/identity/index.ts`
+  API (`useUsers`) for the active class-teacher picker.
+- SQL name resolution reads `identity_profiles` as documented below; other
+  reads are to foundation-owned tables or Domain 1 tables.
 - Foundation untouched except additive route entries.
 
 ## Public API (v1.0.0)
@@ -129,8 +128,9 @@ check has a `phase` (`close` or `open`) and a `severity`
 ## Cross-domain table reads (documented exceptions)
 
 Domain 1 reads `identity_profiles` (Domain 0) to resolve class-teacher
-names. This is a documented exception covered by D-31 (name resolution),
-resolved at Domain 0 freeze.
+names. The stream editor also calls Identity's public `useUsers` API to
+offer only active users with the `class_teacher` role. Both are covered by
+D-31 (identity user lookup/listing), resolved at Domain 0 freeze.
 
 ## What Domain X inherits
 

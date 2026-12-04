@@ -41,6 +41,7 @@
     "@capacitor/preferences": "^6.0.3",
     "@capacitor/push-notifications": "^6.0.3",
     "@capacitor/splash-screen": "^6.0.3",
+    "capacitor-secure-storage-plugin": "0.10.0",
     "@fontsource-variable/fraunces": "^5.1.0",
     "@fontsource-variable/jetbrains-mono": "^5.1.0",
     "@fontsource-variable/public-sans": "^5.1.0",

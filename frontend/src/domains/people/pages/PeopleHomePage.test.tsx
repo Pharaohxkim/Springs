@@ -9,7 +9,7 @@ const { permissions } = vi.hoisted(() => ({ permissions: new Set<string>() }));
 vi.mock('@tanstack/react-query', () => ({
   useQuery: vi.fn(({ queryKey }: { queryKey: string[] }) => {
     const dataByKey: Record<string, unknown> = {
-      'count-current': 13,
+      'count-current': { active: 13, suspended: 0 },
       count: 3,
       'count-active': { total: 4 },
       'count-alerts': 2,
@@ -27,6 +27,26 @@ vi.mock('@tanstack/react-query', () => ({
 
 vi.mock('@/lib/supabase', () => ({ supabase: { from: vi.fn() } }));
 vi.mock('../api/staff', () => ({ listStaff: vi.fn() }));
+vi.mock('@/foundation/session/useMyScope', () => ({
+  useMyScope: () => ({
+    scope: {
+      is_admin: true,
+      is_scoped: false,
+      is_self_only: false,
+      stream_ids: [],
+      class_teacher_stream_ids: [],
+      subject_teacher_stream_ids: [],
+      student_ids: [],
+      subject_ids: [],
+      staff_record_id: null,
+      role_labels: ['Super Administrator'],
+      display_name: 'Super Admin',
+    },
+    isLoading: false,
+    error: null,
+    refetch: vi.fn(() => Promise.resolve()),
+  }),
+}));
 vi.mock('@/foundation/permissions', () => ({
   Can: ({ children, permission }: { children: ReactNode; permission: string }) =>
     permissions.has(permission) ? <>{children}</> : null,
@@ -47,6 +67,8 @@ function renderPeopleHome() {
 describe('PeopleHomePage', () => {
   beforeEach(() => {
     permissions.clear();
+    permissions.add('people.student.read');
+    permissions.add('people.student.profile.read');
     permissions.add('people.student.create');
     permissions.add('people.student.import');
     permissions.add('people.staff.read');
@@ -76,5 +98,13 @@ describe('PeopleHomePage', () => {
 
     expect(screen.queryByRole('link', { name: 'Import students' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Add student' })).toBeInTheDocument();
+  });
+
+  it('hides alumni counts from users without student profile permission', () => {
+    permissions.delete('people.student.profile.read');
+
+    renderPeopleHome();
+
+    expect(screen.queryByRole('link', { name: /Alumni/ })).not.toBeInTheDocument();
   });
 });

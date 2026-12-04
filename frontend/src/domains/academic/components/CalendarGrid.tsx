@@ -7,6 +7,7 @@ export interface CalendarGridProps {
   year: number;
   month: number; // 0-11
   events: CalendarEvent[];
+  selectedDate?: string;
   dayClickDisabled?: boolean;
   onDayClick: (isoDate: string) => void;
   onEventClick: (event: CalendarEvent) => void;
@@ -34,6 +35,7 @@ export function CalendarGrid({
   year,
   month,
   events,
+  selectedDate,
   dayClickDisabled = false,
   onDayClick,
   onEventClick,
@@ -87,7 +89,9 @@ export function CalendarGrid({
         return (
           <div
             key={cell.iso}
-            className="flex min-h-[5rem] flex-col items-stretch gap-1 rounded-md border p-1 hover:border-current"
+            className={`flex min-h-[5rem] flex-col items-stretch gap-1 rounded-md border p-1 hover:border-current ${
+              cell.iso === selectedDate ? 'border-petrol bg-petrol/5' : 'border-line'
+            }`}
             data-in-month={cell.inMonth}
           >
             <button
@@ -96,6 +100,7 @@ export function CalendarGrid({
                 onDayClick(cell.iso);
               }}
               disabled={dayClickDisabled}
+              aria-current={cell.iso === selectedDate ? 'date' : undefined}
               className="w-full rounded-sm text-left disabled:cursor-not-allowed disabled:opacity-60"
               aria-label={`${cell.iso}, ${String(dayEvents.length)} event${dayEvents.length === 1 ? '' : 's'}`}
             >

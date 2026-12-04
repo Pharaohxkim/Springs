@@ -7,7 +7,8 @@ import { formatStreamLabel } from '../constants';
 import { GENDER_LABELS } from '../constants';
 import type { StudentListItem } from '../types';
 
-function formatDate(value: string) {
+function formatDate(value: string | null) {
+  if (!value) return 'Not available';
   const date = new Date(`${value}T00:00:00`);
   if (Number.isNaN(date.getTime())) return 'Not available';
 
@@ -30,9 +31,13 @@ function DetailField({ label, value }: { label: string; value: string }) {
 export function StudentPreview({
   student,
   onClose,
+  canReadProfile = false,
+  canReadMedical = false,
 }: {
   student: StudentListItem;
   onClose: () => void;
+  canReadProfile?: boolean;
+  canReadMedical?: boolean;
 }) {
   return (
     <div className="flex flex-col gap-4">
@@ -56,13 +61,13 @@ export function StudentPreview({
             <Avatar
               name={student.full_name}
               seed={student.id}
-              src={student.photo_url}
+              src={canReadProfile ? student.photo_url : null}
               size={64}
               className="shrink-0 rounded-pill ring-4 ring-paper-raised/20"
             />
             <div className="min-w-0 flex-1">
               <p className="text-micro font-medium uppercase tracking-[0.12em] text-ink-inverse/75">
-                Student profile
+                {canReadProfile ? 'Student profile' : 'Student roster'}
               </p>
               <h2 className="mt-1 break-words text-h2 font-display leading-tight text-ink-inverse">
                 {student.full_name}
@@ -72,7 +77,9 @@ export function StudentPreview({
                   {student.admission_number}
                 </span>
                 <StudentStatusBadge status={student.status} onDarkSurface />
-                {student.medical_alert ? <MedicalAlertBadge onDarkSurface /> : null}
+                {canReadMedical && student.medical_alert ? (
+                  <MedicalAlertBadge onDarkSurface />
+                ) : null}
               </div>
               <p className="mt-2 text-small text-ink-inverse/80">
                 {formatStreamLabel(student.grade_name, student.stream_name) ?? 'No stream assigned'}
@@ -84,19 +91,27 @@ export function StudentPreview({
         <div className="p-5 sm:p-6">
           <h3 className="text-h4 font-display text-ink">Basic details</h3>
           <div className="mt-4 grid gap-5 md:grid-cols-2 md:gap-6">
-            <section aria-labelledby="student-preview-personal">
-              <h4
-                id="student-preview-personal"
-                className="border-b border-line pb-2 text-micro font-medium uppercase tracking-[0.08em] text-ink-muted"
-              >
-                Personal
-              </h4>
-              <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-4">
-                <DetailField label="Date of birth" value={formatDate(student.date_of_birth)} />
-                <DetailField label="Age" value={`${String(student.age)} years`} />
-                <DetailField label="Gender" value={GENDER_LABELS[student.gender]} />
-              </dl>
-            </section>
+            {canReadProfile ? (
+              <section aria-labelledby="student-preview-personal">
+                <h4
+                  id="student-preview-personal"
+                  className="border-b border-line pb-2 text-micro font-medium uppercase tracking-[0.08em] text-ink-muted"
+                >
+                  Personal
+                </h4>
+                <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-4">
+                  <DetailField label="Date of birth" value={formatDate(student.date_of_birth)} />
+                  <DetailField
+                    label="Age"
+                    value={student.age === null ? 'Not available' : `${String(student.age)} years`}
+                  />
+                  <DetailField
+                    label="Gender"
+                    value={student.gender ? GENDER_LABELS[student.gender] : 'Not available'}
+                  />
+                </dl>
+              </section>
+            ) : null}
             <section aria-labelledby="student-preview-enrolment">
               <h4
                 id="student-preview-enrolment"
@@ -105,16 +120,18 @@ export function StudentPreview({
                 Enrolment
               </h4>
               <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-4">
-                <DetailField label="Enrolled on" value={formatDate(student.enrolled_on)} />
+                {canReadProfile ? (
+                  <DetailField label="Enrolled on" value={formatDate(student.enrolled_on)} />
+                ) : null}
                 <DetailField label="Grade" value={student.grade_name ?? 'Not assigned'} />
                 <DetailField label="Stream" value={student.stream_name ?? 'Not assigned'} />
-                {student.exited_on ? (
+                {canReadProfile && student.exited_on ? (
                   <DetailField label="Exited on" value={formatDate(student.exited_on)} />
                 ) : null}
               </dl>
             </section>
           </div>
-          {student.exit_reason ? (
+          {canReadProfile && student.exit_reason ? (
             <p className="mt-4 border-t border-line pt-3 text-caption text-ink-muted">
               Exit reason: <span className="text-ink">{student.exit_reason}</span>
             </p>
@@ -122,24 +139,26 @@ export function StudentPreview({
         </div>
       </section>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <Link
-          to={`/people/students/${student.id}`}
-          className="inline-flex h-10 min-h-11 items-center justify-center gap-2 rounded-md bg-petrol px-4 text-small font-medium text-ink-inverse shadow-elev1 transition-colors duration-fast hover:bg-petrol-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
-        >
-          Open full profile
-          <ArrowRightIcon size={16} weight="bold" />
-        </Link>
-        <a
-          href={`/people/students/${student.id}/id-card`}
-          target="_blank"
-          rel="noreferrer"
-          className="inline-flex h-10 min-h-11 items-center justify-center gap-2 rounded-md border border-line bg-paper-raised px-4 text-small font-medium text-ink transition-colors duration-fast hover:border-line-strong hover:bg-paper-sunk focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
-        >
-          <PrinterIcon size={16} weight="bold" />
-          Print ID
-        </a>
-      </div>
+      {canReadProfile ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            to={`/people/students/${student.id}`}
+            className="inline-flex h-10 min-h-11 items-center justify-center gap-2 rounded-md bg-petrol px-4 text-small font-medium text-ink-inverse shadow-elev1 transition-colors duration-fast hover:bg-petrol-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+          >
+            Open full profile
+            <ArrowRightIcon size={16} weight="bold" />
+          </Link>
+          <a
+            href={`/people/students/${student.id}/id-card`}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex h-10 min-h-11 items-center justify-center gap-2 rounded-md border border-line bg-paper-raised px-4 text-small font-medium text-ink transition-colors duration-fast hover:border-line-strong hover:bg-paper-sunk focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+          >
+            <PrinterIcon size={16} weight="bold" />
+            Print ID
+          </a>
+        </div>
+      ) : null}
     </div>
   );
 }

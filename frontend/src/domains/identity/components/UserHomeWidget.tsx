@@ -18,7 +18,7 @@ export function UserHomeWidget() {
         <Can permission="identity.user.create">
           <Link
             to="/identity/users/invite"
-            className="inline-flex min-h-10 items-center rounded-md bg-petrol px-3 text-small font-medium text-white hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+            className="inline-flex min-h-10 items-center rounded-md bg-petrol px-3 text-small font-medium text-ink-inverse hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
           >
             Invite user
           </Link>

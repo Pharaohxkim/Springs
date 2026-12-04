@@ -4,7 +4,7 @@ import {
   ArrowLeft, CaretDown, Lightning, Trash, ArrowClockwise, CheckCircle,
 } from '@phosphor-icons/react';
 import {
-  Button, PageHeader, StampBadge, Skeleton, EmptyState, useToast, cn,
+  Button, PageHeader, StampBadge, Skeleton, EmptyState, Select, useToast, cn,
 } from '@/foundation/design';
 import { Can } from '@/foundation/permissions';
 import { PageWrapper, FormDrawer } from '@/domains/_shared/ui';
@@ -17,11 +17,14 @@ import {
 } from '../../hooks';
 import { TimetableGrid } from '../../components/timetable/TimetableGrid';
 import { ConflictsPanel } from '../../components/timetable/ConflictsPanel';
+import { StreamTeacherWorkloadSummary } from '../../components/timetable/StreamTeacherWorkloadSummary';
 import { CellEditorDrawer } from '../../components/timetable/CellEditorDrawer';
 import { GenerateDrawer } from '../../components/timetable/GenerateDrawer';
 import { PublishDrawer } from '../../components/timetable/PublishDrawer';
 import { StreamSettingsDrawer } from '../../components/timetable/StreamSettingsDrawer';
 import type { TimetableSlotItem } from '../../types';
+
+const EMPTY_TIMETABLE_SLOTS: TimetableSlotItem[] = [];
 
 export default function StreamTimetableEditorPage() {
   const { id } = useParams<{ id: string }>();
@@ -38,8 +41,35 @@ export default function StreamTimetableEditorPage() {
   const [publishOpen, setPublishOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
+  const [focusTeacherId, setFocusTeacherId] = useState('');
+  const [focusSubjectId, setFocusSubjectId] = useState('');
 
   const slotCount = draft.data?.slots.length ?? 0;
+  const slots = draft.data?.slots ?? EMPTY_TIMETABLE_SLOTS;
+  const subjectOptions = useMemo(() => {
+    const subjects = new Map<string, string>();
+    for (const slot of slots) subjects.set(slot.subject_id, `${slot.subject_code} · ${slot.subject_name}`);
+    return [
+      { value: '', label: 'All subjects' },
+      ...Array.from(subjects, ([value, label]) => ({ value, label }))
+        .sort((a, b) => a.label.localeCompare(b.label)),
+    ];
+  }, [slots]);
+  const teacherOptions = useMemo(() => {
+    const teachers = new Map<string, string>();
+    for (const slot of slots) teachers.set(slot.teacher_profile_id, slot.teacher_name);
+    return [
+      { value: '', label: 'All teachers' },
+      ...Array.from(teachers, ([value, label]) => ({ value, label }))
+        .sort((a, b) => a.label.localeCompare(b.label)),
+    ];
+  }, [slots]);
+  const activeSubjectFilter = subjectOptions.some((option) => option.value === focusSubjectId)
+    ? focusSubjectId
+    : '';
+  const activeTeacherFilter = teacherOptions.some((option) => option.value === focusTeacherId)
+    ? focusTeacherId
+    : '';
   const blockingCount = conflicts.data?.blocking_count ?? 0;
   const warningCount = conflicts.data?.warning_count ?? 0;
   const hasDraft = slotCount > 0;
@@ -218,21 +248,78 @@ export default function StreamTimetableEditorPage() {
         </div>
       </div>
 
-      <div className="mb-4">
+      <div className="mb-3 flex flex-wrap items-end gap-3">
+        <div className="w-full max-w-xs">
+          <label
+            htmlFor="timetable-focus-subject"
+            className="mb-1.5 block text-micro font-medium uppercase tracking-[0.08em] text-ink-muted"
+          >
+            Focus subject
+          </label>
+          <Select
+            id="timetable-focus-subject"
+            value={activeSubjectFilter}
+            onValueChange={setFocusSubjectId}
+            options={subjectOptions}
+          />
+        </div>
+        <div className="w-full max-w-xs">
+          <label
+            htmlFor="timetable-focus-teacher"
+            className="mb-1.5 block text-micro font-medium uppercase tracking-[0.08em] text-ink-muted"
+          >
+            Focus teacher
+          </label>
+          <Select
+            id="timetable-focus-teacher"
+            value={activeTeacherFilter}
+            onValueChange={setFocusTeacherId}
+            options={teacherOptions}
+          />
+        </div>
+        {activeSubjectFilter || activeTeacherFilter ? (
+          <>
+            <p className="pb-2 text-caption text-ink-muted">
+              Matching slots are highlighted; other scheduled slots remain visible.
+            </p>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setFocusSubjectId('');
+                setFocusTeacherId('');
+              }}
+            >
+              Clear focus
+            </Button>
+          </>
+        ) : null}
+      </div>
+
+      <div className="mb-4 grid grid-cols-1 gap-4 2xl:grid-cols-[minmax(0,1fr)_18rem]">
         <TimetableGrid
           periods={template.periods}
-          slots={draft.data.slots}
+          slots={slots}
           editable={!yearLocked}
           onCellClick={(day, period, slot) => setCellEditor({ day, period, slot })}
           conflicts={[...(conflicts.data?.blocking ?? []), ...(conflicts.data?.warnings ?? [])]}
           staleIds={staleIds}
+          focusTeacherId={activeTeacherFilter}
+          focusSubjectId={activeSubjectFilter}
         />
+        <StreamTeacherWorkloadSummary slots={slots} />
       </div>
 
       {conflicts.data ? (
         <ConflictsPanel
           blocking={conflicts.data.blocking}
           warnings={conflicts.data.warnings}
+          onJumpToSlot={(day, period) => {
+            const slot = slots.find(
+              (candidate) => candidate.day_of_week === day && candidate.period_index === period,
+            ) ?? null;
+            setCellEditor({ day, period, slot });
+          }}
         />
       ) : null}
 

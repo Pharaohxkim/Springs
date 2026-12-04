@@ -57,7 +57,7 @@ After this freeze, Domain 2 is complete. Next: Domain 3 (Teaching).
 - Failed rows remain in plan; "Retry failed rows" button re-executes.
 - `/people` — Promotions card added to the grid (now 5 cards).
 
-## Public API (v1.0.0)
+## Public API (v1.1.3)
 
 ### Types
 `PromotionAction`, `PromotionStatus`, `PromotionCandidate`,
@@ -67,6 +67,13 @@ After this freeze, Domain 2 is complete. Next: Domain 3 (Teaching).
 ### Hooks
 `usePromotionCandidates(fromYearId)`, `usePromotionPlan(from, to)`,
 `useExecutePromotion()`, `useStreamRoster(streamId)`.
+The Domain 2 v1.1.2 account-link addition also exposes
+`useStudentAccountCandidates`, `useSetStudentAccount`,
+`useGuardianAccountCandidates`, and `useSetGuardianAccount`.
+The v1.1.3 cross-domain timetable addition exposes
+`useMyStudentScheduleContext` and `useMyGuardianScheduleContexts`; these
+return only the signed-in student's or guardian's current student/stream
+context through People-owned RPCs.
 
 ### Components (in-domain)
 `PromotionPage`, `SetupStep`, `PlanStep`, `ReviewStep`, `ExecuteStep`,
@@ -77,6 +84,11 @@ After this freeze, Domain 2 is complete. Next: Domain 3 (Teaching).
 - **Consumes** Domain 1's `academic_years`, `academic_streams`,
   `academic_grades`, `academic_promotion_log` (RPCs + reads).
 - **Contributes** `StudentRosterSection` into Domain 1's `stream` slot.
+- **Consumes** accepted Domain 0 student/guardian accounts for self-service
+  role views. Migration `0030` binds these accounts to People records.
+- `people.student.account_link` and `people.guardian.account_link` gate the
+  administrative link controls; matching requires the account email and
+  active Student or Guardian role to match the record.
 - **Emits** `pg_notify` on `people_student_events`
   (`promotions.executed`).
 - No new permissions; uses `academic.promotion.plan` and
@@ -155,3 +167,11 @@ Domain 2 total deliverable:
 - v1.1.1 — 2026-12-02 — Added the Phase M `<DetailSlots entity="staff">`
   render to `StaffDetailPage` for Domain 3 teaching schedule contributions.
   UI-only; no schema or public API changes.
+- v1.1.2 — 2026-12-03 — Added explicit Identity account linking for student
+  and guardian records. Migration `0030` adds guarded account-link permissions
+  and candidate/set RPCs; detail pages only offer an exact-email match with
+  the corresponding active role. This connects Domain 0 invitations and roles
+  to Domain 2 records and Domain 3 self-service timetable access.
+- v1.1.3 — 2026-12-03 — Added self-scoped People schedule-context RPCs for
+  student and guardian home views. Teaching now consumes the public People
+  hooks instead of querying Domain 2 and Domain 1 tables directly.

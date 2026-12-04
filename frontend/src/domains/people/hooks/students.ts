@@ -8,6 +8,7 @@ import type {
   HistoryEntry,
   StudentDetail,
   StudentListPage,
+  StudentScheduleContext,
   UpdateStudentPatch,
 } from '../types';
 
@@ -54,6 +55,40 @@ export function useStudent(studentId: string | undefined) {
     queryFn: () => api.getStudent(studentId!),
     enabled: !!studentId,
     staleTime: 30_000,
+  });
+}
+
+export function useMyStudentScheduleContext() {
+  return useQuery<StudentScheduleContext | null>({
+    queryKey: ['people', 'my-student-schedule-context'],
+    queryFn: () => api.getMyStudentScheduleContext(),
+    staleTime: 60_000,
+  });
+}
+
+export function useStudentAccountCandidates(studentId: string | undefined, enabled: boolean) {
+  return useQuery({
+    queryKey: ['people', 'student-account-candidates', studentId],
+    queryFn: () => {
+      if (!studentId) throw new Error('Student ID is required.');
+      return api.listStudentAccountCandidates(studentId);
+    },
+    enabled: !!studentId && enabled,
+    staleTime: 15_000,
+  });
+}
+
+export function useSetStudentAccount() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (args: { studentId: string; profileId: string | null }) =>
+      api.setStudentAccount(args),
+    onSuccess: (_, vars) => {
+      void qc.invalidateQueries({ queryKey: ['people', 'student', vars.studentId] });
+      void qc.invalidateQueries({
+        queryKey: ['people', 'student-account-candidates', vars.studentId],
+      });
+    },
   });
 }
 

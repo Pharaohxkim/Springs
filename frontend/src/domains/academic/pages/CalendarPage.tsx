@@ -33,6 +33,7 @@ export default function CalendarPage() {
 
   const [viewYear, setViewYear] = useState(() => new Date().getFullYear());
   const [viewMonth, setViewMonth] = useState(() => new Date().getMonth());
+  const [selectedDate, setSelectedDate] = useState('');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [dialogDefaultDate, setDialogDefaultDate] = useState<string | undefined>();
   const [dialogExisting, setDialogExisting] = useState<CalendarEvent | null>(null);
@@ -45,6 +46,7 @@ export default function CalendarPage() {
   const dataError = current.error ?? (canReadYears ? years.error : null) ?? events.error;
 
   const goPrev = () => {
+    setSelectedDate('');
     if (viewMonth === 0) {
       setViewMonth(11);
       setViewYear((year) => year - 1);
@@ -53,6 +55,7 @@ export default function CalendarPage() {
     setViewMonth((month) => month - 1);
   };
   const goNext = () => {
+    setSelectedDate('');
     if (viewMonth === 11) {
       setViewMonth(0);
       setViewYear((year) => year + 1);
@@ -62,13 +65,26 @@ export default function CalendarPage() {
   };
   const goToday = () => {
     const now = new Date();
+    const today = formatLocalDateKey(now);
     setViewYear(now.getFullYear());
     setViewMonth(now.getMonth());
+    setSelectedDate(today);
+  };
+  const goToDate = (date: string) => {
+    if (!date) {
+      setSelectedDate('');
+      return;
+    }
+    const parsed = new Date(`${date}T00:00:00`);
+    if (Number.isNaN(parsed.getTime())) return;
+    setSelectedDate(date);
+    setViewYear(parsed.getFullYear());
+    setViewMonth(parsed.getMonth());
   };
   const openNewEvent = () => {
     if (!canManageCalendar) return;
     setDialogExisting(null);
-    setDialogDefaultDate(undefined);
+    setDialogDefaultDate(selectedDate || undefined);
     setDialogOpen(true);
   };
 
@@ -137,6 +153,9 @@ export default function CalendarPage() {
   }
 
   const sorted = (events.data ?? []).slice().sort((a, b) => a.start_date.localeCompare(b.start_date));
+  const mobileEvents = selectedDate
+    ? sorted.filter((event) => event.start_date <= selectedDate && event.end_date >= selectedDate)
+    : sorted;
 
   return (
     <PageWrapper>
@@ -187,6 +206,17 @@ export default function CalendarPage() {
           </button>
           <Button variant="ghost" size="sm" onClick={goToday}>Today</Button>
         </div>
+        <label className="flex items-center gap-2 text-caption text-ink-muted">
+          <span>Go to date</span>
+          <input
+            type="date"
+            value={selectedDate}
+            onChange={(event) => {
+              goToDate(event.target.value);
+            }}
+            className="h-10 rounded-md border border-line-input bg-paper-raised px-3 text-small text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)]"
+          />
+        </label>
       </div>
 
       <div className="hidden md:block">
@@ -194,22 +224,34 @@ export default function CalendarPage() {
           year={viewYear}
           month={viewMonth}
           events={events.data ?? []}
+          {...(selectedDate ? { selectedDate } : {})}
           dayClickDisabled={!canManageCalendar || yearLocked}
           onDayClick={(iso) => {
+            goToDate(iso);
             setDialogExisting(null);
             setDialogDefaultDate(iso);
             setDialogOpen(true);
           }}
-          onEventClick={(e) => { setDialogExisting(e); setDialogDefaultDate(undefined); setDialogOpen(true); }}
+          onEventClick={(e) => {
+            goToDate(e.start_date);
+            setDialogExisting(e);
+            setDialogDefaultDate(undefined);
+            setDialogOpen(true);
+          }}
         />
       </div>
 
       <ul className="md:hidden flex flex-col gap-2">
-        {sorted.map((evt) => (
+        {mobileEvents.map((evt) => (
           <li key={evt.id}>
             <button
               type="button"
-              onClick={() => { setDialogExisting(evt); setDialogDefaultDate(undefined); setDialogOpen(true); }}
+              onClick={() => {
+                goToDate(evt.start_date);
+                setDialogExisting(evt);
+                setDialogDefaultDate(undefined);
+                setDialogOpen(true);
+              }}
               className="w-full bg-paper-raised border border-line rounded-md p-4 text-left press"
             >
               <div className="flex items-start justify-between gap-3">
@@ -228,9 +270,11 @@ export default function CalendarPage() {
             </button>
           </li>
         ))}
-        {sorted.length === 0 ? (
+        {mobileEvents.length === 0 ? (
           <li className="bg-paper-raised border border-line rounded-md p-6 text-center text-caption text-ink-muted">
-            No events this month.
+            {selectedDate
+              ? `No events on ${formatAcademicDate(selectedDate)}.`
+              : 'No events this month.'}
           </li>
         ) : null}
       </ul>

@@ -232,17 +232,6 @@ export default function AllocationsListPage() {
         </div>
       ) : allocations.error ? (
         <EmptyState title="Could not load allocations" description={allocations.error.message} />
-      ) : totalAllocations === 0 ? (
-        <EmptyState
-          title="No allocations yet"
-          description="Allocate teachers to streams to get started."
-          action={
-            <Button variant="secondary" size="md" onClick={() => setShowClone(true)}>
-              <Copy size={16} weight="bold" />
-              Clone from another year
-            </Button>
-          }
-        />
       ) : viewMode === 'by_stream' ? (
         <div className="flex flex-col gap-3">
           {byStream.length === 0 ? (
@@ -264,6 +253,22 @@ export default function AllocationsListPage() {
             ))
           )}
         </div>
+      ) : byTeacher.length === 0 ? (
+        <EmptyState
+          title="No allocations yet"
+          description="Switch to By stream to open a stream editor and assign teachers."
+          action={
+            <Button
+              variant="secondary"
+              size="md"
+              onClick={() => {
+                setViewMode('by_stream');
+              }}
+            >
+              By stream
+            </Button>
+          }
+        />
       ) : (
         <div className="flex flex-col gap-3">
           {byTeacher.map((g) => (

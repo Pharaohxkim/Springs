@@ -1,4 +1,4 @@
-import { Fragment, useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Plus } from '@phosphor-icons/react';
 import { cn } from '@/foundation/design';
 import { DAY_SHORT } from '../../constants';
@@ -19,6 +19,8 @@ export interface TimetableGridProps {
   conflicts?: TimetableConflict[];
   staleIds?: Set<string>;
   substituteOverlay?: Map<string, string>;
+  focusTeacherId?: string;
+  focusSubjectId?: string;
 }
 
 const SLOT_CONFLICT_KINDS = new Set([
@@ -36,7 +38,10 @@ export function TimetableGrid({
   conflicts = [],
   staleIds,
   substituteOverlay,
+  focusTeacherId = '',
+  focusSubjectId = '',
 }: TimetableGridProps) {
+  const [selectedDay, setSelectedDay] = useState<number | null>(null);
   const slotMap = useMemo(() => {
     const m = new Map<string, TimetableSlotItem>();
     for (const s of slots) m.set(`${s.day_of_week}:${s.period_index}`, s);
@@ -56,6 +61,8 @@ export function TimetableGrid({
     for (const p of periods) set.add(p.day_of_week);
     return Array.from(set).sort((a, b) => a - b);
   }, [periods]);
+  const activeDay = selectedDay !== null && days.includes(selectedDay) ? selectedDay : null;
+  const visibleDays = activeDay === null ? days : [activeDay];
 
   const maxIndex = useMemo(() => {
     let max = 0;
@@ -78,14 +85,53 @@ export function TimetableGrid({
   }
 
   return (
-    <div className="bg-paper-raised border border-line rounded-md overflow-auto">
+    <div>
+      <div
+        className="mb-3 flex gap-1 overflow-x-auto"
+        role="group"
+        aria-label="Timetable day view"
+      >
+        <button
+          type="button"
+          onClick={() => {
+            setSelectedDay(null);
+          }}
+          aria-pressed={activeDay === null}
+          className={`min-h-10 shrink-0 rounded-md border px-3 text-caption font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] ${
+            activeDay === null
+              ? 'border-petrol bg-petrol text-ink-inverse'
+              : 'border-line bg-paper-raised text-ink-muted hover:bg-paper-sunk'
+          }`}
+        >
+          Week
+        </button>
+        {days.map((day) => (
+          <button
+            key={day}
+            type="button"
+            onClick={() => {
+              setSelectedDay(day);
+            }}
+            aria-label={`Show ${DAY_SHORT[day]}`}
+            aria-pressed={activeDay === day}
+            className={`min-h-10 shrink-0 rounded-md border px-3 text-caption font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--focus-ring)] ${
+              activeDay === day
+                ? 'border-petrol bg-petrol text-ink-inverse'
+                : 'border-line bg-paper-raised text-ink-muted hover:bg-paper-sunk'
+            }`}
+          >
+            {DAY_SHORT[day]}
+          </button>
+        ))}
+      </div>
+      <div className="bg-paper-raised border border-line rounded-md overflow-auto">
       <table className="w-full border-collapse">
         <thead className="sticky top-0 z-20">
           <tr>
             <th className="sticky left-0 z-30 bg-paper-sunk px-3 py-2.5 text-left text-micro uppercase tracking-[0.08em] text-ink-muted font-medium border-b border-r border-line min-w-[100px]">
               Time
             </th>
-            {days.map((d) => (
+            {visibleDays.map((d) => (
               <th
                 key={d}
                 className="bg-paper-sunk px-3 py-2.5 text-center text-micro uppercase tracking-[0.08em] text-ink-muted font-medium border-b border-line min-w-[140px]"
@@ -98,20 +144,20 @@ export function TimetableGrid({
         <tbody>
           {Array.from({ length: maxIndex }, (_, i) => i + 1).map((idx) => {
             // Detect if all days have the same break at this index
-            const allBreaks = days.every((d) => {
+            const allBreaks = visibleDays.every((d) => {
               const p = periodsByDay.get(`${d}:${idx}`);
               return p && p.is_break;
             });
 
             if (allBreaks) {
-              const p = periodsByDay.get(`${days[0]}:${idx}`)!;
+              const p = periodsByDay.get(`${visibleDays[0]}:${idx}`)!;
               return (
                 <tr key={idx}>
                   <td className="sticky left-0 z-10 bg-paper-sunk px-3 py-1.5 text-caption text-ink-muted border-b border-r border-line">
                     {p.name}
                   </td>
                   <td
-                    colSpan={days.length}
+                    colSpan={visibleDays.length}
                     className="bg-paper-sunk/50 px-3 py-1.5 text-center text-caption uppercase tracking-[0.08em] text-ink-muted border-b border-line"
                   >
                     {p.name} · {p.start_time.slice(0, 5)} – {p.end_time.slice(0, 5)}
@@ -124,7 +170,7 @@ export function TimetableGrid({
               <tr key={idx}>
                 <td className="sticky left-0 z-10 bg-paper px-3 py-2 text-caption border-b border-r border-line">
                   <div className="font-medium text-ink tabular-nums">{idx}</div>
-                  {days.map((d) => {
+                  {visibleDays.map((d) => {
                     const p = periodsByDay.get(`${d}:${idx}`);
                     return p ? (
                       <div key={d} className="text-caption text-ink-muted tabular-nums">
@@ -133,7 +179,7 @@ export function TimetableGrid({
                     ) : null;
                   }).filter((_, i) => i === 0)}
                 </td>
-                {days.map((d) => {
+                {visibleDays.map((d) => {
                   const period = periodsByDay.get(`${d}:${idx}`);
                   const slot = slotMap.get(`${d}:${idx}`);
 
@@ -182,6 +228,10 @@ export function TimetableGrid({
                   const hasConflict = conflictSlotIds.has(slot.id);
                   const isStale = staleIds?.has(slot.id);
                   const substituteName = substituteOverlay?.get(slot.allocation_id);
+                  const outsideFocus = Boolean(focusTeacherId || focusSubjectId) && (
+                    (focusTeacherId !== '' && slot.teacher_profile_id !== focusTeacherId) ||
+                    (focusSubjectId !== '' && slot.subject_id !== focusSubjectId)
+                  );
 
                   return (
                     <td key={d} className="border-b border-line p-0.5">
@@ -192,6 +242,7 @@ export function TimetableGrid({
                         className={cn(
                           'w-full h-full min-h-[52px] rounded-sm border-l-4 flex flex-col items-start justify-center px-2 py-1 text-left transition-colors duration-fast',
                           editable ? 'press hover:brightness-95' : 'cursor-default',
+                          outsideFocus && 'opacity-25',
                           hasConflict
                             ? 'border-state-danger bg-state-danger/5'
                             : isStale
@@ -251,6 +302,7 @@ export function TimetableGrid({
           })}
         </tbody>
       </table>
+      </div>
     </div>
   );
 }

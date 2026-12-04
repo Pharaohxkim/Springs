@@ -478,3 +478,110 @@ export interface PublishResult {
   version_number: number;
   slot_count: number;
 }
+
+// Append to existing types.ts:
+
+export interface TimetableSlotSubstitute {
+  profile_id: string;
+  name: string;
+}
+
+export interface PublishedTimetableSlot {
+  slot_id: string;
+  day_of_week: number;
+  period_index: number;
+  subject_id: string;
+  subject_name: string;
+  subject_code: string;
+  subject_color: string;
+  teacher_profile_id: string;
+  teacher_name: string;
+  room_name: string | null;
+  substitute: TimetableSlotSubstitute | null;
+}
+
+export interface PublishedTimetable {
+  stream: {
+    id: string;
+    name: string;
+    grade_id: string;
+    grade_name: string;
+    grade_sequence: number;
+    year_id: string;
+    year_name: string;
+  };
+  version: {
+    id: string;
+    version_number: number;
+    published_at: string;
+    notes: string | null;
+  } | null;
+  as_of_date: string;
+  template: {
+    id: string;
+    name: string;
+    periods: Array<{
+      day_of_week: number;
+      index: number;
+      name: string;
+      start_time: string;
+      end_time: string;
+      is_break: boolean;
+    }>;
+  } | null;
+  slots: PublishedTimetableSlot[];
+}
+
+export interface TeacherTimetableSlot {
+  day_of_week: number;
+  period_index: number;
+  period_name: string;
+  start_time: string;
+  end_time: string;
+  subject_name: string;
+  subject_code: string;
+  subject_color: string;
+  stream_id: string;
+  stream_name: string;
+  grade_name: string;
+  room_name: string | null;
+  is_substituting: boolean;
+  is_substituted: boolean;
+  substitute_name: string | null;
+  original_teacher_name: string | null;
+}
+
+export interface TeacherTimetable {
+  teacher: {
+    profile_id: string;
+    full_name: string;
+    position: string;
+    employee_number: string;
+  };
+  week_start: string;
+  week_end: string;
+  periods: Array<{
+    day_of_week: number;
+    index: number;
+    name: string;
+    start_time: string;
+    end_time: string;
+    is_break: boolean;
+  }>;
+  slots: TeacherTimetableSlot[];
+}
+
+export interface TimetableVersionSummary {
+  id: string;
+  version_number: number;
+  published_at: string;
+  published_by: string | null;
+  published_by_name: string | null;
+  notes: string | null;
+  slot_count: number;
+}
+
+// TimetableSlotItem gains an optional substitute field for read-only views
+export interface TimetableSlotItemWithSubstitute extends TimetableSlotItem {
+  substitute?: TimetableSlotSubstitute | null;
+}

@@ -39,6 +39,9 @@ const DOMAINS = {
   ],
   people: [
     'student.read',
+    'student.profile.read',
+    'student.medical.read',
+    'student.account_link',
     'student.create',
     'student.update',
     'student.transfer_stream',
@@ -49,6 +52,7 @@ const DOMAINS = {
     'guardian.create',
     'guardian.update',
     'guardian.link',
+    'guardian.account_link',
     'guardian.unlink',
     'staff.read',
     'staff.create',
@@ -56,6 +60,7 @@ const DOMAINS = {
   ],
   teaching: [
     'subject.read',
+    'subject.read_all',
     'subject.create',
     'subject.update',
     'subject.deactivate',
@@ -63,6 +68,7 @@ const DOMAINS = {
     'allocation.manage',
     'allocation.substitute',
     'timetable.read',
+    'timetable.read_all',
     'timetable.generate',
     'timetable.publish',
     'timetable.amend',
@@ -227,6 +233,12 @@ export interface PermissionDef {
  */
 const DESCRIPTIONS: Partial<Record<Permission, string>> = {
   'identity.permission.grant': 'Grant a permission to a user',
+  'people.student.profile.read': 'Read detailed student profiles',
+  'people.student.medical.read': 'Read student medical alerts and notes',
+  'people.guardian.account_link': 'Link an Identity account to a guardian record',
+  'people.student.account_link': 'Link an Identity account to a student record',
+  'teaching.subject.read_all': 'Read the full school subject catalog',
+  'teaching.timetable.read_all': 'Read school-wide timetable configuration and status',
   'finance.payment.confirm': 'Confirm a payment',
   'attendance.register.submit': 'Submit a register',
 };

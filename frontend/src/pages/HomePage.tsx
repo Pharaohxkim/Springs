@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom';
 import { getHomePrimarySections, type HomePrimaryScope } from '@/foundation/home';
 import { useMyScope, type MyScope } from '@/foundation/session/useMyScope';
 import { ErrorState, Skeleton } from '@/foundation/design';
+import { AdminSetupGuide } from '@/app/home/AdminSetupGuide';
 
 function greeting(): string {
   const hour = new Date().getHours();
@@ -22,8 +23,8 @@ function pickPrimaryScope(scope: MyScope): HomePrimaryScope {
     if (roleString.includes('student')) return 'student';
     return 'self';
   }
+  if (scope.class_teacher_stream_ids.length > 0) return 'class_teacher';
   if (scope.subject_ids.length > 0) return 'subject_teacher';
-  if (scope.stream_ids.length > 0) return 'class_teacher';
   if (roleString.includes('subject teacher')) return 'subject_teacher';
   if (roleString.includes('class teacher')) return 'class_teacher';
   if (roleString.includes('guardian')) return 'guardian';
@@ -76,7 +77,7 @@ export default function HomePage() {
 
   if (scopeError || permissionsError) {
     return (
-      <div className="px-4 sm:px-6 lg:px-10 py-6 sm:py-10 max-w-6xl">
+      <div className="px-4 py-6 sm:px-6 sm:py-8 lg:px-10 max-w-7xl">
         <ErrorState
           title="Couldn't load your home page"
           message={(scopeError ?? permissionsError)?.message ?? 'Try again.'}
@@ -90,13 +91,11 @@ export default function HomePage() {
 
   if (scopeLoading || permissionsLoading) {
     return (
-      <div className="px-4 sm:px-6 lg:px-10 py-6 sm:py-10 max-w-6xl">
-        <Skeleton className="h-8 w-64 mb-3" />
-        <Skeleton className="h-4 w-96 mb-8" />
-        <Skeleton className="h-48 w-full mb-6 rounded-md" />
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <Skeleton className="h-32 w-full rounded-md" />
-          <Skeleton className="h-32 w-full rounded-md" />
+      <div className="max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-10">
+        <Skeleton className="mb-6 h-24 w-full rounded-lg" />
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <Skeleton className="h-24 w-full rounded-md" />
+          <Skeleton className="h-24 w-full rounded-md" />
         </div>
       </div>
     );
@@ -104,7 +103,7 @@ export default function HomePage() {
 
   if (!scope) {
     return (
-      <div className="px-4 sm:px-6 lg:px-10 py-6 sm:py-10 max-w-6xl">
+      <div className="px-4 py-6 sm:px-6 sm:py-8 lg:px-10 max-w-7xl">
         <ErrorState
           title="Couldn't load your role scope"
           message="The server returned no role scope for your account."
@@ -117,30 +116,75 @@ export default function HomePage() {
   }
 
   return (
-    <div className="px-4 sm:px-6 lg:px-10 py-6 sm:py-10 max-w-6xl">
-      <header className="mb-8">
-        <h1 className="text-h1 font-display text-ink">
-          {greeting()}
-          {firstName ? `, ${firstName}` : ''}
-        </h1>
-        <p className="mt-1 text-small text-ink-muted">{roleLabel(scope) ?? 'Welcome'}</p>
+    <div className="max-w-7xl px-4 py-6 sm:px-6 sm:py-8 lg:px-10">
+      <header className="relative mb-6 overflow-hidden rounded-lg border border-petrol bg-petrol px-5 py-6 shadow-elev1 sm:px-8 sm:py-8">
+        <div
+          aria-hidden="true"
+          className="absolute -right-12 -top-24 h-24 w-24 rounded-full border border-petrol-hover"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute -right-2 -top-14 h-16 w-16 rounded-full border border-petrol-hover"
+        />
+        <div className="relative flex flex-wrap items-end justify-between gap-5">
+          <div>
+            <p className="text-micro font-medium uppercase tracking-[0.12em] text-ink-inverse">
+              {primaryScope === 'admin' ? 'School dashboard' : 'Your dashboard'}
+            </p>
+            <h1 className="mt-1 font-display text-h1 text-ink-inverse">
+              {greeting()}
+              {firstName ? `, ${firstName}` : ''}
+            </h1>
+            <p className="mt-2 max-w-xl text-small text-ink-inverse">
+              {primaryScope === 'admin'
+                ? 'A clear view of school setup and day-to-day operations.'
+                : 'Your school workspace, shaped around your role.'}
+            </p>
+          </div>
+          {roleLabel(scope) ? (
+            <span className="rounded-pill border border-petrol-hover bg-petrol-hover px-3 py-2 text-caption font-medium text-ink-inverse">
+              {roleLabel(scope)}
+            </span>
+          ) : null}
+        </div>
       </header>
 
+      {primaryScope === 'admin' ? <AdminSetupGuide permissions={permissions} /> : null}
+
       {primarySections.length > 0 ? (
-        <section className="flex flex-col gap-6 mb-10">
+        <section
+          aria-label="Workspace overview"
+          className={`mb-6 grid grid-cols-1 gap-4 ${
+            primaryScope === 'admin' ? 'lg:grid-cols-2' : ''
+          }`}
+        >
           {primarySections.map((s) => {
             const Component = s.component;
-            return <Component key={s.id} />;
+            return (
+              <div
+                key={s.id}
+                className={
+                  primaryScope === 'admin' && s.id === 'teaching.admin-overview'
+                    ? 'lg:col-span-2'
+                    : ''
+                }
+              >
+                <Component />
+              </div>
+            );
           })}
         </section>
       ) : null}
 
       {widgets.length > 0 ? (
-        <section>
-          <h2 className="text-micro uppercase tracking-[0.08em] text-ink-muted font-medium mb-3">
-            Quick links
+        <section aria-labelledby="home-shortcuts-heading">
+          <h2
+            id="home-shortcuts-heading"
+            className="mb-3 text-micro font-medium uppercase tracking-[0.08em] text-ink-muted"
+          >
+            More from your workspace
           </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {widgets.map((w) => {
               const Component = w.component;
               return <Component key={w.id} />;
