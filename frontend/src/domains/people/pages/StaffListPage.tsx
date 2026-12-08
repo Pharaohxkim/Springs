@@ -28,7 +28,7 @@ export default function StaffListPage() {
   const filters: StaffFilters = {
     search,
     department: department || null,
-    active: activeOnly,
+    active: activeOnly ? true : null,
   };
   const query = useStaffInfinite(filters);
   const items = useMemo(
@@ -60,9 +60,10 @@ export default function StaffListPage() {
   });
 
   useEffect(() => {
-    const firstItem = items[0];
-    if (splitView && firstItem && !previewId) {
-      setPreviewId(firstItem.id);
+    if (!splitView) return;
+
+    if (!items.some((item) => item.id === previewId)) {
+      setPreviewId(items[0]?.id ?? null);
     }
   }, [splitView, items, previewId]);
 

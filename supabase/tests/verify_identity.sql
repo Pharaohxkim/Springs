@@ -5,6 +5,11 @@ do $$
 declare
   v_count int;
   v_bursar_confirm int;
+  v_deputy_restricted int;
+  v_principal_admin_reads int;
+  v_teacher_staff_reads int;
+  v_student_people_reads int;
+  v_student_year_reads int;
   v_super_admin_count int;
   v_profile_count int;
 begin
@@ -94,14 +99,65 @@ begin
     raise exception 'D-24 violated: bursar holds finance.payment.confirm';
   end if;
 
-  -- 7. super_admin exists and is system
+  -- 7. Audit and system-health reads are reserved for the principal role.
+  select count(*) into v_deputy_restricted
+  from public.role_permissions rp
+  join public.roles r on r.id = rp.role_id
+  where r.school_id = public.ssa_school_id()
+    and r.code = 'deputy'
+    and rp.permission_code in ('identity.audit.read', 'foundation.health.read');
+  if v_deputy_restricted <> 0 then
+    raise exception 'Deputy must not hold audit or system-health read permissions';
+  end if;
+
+  select count(*) into v_principal_admin_reads
+  from public.role_permissions rp
+  join public.roles r on r.id = rp.role_id
+  where r.school_id = public.ssa_school_id()
+    and r.code = 'principal'
+    and rp.permission_code in ('identity.audit.read', 'foundation.health.read');
+  if v_principal_admin_reads <> 2 then
+    raise exception 'Principal must hold audit and system-health read permissions';
+  end if;
+
+  select count(*) into v_teacher_staff_reads
+  from public.role_permissions rp
+  join public.roles r on r.id = rp.role_id
+  where r.school_id = public.ssa_school_id()
+    and r.code in ('class_teacher', 'subject_teacher')
+    and rp.permission_code = 'people.staff.read';
+  if v_teacher_staff_reads <> 2 then
+    raise exception 'Class and subject teachers must hold people.staff.read';
+  end if;
+
+  select count(*) into v_student_year_reads
+  from public.role_permissions rp
+  join public.roles r on r.id = rp.role_id
+  where r.school_id = public.ssa_school_id()
+    and r.code = 'student'
+    and rp.permission_code = 'academic.year.read';
+  if v_student_year_reads <> 1 then
+    raise exception 'Student must hold academic.year.read for the academic overview';
+  end if;
+
+  select count(*) into v_student_people_reads
+  from public.role_permissions rp
+  join public.roles r on r.id = rp.role_id
+  where r.school_id = public.ssa_school_id()
+    and r.code = 'student'
+    and rp.permission_code = 'people.student.read';
+  if v_student_people_reads <> 0 then
+    raise exception 'Student must not hold people.student.read';
+  end if;
+
+  -- 8. super_admin exists and is system
   select count(*) into v_super_admin_count from public.roles
   where code = 'super_admin' and is_system = true;
   if v_super_admin_count <> 1 then
     raise exception 'super_admin system role missing';
   end if;
 
-  -- 8. on_auth_user_created trigger exists
+  -- 9. on_auth_user_created trigger exists
   if not exists (
     select 1 from pg_trigger
     where tgname = 'on_auth_user_created'
@@ -110,7 +166,7 @@ begin
     raise exception 'on_auth_user_created trigger missing on auth.users';
   end if;
 
-  -- 9. Every auth user has an identity_profiles row (backfill worked)
+  -- 10. Every auth user has an identity_profiles row (backfill worked)
   if exists (
     select 1 from auth.users u
     left join public.identity_profiles p on p.id = u.id
@@ -119,7 +175,7 @@ begin
     raise exception 'Some auth users lack identity_profiles rows — backfill failed';
   end if;
 
-  -- 10. has_permission denies an unknown permission
+  -- 11. has_permission denies an unknown permission
   if public.has_permission(auth.uid(), 'identity.nonexistent.permission') then
     raise exception 'has_permission returned true for nonexistent permission';
   end if;

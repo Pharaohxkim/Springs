@@ -7,6 +7,8 @@ import {
   PageHeader, Button, StampBadge, Skeleton, EmptyState, RuledRule,
 } from '@/foundation/design';
 import { PageWrapper } from '@/domains/_shared/ui';
+import { useCan } from '@/foundation/permissions';
+import { useMyScope } from '@/foundation/session';
 import { useStreamTimetable, useStreamTimetableHistory } from '../../hooks';
 import { TimetableGrid } from '../../components/timetable/TimetableGrid';
 import type { PublishedTimetableSlot, TimetableSlotItem } from '../../types';
@@ -34,7 +36,21 @@ export default function StreamTimetableViewPage() {
   const { id } = useParams<{ id: string }>();
   const nav = useNavigate();
   const { data, isLoading, error } = useStreamTimetable(id);
-  const history = useStreamTimetableHistory(id);
+  const { scope, isLoading: scopeLoading } = useMyScope();
+  const { allowed: canReadWorkload, loading: workloadLoading } = useCan('teaching.workload.read');
+  const { allowed: canReadAllWorkloads, loading: workloadAllLoading } = useCan(
+    'teaching.workload.read_all',
+  );
+  const isSelfRole = scope?.role_labels.some((role) => {
+    const label = role.toLowerCase();
+    return label.includes('guardian') || label.includes('student');
+  }) ?? false;
+  const canReadHistory = !scopeLoading
+    && !workloadLoading
+    && !workloadAllLoading
+    && scope !== null
+    && (!isSelfRole || canReadWorkload || canReadAllWorkloads);
+  const history = useStreamTimetableHistory(canReadHistory ? id : undefined);
 
   const gridSlots = useMemo(() => (data ? toGridSlots(data.slots) : []), [data]);
 

@@ -12,6 +12,11 @@ begin
     raise exception 'subject_grades missing';
   end if;
 
+  if not has_column_privilege('authenticated', 'public.subjects', 'id', 'select')
+    or not has_column_privilege('authenticated', 'public.subjects', 'is_active', 'select') then
+    raise exception 'Authenticated users are missing subject readiness check column grants';
+  end if;
+
   for v_count in
     select count(*) from pg_tables
     where schemaname = 'public'

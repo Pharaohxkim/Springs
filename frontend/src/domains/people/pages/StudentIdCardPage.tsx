@@ -13,9 +13,13 @@ const PRINT_CSS = `
   .id-card-print-root, .id-card-print-root * { visibility: visible; }
   .id-card-print-root {
     position: absolute; left: 0; top: 0; width: 100%;
-    padding: 20mm; background: white;
+    background: white;
   }
-  .id-card-wrapper { page-break-inside: avoid; }
+  .id-card-print-root .grid { justify-items: center; }
+  .id-card-wrapper {
+    width: 85.6mm; height: 54mm;
+    page-break-inside: avoid; break-inside: avoid;
+  }
   .no-print { display: none !important; }
   @page { size: A4; margin: 10mm; }
 }

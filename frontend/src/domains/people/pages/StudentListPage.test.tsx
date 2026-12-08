@@ -13,7 +13,10 @@ const studentQueryState = vi.hoisted(() => ({
   isLoading: false,
   fetchNextPage: vi.fn(),
 }));
-const permissionState = vi.hoisted(() => ({ canReadProfile: true }));
+const permissionState = vi.hoisted(() => ({
+  canReadProfile: true,
+  canCreateStudent: true,
+}));
 
 vi.mock('@/domains/academic', () => ({
   useCurrentAcademicContext: () => ({ year: null }),
@@ -40,11 +43,19 @@ vi.mock('@/domains/_shared/ui', () => ({
 }));
 
 vi.mock('@/foundation/permissions', () => ({
-  Can: ({ children }: { children: ReactNode }) => <>{children}</>,
-  useCan: (permission: string) => ({
-    allowed: permission !== 'people.student.profile.read' || permissionState.canReadProfile,
-    loading: false,
-  }),
+  Can: ({ permission, children }: { permission: string; children: ReactNode }) =>
+    permission !== 'people.student.create' || permissionState.canCreateStudent
+      ? <>{children}</>
+      : null,
+  useCan: (permission: string) => {
+    const allowed =
+      permission === 'people.student.profile.read'
+        ? permissionState.canReadProfile
+        : permission === 'people.student.create'
+          ? permissionState.canCreateStudent
+          : true;
+    return { allowed, loading: false };
+  },
 }));
 
 vi.mock('@/foundation/session/useMyScope', () => ({
@@ -135,6 +146,7 @@ describe('StudentListPage desktop preview', () => {
     studentQueryState.isEmpty = false;
     studentQueryState.isLoading = false;
     permissionState.canReadProfile = true;
+    permissionState.canCreateStudent = true;
   });
 
   it('does not show a zero count while the initial list request is loading', () => {
@@ -230,6 +242,7 @@ describe('StudentListPage desktop preview', () => {
   it('uses a scoped empty state for teachers without profile access', () => {
     studentQueryState.isEmpty = true;
     permissionState.canReadProfile = false;
+    permissionState.canCreateStudent = false;
 
     render(
       <TooltipProvider>
@@ -243,5 +256,25 @@ describe('StudentListPage desktop preview', () => {
     expect(
       screen.getByText('No students currently appear in your assigned stream scope.'),
     ).toBeInTheDocument();
+  });
+
+  it('does not tell read-only users to add a student when their list is empty', () => {
+    studentQueryState.isEmpty = true;
+    permissionState.canCreateStudent = false;
+
+    render(
+      <TooltipProvider>
+        <MemoryRouter>
+          <StudentListPage />
+        </MemoryRouter>
+      </TooltipProvider>,
+    );
+
+    expect(screen.getByText('No students in your scope')).toBeInTheDocument();
+    expect(
+      screen.getByText('No student records are currently available to your account.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Add the first student to get started.')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'New student' })).not.toBeInTheDocument();
   });
 });

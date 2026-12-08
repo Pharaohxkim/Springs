@@ -13,6 +13,12 @@ begin
     raise exception 'RLS not enabled on user_preferences';
   end if;
 
+  if not has_table_privilege('authenticated', 'public.user_preferences', 'select')
+    or not has_table_privilege('authenticated', 'public.user_preferences', 'insert')
+    or not has_table_privilege('authenticated', 'public.user_preferences', 'update') then
+    raise exception 'Authenticated users are missing user_preferences read/write grants';
+  end if;
+
   if not exists (
     select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and p.proname = 'ensure_user_preferences'

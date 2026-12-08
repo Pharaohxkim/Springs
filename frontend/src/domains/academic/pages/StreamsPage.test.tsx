@@ -8,6 +8,8 @@ import StreamsPage from './StreamsPage';
 
 const mocks = vi.hoisted(() => ({
   useStreams: vi.fn(),
+  canReadYears: true,
+  canManageStreams: true,
 }));
 
 vi.mock('../hooks', () => ({
@@ -38,28 +40,37 @@ vi.mock('../hooks', () => ({
 
 vi.mock('@/foundation/permissions', () => ({
   useCan: (permission: string) => ({
-    allowed: permission === 'academic.year.read' || permission === 'academic.stream.manage',
+    allowed:
+      permission === 'academic.year.read'
+        ? mocks.canReadYears
+        : permission === 'academic.stream.manage' && mocks.canManageStreams,
     loading: false,
   }),
-  Can: ({ children }: { children: ReactNode }) => <>{children}</>,
+  Can: ({ permission, children }: { permission: string; children: ReactNode }) =>
+    permission !== 'academic.stream.manage' || mocks.canManageStreams ? <>{children}</> : null,
   ActionButton: ({
+    permission,
     children,
     disabled,
     onClick,
   }: {
+    permission: string;
     children: ReactNode;
     disabled?: boolean;
     onClick?: () => void;
-  }) => (
-    <button type="button" disabled={disabled} onClick={onClick}>
-      {children}
-    </button>
-  ),
+  }) =>
+    permission !== 'academic.stream.manage' || mocks.canManageStreams ? (
+      <button type="button" disabled={disabled} onClick={onClick}>
+        {children}
+      </button>
+    ) : null,
 }));
 
 describe('StreamsPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.canReadYears = true;
+    mocks.canManageStreams = true;
     mocks.useStreams.mockReturnValue({
       data: [
         {
@@ -118,5 +129,31 @@ describe('StreamsPage', () => {
       grade_id: null,
       active: true,
     });
+  });
+
+  it('uses a scope-aware empty state for read-only users', () => {
+    mocks.canReadYears = false;
+    mocks.canManageStreams = false;
+    mocks.useStreams.mockReturnValue({
+      data: [],
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+
+    render(
+      <ToastProvider>
+        <MemoryRouter>
+          <StreamsPage />
+        </MemoryRouter>
+      </ToastProvider>,
+    );
+
+    expect(screen.getByRole('heading', { name: 'No streams available' })).toBeInTheDocument();
+    expect(
+      screen.getByText('No streams currently appear in your role scope.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Create the first stream for this year.')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Create stream' })).not.toBeInTheDocument();
   });
 });

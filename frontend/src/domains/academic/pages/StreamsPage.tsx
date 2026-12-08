@@ -170,13 +170,19 @@ export default function StreamsPage() {
         rowKey={(s) => s.id}
         rowLink={(s) => `/academic/streams/${s.id}`}
         empty={{
-          title: statusFilter === 'inactive' ? 'No inactive streams' : 'No streams yet',
+          title: statusFilter === 'inactive'
+            ? 'No inactive streams'
+            : canManageStreams
+              ? 'No streams yet'
+              : 'No streams available',
           description:
             statusFilter === 'inactive'
               ? `There are no inactive streams for ${effectiveYear?.name ?? 'this year'}.`
-              : 'Create the first stream for this year.',
+              : canManageStreams
+                ? 'Create the first stream for this year.'
+                : 'No streams currently appear in your role scope.',
           action:
-            statusFilter === 'inactive' ? null : (
+            statusFilter === 'inactive' || !canManageStreams ? null : (
               <ActionButton
                 permission="academic.stream.manage"
                 deniedFallback={null}

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ArrowSquareOut, BookOpen } from '@phosphor-icons/react';
 import { Skeleton } from '@/foundation/design';
+import { Can } from '@/foundation/permissions';
 import type { SlotContext } from '@/foundation/slots';
 import { useTeacherAllocations } from '../../hooks';
 import { WorkloadPill } from '../allocation/WorkloadPill';
@@ -52,13 +53,15 @@ export function StaffTeachingScheduleSection({ entityData }: SlotContext) {
             </span>
           </h2>
         </div>
-        <Link
-          to={`/teaching/allocations/teacher/${profileId}`}
-          className="text-caption text-petrol hover:underline inline-flex items-center gap-1"
-        >
-          Full view
-          <ArrowSquareOut size={11} weight="bold" />
-        </Link>
+        <Can permission="teaching.workload.read_all">
+          <Link
+            to={`/teaching/allocations/teacher/${profileId}`}
+            className="text-caption text-petrol hover:underline inline-flex items-center gap-1"
+          >
+            Full view
+            <ArrowSquareOut size={11} weight="bold" />
+          </Link>
+        </Can>
       </div>
 
       <div className="flex items-center gap-3 mb-3 text-small">

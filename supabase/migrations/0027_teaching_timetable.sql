@@ -1590,9 +1590,12 @@ begin
   set version_id = v_version_id,
       snapshot_teacher_profile_id = ta.teacher_profile_id,
       snapshot_subject_id = ta.subject_id,
-      snapshot_room_name = tr.name
+      snapshot_room_name = (
+        select tr.name
+        from public.timetable_rooms tr
+        where tr.id = ts.room_id
+      )
   from public.teaching_allocations ta
-  left join public.timetable_rooms tr on tr.id = ts.room_id
   where ts.allocation_id = ta.id
     and ts.stream_id = p_stream_id
     and ts.version_id is null;

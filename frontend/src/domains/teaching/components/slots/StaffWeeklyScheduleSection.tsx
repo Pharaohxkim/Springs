@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ArrowSquareOut, CalendarBlank } from '@phosphor-icons/react';
 import { Skeleton } from '@/foundation/design';
+import { Can } from '@/foundation/permissions';
 import type { SlotContext } from '@/foundation/slots';
 import { useTeacherTimetable } from '../../hooks';
 import { TeacherWeekGrid } from '../timetable/TeacherWeekGrid';
@@ -51,13 +52,15 @@ export function StaffWeeklyScheduleSection({ entityData }: SlotContext) {
           <CalendarBlank size={16} weight="bold" className="text-ink-muted" />
           <h2 className="text-h4 font-display text-ink">Weekly schedule</h2>
         </div>
-        <Link
-          to={`/teaching/timetable/teacher/${profileId}`}
-          className="text-caption text-petrol hover:underline inline-flex items-center gap-1"
-        >
-          Full view
-          <ArrowSquareOut size={11} weight="bold" />
-        </Link>
+        <Can permission="teaching.workload.read_all">
+          <Link
+            to={`/teaching/timetable/teacher/${profileId}`}
+            className="text-caption text-petrol hover:underline inline-flex items-center gap-1"
+          >
+            Full view
+            <ArrowSquareOut size={11} weight="bold" />
+          </Link>
+        </Can>
       </div>
       <TeacherWeekGrid timetable={data} />
     </section>

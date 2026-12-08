@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Plus } from '@phosphor-icons/react';
+import { PlusIcon } from '@phosphor-icons/react';
 import {
-  PageHeader, Button, Skeleton, EmptyState, StampBadge, useToast,
+  PageHeader, Button, Skeleton, EmptyState, StampBadge, Modal, useToast,
 } from '@/foundation/design';
-import { Can, useCan } from '@/foundation/permissions';
+import { ActionButton, useCan } from '@/foundation/permissions';
 import { PageWrapper } from '@/domains/_shared/ui';
 import { useTimetableRooms, useSetRoomActive } from '../../hooks';
 import { RoomFormDrawer } from '../../components/timetable/RoomFormDrawer';
@@ -18,6 +18,7 @@ export default function RoomsListPage() {
   const setActive = useSetRoomActive();
   const [showNew, setShowNew] = useState(false);
   const [editing, setEditing] = useState<TimetableRoom | null>(null);
+  const [deactivating, setDeactivating] = useState<TimetableRoom | null>(null);
 
   return (
     <PageWrapper size="full">
@@ -35,12 +36,19 @@ export default function RoomsListPage() {
             <Link to="/teaching/timetable">
               <Button variant="ghost" size="md">Back</Button>
             </Link>
-            <Can permission="teaching.timetable.amend">
-              <Button variant="primary" size="md" onClick={() => setShowNew(true)}>
-                <Plus size={16} weight="bold" />
-                New room
-              </Button>
-            </Can>
+            <ActionButton
+              permission="teaching.timetable.amend"
+              deniedFallback={null}
+              loadingFallback={null}
+              variant="primary"
+              size="md"
+              onClick={() => {
+                setShowNew(true);
+              }}
+            >
+              <PlusIcon size={16} weight="bold" />
+              New room
+            </ActionButton>
           </>
         }
       />
@@ -59,11 +67,18 @@ export default function RoomsListPage() {
           title="No rooms"
           description="Rooms enable room conflict detection in the timetable editor."
           action={
-            <Can permission="teaching.timetable.amend">
-              <Button variant="primary" size="md" onClick={() => setShowNew(true)}>
+            <ActionButton
+              permission="teaching.timetable.amend"
+              deniedFallback={null}
+              loadingFallback={null}
+              variant="primary"
+              size="md"
+              onClick={() => {
+                setShowNew(true);
+              }}
+            >
                 Add first room
-              </Button>
-            </Can>
+            </ActionButton>
           }
         />
       ) : (
@@ -94,22 +109,32 @@ export default function RoomsListPage() {
                       <>
                         <button
                           type="button"
-                          onClick={() => setEditing(r)}
+                          onClick={() => {
+                            setEditing(r);
+                          }}
                           className="text-caption text-petrol hover:underline mr-2"
                         >
                           Edit
                         </button>
                         <button
                           type="button"
-                          onClick={() =>
+                          onClick={() => {
+                            if (r.is_active) {
+                              setDeactivating(r);
+                              return;
+                            }
                             setActive.mutate(
-                              { roomId: r.id, isActive: !r.is_active },
+                              { roomId: r.id, isActive: true },
                               {
-                                onSuccess: () =>
-                                  toast.success(r.is_active ? 'Deactivated' : 'Reactivated'),
+                                onSuccess: () => {
+                                  toast.success('Reactivated', r.name);
+                                },
+                                onError: (err) => {
+                                  toast.error('Could not reactivate room', err.message);
+                                },
                               },
-                            )
-                          }
+                            );
+                          }}
                           className="text-caption text-ink-muted hover:text-ink"
                         >
                           {r.is_active ? 'Deactivate' : 'Reactivate'}
@@ -126,12 +151,69 @@ export default function RoomsListPage() {
 
       {canAmend ? (
         <>
-          <RoomFormDrawer open={showNew} onClose={() => setShowNew(false)} />
+          <RoomFormDrawer
+            open={showNew}
+            onClose={() => {
+              setShowNew(false);
+            }}
+          />
           <RoomFormDrawer
             open={!!editing}
-            onClose={() => setEditing(null)}
+            onClose={() => {
+              setEditing(null);
+            }}
             existing={editing}
           />
+          <Modal
+            open={!!deactivating}
+            onOpenChange={(open) => {
+              if (!open && !setActive.isPending) setDeactivating(null);
+            }}
+            title={`Deactivate ${deactivating?.name ?? 'room'}?`}
+            description="This room will no longer be available for timetable assignments. You can reactivate it later."
+            size="sm"
+            footer={
+              <>
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    setDeactivating(null);
+                  }}
+                  disabled={setActive.isPending}
+                >
+                  Cancel
+                </Button>
+                <ActionButton
+                  permission="teaching.timetable.amend"
+                  deniedFallback={null}
+                  loadingFallback={null}
+                  variant="destructive"
+                  loading={setActive.isPending}
+                  onClick={() => {
+                    if (!deactivating) return;
+                    setActive.mutate(
+                      { roomId: deactivating.id, isActive: false },
+                      {
+                        onSuccess: () => {
+                          toast.success('Deactivated', deactivating.name);
+                          setDeactivating(null);
+                        },
+                        onError: (err) => {
+                          toast.error('Could not deactivate room', err.message);
+                        },
+                      },
+                    );
+                  }}
+                >
+                  Deactivate room
+                </ActionButton>
+              </>
+            }
+          >
+            <p className="text-small text-ink-muted">
+              Existing timetable entries using this room are not changed.
+            </p>
+          </Modal>
         </>
       ) : null}
     </PageWrapper>

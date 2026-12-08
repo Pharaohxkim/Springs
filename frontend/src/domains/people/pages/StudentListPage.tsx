@@ -44,6 +44,7 @@ export default function StudentListPage() {
   const nav = useNavigate();
   const { allowed: canReadProfile } = useCan('people.student.profile.read');
   const { allowed: canReadMedical } = useCan('people.student.medical.read');
+  const { allowed: canCreateStudent } = useCan('people.student.create');
   const splitView = useMediaQuery('(min-width: 1024px)');
   const [params, setParams] = useSearchParams();
 
@@ -621,7 +622,7 @@ export default function StudentListPage() {
                 title={
                   hasActiveFilters
                     ? 'No students match your filters'
-                    : canReadProfile
+                    : canCreateStudent
                       ? 'No students yet'
                       : 'No students in your scope'
                 }
@@ -632,9 +633,11 @@ export default function StudentListPage() {
                       ? 'No matches in the loaded results yet. Load more students to check the remaining records.'
                       : hasActiveFilters
                         ? 'Try clearing the filters or searching by a different name.'
-                        : canReadProfile
+                        : canCreateStudent
                           ? 'Add the first student to get started.'
-                          : 'No students currently appear in your assigned stream scope.'
+                          : canReadProfile
+                            ? 'No student records are currently available to your account.'
+                            : 'No students currently appear in your assigned stream scope.'
                 }
                 action={
                   <div className="flex flex-wrap justify-center gap-2">

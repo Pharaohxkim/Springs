@@ -57,6 +57,7 @@ const DOMAINS = {
     'staff.read',
     'staff.create',
     'staff.update',
+    'staff.deactivate',
   ],
   teaching: [
     'subject.read',
@@ -235,6 +236,7 @@ const DESCRIPTIONS: Partial<Record<Permission, string>> = {
   'identity.permission.grant': 'Grant a permission to a user',
   'people.student.profile.read': 'Read detailed student profiles',
   'people.student.medical.read': 'Read student medical alerts and notes',
+  'people.staff.deactivate': 'Deactivate or reactivate a staff record',
   'people.guardian.account_link': 'Link an Identity account to a guardian record',
   'people.student.account_link': 'Link an Identity account to a student record',
   'teaching.subject.read_all': 'Read the full school subject catalog',

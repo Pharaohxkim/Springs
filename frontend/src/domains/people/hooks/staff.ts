@@ -12,7 +12,7 @@ const STAFF_PAGE_SIZE = 50;
 export interface StaffFilters {
   search: string;
   department: string | null;
-  active: boolean;
+  active: boolean | null;
 }
 
 export function useStaffInfinite(filters: StaffFilters) {

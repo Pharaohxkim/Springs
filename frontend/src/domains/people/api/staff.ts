@@ -15,7 +15,7 @@ function unwrap<T>(res: { data: T | null; error: { message: string } | null }): 
 export interface ListStaffArgs {
   search?: string;
   department?: string | null;
-  active?: boolean;
+  active?: boolean | null;
   limit?: number;
   offset?: number;
 }
@@ -25,7 +25,7 @@ export async function listStaff(args: ListStaffArgs): Promise<StaffListPage> {
     await supabase.rpc('people_list_staff', {
       p_search: args.search ?? null,
       p_department: args.department ?? null,
-      p_active: args.active ?? true,
+      p_active: args.active === undefined ? true : args.active,
       p_limit: args.limit ?? 50,
       p_offset: args.offset ?? 0,
     }),

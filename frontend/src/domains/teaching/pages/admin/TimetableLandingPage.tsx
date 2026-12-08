@@ -6,6 +6,7 @@ import {
 import {
   PageHeader, Button, Select, StampBadge, Skeleton, EmptyState, cn,
 } from '@/foundation/design';
+import { useCan } from '@/foundation/permissions';
 import { PageWrapper, SearchInput, useDebounced } from '@/domains/_shared/ui';
 import { useGrades } from '@/domains/academic';
 import { useTimetableOverview } from '../../hooks';
@@ -45,6 +46,8 @@ export default function TimetableLandingPage() {
   const nav = useNavigate();
   const grades = useGrades();
   const overview = useTimetableOverview();
+  const { allowed: canReadAll } = useCan('teaching.timetable.read_all');
+  const { allowed: canAmend } = useCan('teaching.timetable.amend');
   const [search, setSearch] = useState('');
   const [gradeId, setGradeId] = useState('');
   const debouncedSearch = useDebounced(search, 200);
@@ -77,27 +80,29 @@ export default function TimetableLandingPage() {
     <PageWrapper size="full">
       <PageHeader
         title="Timetable"
-        subtitle="Publish and manage weekly schedules per stream."
+        subtitle="Review timetable status and schedules by stream."
         breadcrumb={[
           { label: 'Home', to: '/' },
           { label: 'Teaching' },
           { label: 'Timetable' },
         ]}
         actions={
-          <>
-            <Link to="/teaching/timetable/templates">
-              <Button variant="secondary" size="md">
-                <BookOpen size={14} weight="bold" />
-                Templates
-              </Button>
-            </Link>
-            <Link to="/teaching/timetable/rooms">
-              <Button variant="secondary" size="md">
-                <ChartBar size={14} weight="bold" />
-                Rooms
-              </Button>
-            </Link>
-          </>
+          canReadAll ? (
+            <>
+              <Link to="/teaching/timetable/templates">
+                <Button variant="secondary" size="md">
+                  <BookOpen size={14} weight="bold" />
+                  Templates
+                </Button>
+              </Link>
+              <Link to="/teaching/timetable/rooms">
+                <Button variant="secondary" size="md">
+                  <ChartBar size={14} weight="bold" />
+                  Rooms
+                </Button>
+              </Link>
+            </>
+          ) : null
         }
       />
 
@@ -135,6 +140,20 @@ export default function TimetableLandingPage() {
             </div>
           ))}
         </div>
+      ) : overview.isError && !overview.data ? (
+        <EmptyState
+          title="Could not load timetable"
+          description={
+            overview.error instanceof Error
+              ? overview.error.message
+              : 'Check your connection and try again.'
+          }
+          action={
+            <Button variant="secondary" onClick={() => { void overview.refetch(); }}>
+              Retry
+            </Button>
+          }
+        />
       ) : filtered.length === 0 ? (
         <EmptyState
           title="No streams"
@@ -161,7 +180,13 @@ export default function TimetableLandingPage() {
                 return (
                   <tr
                     key={s.stream_id}
-                    onClick={() => nav(`/teaching/timetable/stream/${s.stream_id}`)}
+                    onClick={() => {
+                      nav(
+                        canAmend
+                          ? `/teaching/timetable/stream/${s.stream_id}`
+                          : `/teaching/timetable/view/${s.stream_id}`,
+                      );
+                    }}
                     className="border-t border-line hover:bg-paper-sunk/40 transition-colors duration-fast cursor-pointer"
                   >
                     <td className="px-4 py-3">

@@ -419,7 +419,7 @@ export const ROUTES: RouteMeta[] = [
   {
     path: '/teaching/timetable',
     label: 'Timetable',
-    permission: 'teaching.timetable.read_all',
+    permission: 'teaching.timetable.read',
     nav: 'hidden',
     component: lazy(() => import('@/domains/teaching/pages/admin/TimetableLandingPage')),
     parentPath: '/teaching/subjects',

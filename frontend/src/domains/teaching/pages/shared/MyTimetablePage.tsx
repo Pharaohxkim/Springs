@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { CaretLeft, CaretRight, CalendarBlank } from '@phosphor-icons/react';
+import { Navigate } from 'react-router-dom';
 import {
   PageHeader, Button, Skeleton, EmptyState, RuledRule,
 } from '@/foundation/design';
 import { PageWrapper } from '@/domains/_shared/ui';
+import { useCan } from '@/foundation/permissions';
 import { useMyTimetable } from '../../hooks';
 import { TeacherWeekGrid } from '../../components/timetable/TeacherWeekGrid';
 
@@ -18,6 +20,22 @@ function mondayOfWeek(offset: number): string {
 }
 
 export default function MyTimetablePage() {
+  const { allowed, loading } = useCan('teaching.allocation.read');
+
+  if (loading) {
+    return (
+      <PageWrapper size="full">
+        <Skeleton className="h-96 w-full" />
+      </PageWrapper>
+    );
+  }
+
+  if (!allowed) return <Navigate to="/teaching/timetable" replace />;
+
+  return <TeachingMyTimetable />;
+}
+
+function TeachingMyTimetable() {
   const [weekOffset, setWeekOffset] = useState(0);
   const weekStart = mondayOfWeek(weekOffset);
   const { data, isLoading } = useMyTimetable(weekStart);
