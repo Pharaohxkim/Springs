@@ -484,7 +484,80 @@ export const ROUTES: RouteMeta[] = [
     parentPath: '/teaching/timetable',
     resolveCrumb: (params) => params.id ? `Teacher ${params.id.slice(0, 8)}` : 'Teacher',
   },  
+  // ---- End Domain 3 Part 3.3 ---------------------------------------------
 
+  // ---- Domain 4 — Assessment & Exams (Part 4.1) --------------------------
+  {
+    path: '/assessment',
+    label: 'Assessment',
+    permission: 'assessment.exam.read',
+    nav: 'side',
+    component: lazy(() => import('@/domains/assessment/pages/AssessmentHomePage')),
+  },
+  {
+    path: '/assessment/exams',
+    label: 'Exams',
+    permission: 'assessment.exam.read',
+    nav: 'hidden',
+    component: lazy(() => import('@/domains/assessment/pages/ExamsListPage')),
+    parentPath: '/assessment',
+  },
+  {
+    path: '/assessment/exams/new',
+    label: 'New exam',
+    permission: 'assessment.exam.create',
+    nav: 'hidden',
+    component: lazy(() => import('@/domains/assessment/pages/ExamsListPage')),
+    parentPath: '/assessment/exams',
+  },
+  {
+    path: '/assessment/exams/:id',
+    label: 'Exam',
+    permission: 'assessment.exam.read',
+    nav: 'hidden',
+    component: lazy(() => import('@/domains/assessment/pages/ExamDetailPage')),
+    parentPath: '/assessment/exams',
+    resolveCrumb: (params) => params.id ? `Exam ${params.id.slice(0, 8)}` : 'Exam',
+  },
+  {
+    path: '/assessment/grade-scales',
+    label: 'Grade scales',
+    permission: 'assessment.exam.read',
+    nav: 'hidden',
+    component: lazy(() => import('@/domains/assessment/pages/GradeScalesListPage')),
+    parentPath: '/assessment',
+  },
+  {
+    path: '/assessment/grade-scales/:id',
+    label: 'Grade scale',
+    permission: 'assessment.exam.read',
+    nav: 'hidden',
+    component: lazy(() => import('@/domains/assessment/pages/GradeScaleEditorPage')),
+    parentPath: '/assessment/grade-scales',
+    resolveCrumb: (params) => params.id === 'new' ? 'New scale' : (params.id ? `Scale ${params.id.slice(0, 8)}` : 'Scale'),
+  },
+  // ---- End Domain 4 Part 4.1 ---------------------------------------------  
+  // ---- Domain 4 — Assessment & Exams (Part 4.2) --------------------------
+  {
+    path: '/assessment/entry',
+    label: 'Mark entry',
+    permission: 'assessment.exam.read',
+    nav: 'hidden',
+    component: lazy(() => import('@/domains/assessment/pages/EntryDashboardPage')),
+    parentPath: '/assessment',
+  },
+  {
+    path: '/assessment/entry/:examId/:streamId/:subjectId',
+    label: 'Entry',
+    permission: 'assessment.exam.read',
+    nav: 'hidden',
+    component: lazy(() => import('@/domains/assessment/pages/MarkEntryPage')),
+    parentPath: '/assessment/entry',
+  },
+  // ---- End Domain 4 Part 4.2 ---------------------------------------------
+
+
+  // ---- Developer / preview routes ----------------------------------------
   {
     path: '/_smoke',
     label: 'Smoke (dev)',

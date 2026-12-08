@@ -121,6 +121,15 @@ where the dependency closes.
 | D-61 | `timetable.published` / `timetable.draft_generated` events on `teaching_events` | 4/5/8 → 3 | **Resolved at Domain 3 Part 3.3A freeze** |
 | D-62 | Guardian record ↔ accepted Identity account link for Domain 3 self timetable | 0 ↔ 2 → 3 | **Resolved at Domain 2 v1.1.2** — migration `0030` matches by contact email and requires Guardian role |
 | D-63 | Teaching student/guardian home views use People-owned, self-scoped schedule context APIs rather than direct table reads | 3 → 2 | **Resolved at Domain 3 v1.0.1** — migration `0031` adds the Domain 2 RPCs |
+
+| D-62 | `assessment_events` pg_notify channel | 5/8/10 → 4 | **Resolved at Domain 4 Part 4.1 freeze** |
+| D-63 | `exam_snapshots.payload` read by Domain 10 analytics | 10 → 4 | Domain 4 Part 4.5 freeze |
+| D-64 | Exam "exam week" indicator surface for Domain 5 | 5 → 4 | Domain 4 Part 4.2 freeze |
+| D-65 | Custom (continuous) assessments deferred out of Domain 4 v1.0 | 4 internal | Deferred to v4.x |
+| D-66 | `default_grade_scale_id` read by report card generator | 4 internal | Domain 4 Part 4.5 freeze |
+| D-67 | Readiness evaluator extension (`assessment_register_exam_check`) | 5/8/10 → 4 | **Resolved at Domain 4 Part 4.2 freeze** |
+| D-64 | Exam "exam week" indicator surface for Domain 5 | 5 → 4 | **Resolved at Domain 4 Part 4.2 freeze** |
+
 ## Test fixture entries (T-series)
 
 The v1 freeze docs flagged several RLS tests as "deferred — run once a
