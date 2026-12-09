@@ -5,12 +5,7 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="99a3649e-02c3-44ec-a2a8-bdff04253533" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/frontend/src/domains/assessment/api/index.ts" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/domains/assessment/api/index.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/frontend/src/domains/assessment/hooks/index.ts" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/domains/assessment/hooks/index.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/frontend/src/domains/assessment/index.ts" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/domains/assessment/index.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/frontend/src/domains/assessment/register.ts" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/frontend/src/domains/assessment/type.ts" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/domains/assessment/type.ts" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/frontend/src/foundation/routing/routes.ts" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/foundation/routing/routes.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -23,6 +18,12 @@
   <component name="Git.Settings">
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
   </component>
+  <component name="GitHubPullRequestSearchHistory"><![CDATA[{
+  "lastFilter": {
+    "state": "OPEN",
+    "assignee": "Pharaohxkim"
+  }
+}]]></component>
   <component name="GithubPullRequestsUISettings"><![CDATA[{
   "selectedUrlAndAccountId": {
     "url": "https://github.com/Pharaohxkim/Springs.git",
