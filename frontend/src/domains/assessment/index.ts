@@ -74,3 +74,45 @@ export {
   useOnlineStatus,
 } from './hooks';
 export type { SaveMarksInput } from './hooks';
+
+// Append: final part, for assessment review and publishing
+
+export type {
+  ReviewQueueCell,
+  ReviewRosterEntry,
+  ReviewDetail,
+  ExamVersionSummary,
+  VersionSnapshot,
+  PublishResult,
+  ReopenResult,
+} from './types';
+
+export {
+  useReviewQueue,
+  useReviewDetail,
+  useVersions,
+  usePublishExam,
+  useReopenExam,
+  useApproveSubject,
+  useReturnSubject,
+  useWaiveSubject,
+} from './hooks';
+
+// Append: Final part, for student results and report cards
+
+export type {
+  StudentExamSummary,
+  StudentSubjectResult,
+  StudentExamResult,
+  MyChild,
+  VerifiedReportCard,
+  ReportCardUrlResponse,
+} from './types';
+
+export {
+  useMyStudentId,
+  useMyChildren,
+  useStudentExams,
+  useStudentExamResults,
+  useVerifyReportCard,
+} from './hooks';

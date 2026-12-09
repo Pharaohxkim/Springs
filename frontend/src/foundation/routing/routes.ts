@@ -555,8 +555,58 @@ export const ROUTES: RouteMeta[] = [
     parentPath: '/assessment/entry',
   },
   // ---- End Domain 4 Part 4.2 ---------------------------------------------
-
-
+  // ---- Domain 4 — Assessment & Exams (Part 4.3) --------------------------
+  {
+    path: '/assessment/review',
+    label: 'Review',
+    permission: 'assessment.exam.review_marks',
+    nav: 'hidden',
+    component: lazy(() => import('@/domains/assessment/pages/ReviewQueuePage')),
+    parentPath: '/assessment',
+  },
+  {
+    path: '/assessment/review/:examId/:streamId/:subjectId',
+    label: 'Review',
+    permission: 'assessment.exam.review_marks',
+    nav: 'hidden',
+    component: lazy(() => import('@/domains/assessment/pages/ReviewDetailPage')),
+    parentPath: '/assessment/review',
+  },
+  // ---- End Domain 4 Part 4.3 ---------------------------------------------
+  // ---- Domain 4 — Assessment & Exams (Part 4.4) --------------------------
+  {
+    path: '/assessment/results',
+    label: 'Results',
+    permission: 'assessment.report_card.read',
+    nav: 'hidden',
+    component: lazy(() => import('@/domains/assessment/pages/ResultsEntryPage')),
+    parentPath: '/assessment',
+  },
+  {
+    path: '/assessment/results/view/:studentId',
+    label: 'Student results',
+    permission: 'assessment.report_card.read',
+    nav: 'hidden',
+    component: lazy(() => import('@/domains/assessment/pages/shared/StudentResultsListPage')),
+    parentPath: '/assessment/results',
+  },
+  {
+    path: '/assessment/results/view/:studentId/:examId',
+    label: 'Exam result',
+    permission: 'assessment.report_card.read',
+    nav: 'hidden',
+    component: lazy(() => import('@/domains/assessment/pages/shared/StudentExamResultPage')),
+    parentPath: '/assessment/results',
+  },
+  {
+    path: '/r/:code',
+    label: 'Verify report card',
+    permission: null,
+    nav: 'hidden',
+    component: lazy(() => import('@/domains/assessment/pages/shared/VerifyReportCardPage')),
+  },
+  // ---- End Domain 4 Part 4.4 ---------------------------------------------
+    
   // ---- Developer / preview routes ----------------------------------------
   {
     path: '/_smoke',

@@ -309,3 +309,251 @@ export interface SubmitResponse {
   submitted: boolean;
   submitted_at: string;
 }
+
+// Append:
+
+export interface ReviewQueueCell {
+  exam_id: string;
+  stream_id: string;
+  stream_name: string;
+  grade_id: string;
+  grade_name: string;
+  grade_sequence: number;
+  subject_id: string;
+  subject_name: string;
+  subject_code: string;
+  subject_color: string;
+  status: ExamSubjectStatus;
+  submitted_at: string | null;
+  submitted_by_name: string | null;
+  reviewed_at: string | null;
+  reviewed_by_name: string | null;
+  returned_at: string | null;
+  return_reason: string | null;
+  reviewer_profile_id: string | null;
+  total_students: number;
+  entered_count: number;
+  class_mean: number | null;
+}
+
+export interface ReviewRosterEntry {
+  student_id: string;
+  admission_number: string;
+  full_name: string;
+  photo_url: string | null;
+  total_marks: number | null;
+  percentage: number | null;
+  grade: string | null;
+  points: number | null;
+  subject_comment: string | null;
+  is_absent: boolean;
+  has_mark: boolean;
+  rank: number | null;
+  deviation: number | null;
+}
+
+export interface ReviewDetail {
+  exam: { id: string; name: string; status: ExamStatus };
+  stream: { id: string; name: string; grade_name: string };
+  subject: {
+    id: string;
+    name: string;
+    code: string;
+    color: string;
+    max_marks: number;
+    has_sections: boolean;
+  };
+  status: {
+    status: ExamSubjectStatus;
+    submitted_at: string | null;
+    submitted_by_name: string | null;
+    reviewed_at: string | null;
+    reviewed_by_name: string | null;
+    returned_at: string | null;
+    return_reason: string | null;
+  };
+  roster: ReviewRosterEntry[];
+  stats: {
+    total: number;
+    entered: number;
+    absent: number;
+    missing: number;
+    mean: number | null;
+    high: number | null;
+    low: number | null;
+    distribution: Record<string, number>;
+  };
+  review_history: Array<{
+    action: 'submitted' | 'approved' | 'returned' | 'waived';
+    actor_name: string | null;
+    reason: string | null;
+    created_at: string;
+  }>;
+}
+
+export interface ExamVersionSummary {
+  id: string;
+  version_number: number;
+  published_at: string;
+  published_by_name: string | null;
+  notes: string | null;
+  snapshot_count: number;
+  report_card_count: number;
+  is_current: boolean;
+}
+
+export interface VersionSnapshot {
+  version: {
+    id: string;
+    version_number: number;
+    published_at: string;
+    notes: string | null;
+  };
+  exam_id: string;
+  streams: Array<{
+    stream_id: string;
+    stream_name: string;
+    grade_name: string;
+    payload: Record<string, unknown>;
+  }>;
+}
+
+export interface PublishResult {
+  version_id: string;
+  version_number: number;
+  streams_snapshotted: number;
+  report_cards_created: number;
+}
+
+export interface ReopenResult {
+  previous_version_id: string | null;
+  marks_freed: number;
+}
+
+// Append: Final part, for student exam results and report cards
+
+export interface StudentExamSummary {
+  exam_id: string;
+  exam_name: string;
+  exam_type: ExamType;
+  term_name: string;
+  year_name: string;
+  version_id: string;
+  version_number: number;
+  published_at: string;
+  report_card_instance_id: string;
+  verification_code: string;
+  pdf_generated: boolean;
+  viewed_at: string | null;
+  summary: {
+    mean_grade: string | null;
+    total_marks: number | null;
+    total_points: number | null;
+    stream_position: number | null;
+    stream_size: number | null;
+    grade_position: number | null;
+    grade_size: number | null;
+    avg_pct: number | null;
+  } | null;
+}
+
+export interface StudentSubjectResult {
+  subject_id: string;
+  name: string;
+  code: string;
+  max_marks: number;
+  total_marks: number | null;
+  percentage: number | null;
+  grade: string | null;
+  points: number | null;
+  rank: number | null;
+  deviation: number | null;
+  comment: string | null;
+  teacher_name: string | null;
+  is_absent: boolean;
+}
+
+export interface StudentExamResult {
+  exam: {
+    id: string;
+    name: string;
+    exam_type: ExamType;
+    term_name: string;
+    year_name: string;
+    published_at: string;
+    version_number: number;
+  };
+  stream: {
+    stream_id: string;
+    stream_name: string;
+    grade_name: string;
+  };
+  student: {
+    student_id: string;
+    full_name: string;
+    admission_number: string;
+    photo_url: string | null;
+    total_marks: number | null;
+    total_points: number | null;
+    avg_pct: number | null;
+    mean_grade: string | null;
+    stream_position: number | null;
+    stream_size: number | null;
+    grade_position: number | null;
+    grade_size: number | null;
+    subjects: StudentSubjectResult[];
+    class_teacher_comment: string | null;
+    principal_comment: string | null;
+  };
+  class_stats: Record<string, { mean: number; count: number; high: number; low: number }>;
+  grade_distribution: Record<string, number>;
+  report_card: {
+    id: string;
+    verification_code: string;
+    verification_url: string;
+    pdf_generated: boolean;
+    pdf_storage_path: string | null;
+    pdf_size_bytes: number | null;
+    pdf_generated_at: string | null;
+  };
+}
+
+export interface MyChild {
+  student_id: string;
+  full_name: string;
+  admission_number: string;
+  photo_url: string | null;
+  grade_name: string | null;
+  stream_name: string | null;
+  status: string;
+}
+
+export interface VerifiedReportCard {
+  valid: boolean;
+  message?: string;
+  student_name?: string;
+  admission_number?: string;
+  grade_name?: string;
+  stream_name?: string;
+  exam_name?: string;
+  exam_type?: ExamType;
+  term_name?: string;
+  year_name?: string;
+  published_at?: string;
+  version_number?: number;
+  summary?: {
+    mean_grade: string | null;
+    total_marks: number | null;
+    stream_position: number | null;
+    stream_size: number | null;
+  } | null;
+}
+
+export interface ReportCardUrlResponse {
+  ready: boolean;
+  message?: string;
+  storage_path?: string;
+  bucket?: string;
+  size_bytes?: number;
+  generated_at?: string;
+}

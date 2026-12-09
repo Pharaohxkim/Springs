@@ -18,6 +18,15 @@ import type {
   StateTransitionResult,
 } from '../types';
 
+import type {
+  ExamVersionSummary,
+  PublishResult,
+  ReopenResult,
+  ReviewDetail,
+  ReviewQueueCell,
+  VersionSnapshot,
+} from '../types';
+
 // ---- Grade scales ----
 
 export function useGradeScales() {
@@ -270,7 +279,7 @@ export function useExamReadiness(examId: string | undefined, phase: 'close' | 'o
   });
 }
 
-// Append to hooks/index.ts:
+// Append to hooks/index.ts: FOR student exam results and report cards
 
 export {
   useEntryDashboard,
@@ -281,3 +290,127 @@ export {
   useOnlineStatus,
 } from './mark-entry';
 export type { SaveMarksInput } from './mark-entry';
+
+
+export function useReviewQueue(examId: string | undefined) {
+  return useQuery<ReviewQueueCell[]>({
+    queryKey: ['assessment', 'review-queue', examId],
+    queryFn: () => api.listReviewQueue(examId!),
+    enabled: !!examId,
+    staleTime: 15_000,
+  });
+}
+
+export function useReviewDetail(
+  examId: string | undefined,
+  streamId: string | undefined,
+  subjectId: string | undefined,
+) {
+  return useQuery<ReviewDetail>({
+    queryKey: ['assessment', 'review-detail', examId, streamId, subjectId],
+    queryFn: () => api.getReviewDetail(examId!, streamId!, subjectId!),
+    enabled: !!examId && !!streamId && !!subjectId,
+    staleTime: 15_000,
+  });
+}
+
+export function useApproveSubject() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (args: { examId: string; streamId: string; subjectId: string }) =>
+      api.approveSubject(args.examId, args.streamId, args.subjectId),
+    onSuccess: (_, vars) => {
+      qc.invalidateQueries({ queryKey: ['assessment', 'review-queue', vars.examId] });
+      qc.invalidateQueries({
+        queryKey: ['assessment', 'review-detail', vars.examId, vars.streamId, vars.subjectId],
+      });
+      qc.invalidateQueries({ queryKey: ['assessment', 'exam', vars.examId] });
+    },
+  });
+}
+
+export function useReturnSubject() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (args: { examId: string; streamId: string; subjectId: string; reason: string }) =>
+      api.returnSubject(args.examId, args.streamId, args.subjectId, args.reason),
+    onSuccess: (_, vars) => {
+      qc.invalidateQueries({ queryKey: ['assessment', 'review-queue', vars.examId] });
+      qc.invalidateQueries({
+        queryKey: ['assessment', 'review-detail', vars.examId, vars.streamId, vars.subjectId],
+      });
+    },
+  });
+}
+
+export function useWaiveSubject() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (args: { examId: string; streamId: string; subjectId: string; reason: string }) =>
+      api.waiveSubject(args.examId, args.streamId, args.subjectId, args.reason),
+    onSuccess: (_, vars) => {
+      qc.invalidateQueries({ queryKey: ['assessment', 'review-queue', vars.examId] });
+      qc.invalidateQueries({
+        queryKey: ['assessment', 'review-detail', vars.examId, vars.streamId, vars.subjectId],
+      });
+    },
+  });
+}
+
+export function useVersions(examId: string | undefined) {
+  return useQuery<ExamVersionSummary[]>({
+    queryKey: ['assessment', 'versions', examId],
+    queryFn: () => api.listVersions(examId!),
+    enabled: !!examId,
+    staleTime: 30_000,
+  });
+}
+
+export function useVersionSnapshot(versionId: string | undefined) {
+  return useQuery<VersionSnapshot>({
+    queryKey: ['assessment', 'version-snapshot', versionId],
+    queryFn: () => api.getVersionSnapshot(versionId!),
+    enabled: !!versionId,
+    staleTime: 60_000,
+  });
+}
+
+export function usePublishExam() {
+  const qc = useQueryClient();
+  return useMutation<PublishResult, Error, { examId: string; notes: string | null }>({
+    mutationFn: (args) => api.publishExam(args.examId, args.notes),
+    onSuccess: (_, vars) => {
+      qc.invalidateQueries({ queryKey: ['assessment', 'exam', vars.examId] });
+      qc.invalidateQueries({ queryKey: ['assessment', 'exams'] });
+      qc.invalidateQueries({ queryKey: ['assessment', 'current-exam'] });
+      qc.invalidateQueries({ queryKey: ['assessment', 'versions', vars.examId] });
+      qc.invalidateQueries({ queryKey: ['assessment', 'review-queue', vars.examId] });
+    },
+  });
+}
+
+export function useReopenExam() {
+  const qc = useQueryClient();
+  return useMutation<ReopenResult, Error, { examId: string; reason: string }>({
+    mutationFn: (args) => api.reopenExam(args.examId, args.reason),
+    onSuccess: (_, vars) => {
+      qc.invalidateQueries({ queryKey: ['assessment', 'exam', vars.examId] });
+      qc.invalidateQueries({ queryKey: ['assessment', 'exams'] });
+      qc.invalidateQueries({ queryKey: ['assessment', 'current-exam'] });
+      qc.invalidateQueries({ queryKey: ['assessment', 'versions', vars.examId] });
+      qc.invalidateQueries({ queryKey: ['assessment', 'entries'] });
+    },
+  });
+}
+
+// Append: Final part, for student exam results and report cards
+
+export {
+  useMyStudentId,
+  useMyChildren,
+  useStudentExams,
+  useStudentExamResults,
+  useReportCardUrl,
+  useSignedReportCardUrl,
+  useVerifyReportCard,
+} from './report-cards';

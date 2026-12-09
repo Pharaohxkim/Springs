@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{{ document.title }}</title>
+  <link rel="stylesheet" href="pdf.css">
+  <link rel="stylesheet" href="report_card.css">
+</head>
+<body class="report-card">
+  <div class="rc-page">
+
+    <!-- Header -->
+    <header class="rc-header">
+      <div class="rc-logo">
+        <div class="rc-crest">SS</div>
+      </div>
+      <div class="rc-school">
+        <h1 class="rc-school-name">{{ branding.school_name or 'Suzzie Springs Academy' }}</h1>
+        <p class="rc-school-line">{{ branding.address or '' }}</p>
+        <p class="rc-school-line">{{ branding.phone or '' }}{% if branding.email %} · {{ branding.email }}{% endif %}</p>
+      </div>
+      <div class="rc-logo-right"></div>
+    </header>
+
+    <!-- Banner -->
+    <div class="rc-banner">
+      ACADEMIC REPORT FORM — {{ data.exam_meta.exam_type|upper }} — ({{ data.exam_meta.name }})
+    </div>
+
+    <!-- Student + Summary -->
+    <section class="rc-student">
+      <div class="rc-photo">
+        {% if data.student.photo_url %}
+          <img src="{{ data.student.photo_url }}" alt="{{ data.student.full_name }}">
+        {% else %}
+          <div class="rc-photo-placeholder">{{ data.student.full_name[:2]|upper }}</div>
+        {% endif %}
+      </div>
+      <div class="rc-student-details">
+        <p><strong>NAME:</strong> {{ data.student.full_name }}</p>
+        <p><strong>ADM NO:</strong> {{ data.student.admission_number }}</p>
+        <p><strong>GRADE:</strong> {{ data.stream_meta.grade_name }}</p>
+        <p><strong>STREAM:</strong> {{ data.stream_meta.stream_name }}</p>
+      </div>
+      <div class="rc-summary-grid">
+        <div class="rc-stat">
+          <div class="rc-stat-label">Mean Grade</div>
+          <div class="rc-stat-value">{{ data.student.mean_grade or '—' }}</div>
+        </div>
+        <div class="rc-stat">
+          <div class="rc-stat-label">Total Marks</div>
+          <div class="rc-stat-value">{{ data.student.total_marks or '—' }}</div>
+        </div>
+        <div class="rc-stat">
+          <div class="rc-stat-label">Total Points</div>
+          <div class="rc-stat-value">{{ data.student.total_points or '—' }}</div>
+        </div>
+        <div class="rc-stat">
+          <div class="rc-stat-label">Stream Position</div>
+          <div class="rc-stat-value">{{ data.student.stream_position or '—' }}/{{ data.student.stream_size or '—' }}</div>
+        </div>
+        <div class="rc-stat">
+          <div class="rc-stat-label">Overall Position</div>
+          <div class="rc-stat-value">{{ data.student.grade_position or '—' }}/{{ data.student.grade_size or '—' }}</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Subjects table -->
+    <table class="rc-subjects">
+      <thead>
+        <tr>
+          <th class="rc-th-subject">SUBJECTS</th>
+          <th class="rc-th-marks">MARKS</th>
+          <th class="rc-th-dev">DEV.</th>
+          <th class="rc-th-grade">GRADE</th>
+          <th class="rc-th-rank">RANK</th>
+          <th class="rc-th-comment">COMMENT</th>
+          <th class="rc-th-teacher">TEACHER</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for subj in data.student.subjects %}
+        <tr>
+          <td class="rc-td-subject">{{ subj.name }}</td>
+          <td class="rc-td-marks">
+            {% if subj.is_absent %}—{% else %}{{ subj.total_marks or '—' }}{% endif %}
+          </td>
+          <td class="rc-td-dev {% if subj.deviation and subj.deviation > 0 %}rc-pos{% elif subj.deviation and subj.deviation < 0 %}rc-neg{% endif %}">
+            {% if subj.deviation is not none and subj.deviation != 0 %}
+              {% if subj.deviation > 0 %}+{% endif %}{{ subj.deviation }}
+            {% else %}—{% endif %}
+          </td>
+          <td class="rc-td-grade">{{ subj.grade or '—' }}</td>
+          <td class="rc-td-rank">{% if subj.rank %}{{ subj.rank }}{% else %}—{% endif %}</td>
+          <td class="rc-td-comment">{{ subj.comment or '' }}</td>
+          <td class="rc-td-teacher">{{ subj.teacher_name or '' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <!-- Remarks + dates -->
+    <section class="rc-footer-grid">
+      <div class="rc-remarks">
+        <h3 class="rc-section-title">Remarks</h3>
+        <div class="rc-remark">
+          <strong>Class Teacher</strong>
+          <p>{{ data.student.class_teacher_comment or '—' }}</p>
+        </div>
+        <div class="rc-remark">
+          <strong>Principal</strong>
+          <p>{{ data.student.principal_comment or '—' }}</p>
+        </div>
+        <div class="rc-signature-line">
+          <div class="rc-signature-blank"></div>
+          <span>Signature</span>
+        </div>
+      </div>
+
+      <div class="rc-side">
+        <div class="rc-dates">
+          <h3 class="rc-section-title">School Dates</h3>
+          <p><strong>Term:</strong> {{ data.exam_meta.name }}</p>
+        </div>
+
+        <div class="rc-verify">
+          <h3 class="rc-section-title">Verification</h3>
+          <p class="rc-verify-code">{{ data.verification_code }}</p>
+          <p class="rc-verify-url">{{ data.verification_url }}</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Motto strip -->
+    <div class="rc-motto">
+      {{ branding.motto or 'Independence · Discipline · Focus' }}
+    </div>
+
+  </div>
+</body>
+</html>

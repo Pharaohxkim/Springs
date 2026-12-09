@@ -14,6 +14,14 @@ import type {
   StateTransitionResult,
 } from '../types';
 
+import type {
+  ExamVersionSummary,
+  PublishResult,
+  ReopenResult,
+  ReviewDetail,
+  ReviewQueueCell,
+  VersionSnapshot,
+} from '../types';
 
 function unwrap<T>(res: { data: T | null; error: { message: string } | null }): T {
   if (res.error) throw new Error(res.error.message);
@@ -242,6 +250,108 @@ export async function evaluateExamReadiness(
       p_phase: phase,
     }),
   ) as ReadinessResult;
+}
+
+// ---- Review ----
+
+export async function listReviewQueue(examId: string): Promise<ReviewQueueCell[]> {
+  return unwrap(
+    await supabase.rpc('assessment_list_review_queue', { p_exam_id: examId }),
+  ) as ReviewQueueCell[];
+}
+
+export async function getReviewDetail(
+  examId: string,
+  streamId: string,
+  subjectId: string,
+): Promise<ReviewDetail> {
+  return unwrap(
+    await supabase.rpc('assessment_get_review_detail', {
+      p_exam_id: examId,
+      p_stream_id: streamId,
+      p_subject_id: subjectId,
+    }),
+  ) as ReviewDetail;
+}
+
+export async function approveSubject(
+  examId: string,
+  streamId: string,
+  subjectId: string,
+): Promise<void> {
+  unwrap(
+    await supabase.rpc('assessment_approve_subject', {
+      p_exam_id: examId,
+      p_stream_id: streamId,
+      p_subject_id: subjectId,
+    }),
+  );
+}
+
+export async function returnSubject(
+  examId: string,
+  streamId: string,
+  subjectId: string,
+  reason: string,
+): Promise<void> {
+  unwrap(
+    await supabase.rpc('assessment_return_subject', {
+      p_exam_id: examId,
+      p_stream_id: streamId,
+      p_subject_id: subjectId,
+      p_reason: reason,
+    }),
+  );
+}
+
+export async function waiveSubject(
+  examId: string,
+  streamId: string,
+  subjectId: string,
+  reason: string,
+): Promise<void> {
+  unwrap(
+    await supabase.rpc('assessment_waive_subject', {
+      p_exam_id: examId,
+      p_stream_id: streamId,
+      p_subject_id: subjectId,
+      p_reason: reason,
+    }),
+  );
+}
+
+// ---- Versions ----
+
+export async function listVersions(examId: string): Promise<ExamVersionSummary[]> {
+  return unwrap(
+    await supabase.rpc('assessment_list_versions', { p_exam_id: examId }),
+  ) as ExamVersionSummary[];
+}
+
+export async function getVersionSnapshot(versionId: string): Promise<VersionSnapshot> {
+  return unwrap(
+    await supabase.rpc('assessment_get_version_snapshot', { p_version_id: versionId }),
+  ) as VersionSnapshot;
+}
+
+// ---- Publish / Reopen ----
+
+export async function publishExam(examId: string, notes: string | null): Promise<PublishResult> {
+  return unwrap(
+    await supabase.rpc('assessment_publish_exam', {
+      p_exam_id: examId,
+      p_notes: notes,
+    }),
+  ) as PublishResult;
+}
+
+export async function reopenExam(examId: string, reason: string): Promise<ReopenResult> {
+  return unwrap(
+    await supabase.rpc('assessment_reopen_exam', {
+      p_exam_id: examId,
+      p_reason: reason,
+    }),
+  ) as ReopenResult;
 }
 
 // Export type re-export

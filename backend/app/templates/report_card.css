@@ -1,0 +1,317 @@
+@page {
+  size: A4;
+  margin: 12mm 12mm;
+}
+
+body.report-card {
+  font-family: 'PublicSans', 'Helvetica', sans-serif;
+  font-size: 10pt;
+  color: #2a2a2a;
+  line-height: 1.35;
+  background: white;
+  margin: 0;
+  padding: 0;
+}
+
+.rc-page {
+  position: relative;
+}
+
+/* Header */
+.rc-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 2pt solid #1f3a4d;
+  padding-bottom: 8pt;
+  margin-bottom: 10pt;
+}
+
+.rc-logo {
+  width: 60pt;
+  height: 60pt;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rc-logo-right {
+  width: 60pt;
+  height: 60pt;
+}
+
+.rc-crest {
+  width: 56pt;
+  height: 56pt;
+  border-radius: 50%;
+  border: 2pt solid #b08d57;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 22pt;
+  font-weight: 600;
+  color: #1f3a4d;
+}
+
+.rc-school {
+  flex: 1;
+  text-align: center;
+}
+
+.rc-school-name {
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 16pt;
+  font-weight: 600;
+  color: #1f3a4d;
+  margin: 0 0 2pt 0;
+  letter-spacing: 0.02em;
+}
+
+.rc-school-line {
+  font-size: 8.5pt;
+  color: #555;
+  margin: 0;
+}
+
+/* Banner */
+.rc-banner {
+  background: #1f3a4d;
+  color: #f5f1e8;
+  text-align: center;
+  padding: 5pt 8pt;
+  font-size: 9pt;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  margin-bottom: 10pt;
+  text-transform: uppercase;
+}
+
+/* Student section */
+.rc-student {
+  display: flex;
+  align-items: flex-start;
+  gap: 12pt;
+  margin-bottom: 12pt;
+  padding-bottom: 10pt;
+  border-bottom: 1pt solid #ddd;
+}
+
+.rc-photo {
+  width: 70pt;
+  height: 90pt;
+  background: #f0ebe0;
+  border: 1pt solid #ddd;
+  flex-shrink: 0;
+}
+
+.rc-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.rc-photo-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 24pt;
+  color: #999;
+}
+
+.rc-student-details {
+  flex: 1;
+  padding-top: 4pt;
+}
+
+.rc-student-details p {
+  margin: 2pt 0;
+  font-size: 9.5pt;
+}
+
+.rc-student-details strong {
+  color: #1f3a4d;
+  font-weight: 600;
+  display: inline-block;
+  min-width: 70pt;
+}
+
+.rc-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4pt;
+  min-width: 220pt;
+}
+
+.rc-stat {
+  background: #f5f1e8;
+  border: 1pt solid #ddd;
+  padding: 4pt 6pt;
+  text-align: center;
+}
+
+.rc-stat-label {
+  font-size: 7pt;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #666;
+  margin-bottom: 2pt;
+}
+
+.rc-stat-value {
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 12pt;
+  font-weight: 600;
+  color: #1f3a4d;
+}
+
+/* Subjects table */
+.rc-subjects {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 12pt;
+  font-size: 8.5pt;
+}
+
+.rc-subjects th {
+  background: #1f3a4d;
+  color: #f5f1e8;
+  font-size: 7pt;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  padding: 5pt 6pt;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.rc-subjects td {
+  padding: 5pt 6pt;
+  border-bottom: 1pt solid #e5e5e5;
+}
+
+.rc-subjects tbody tr:nth-child(even) {
+  background: #fafafa;
+}
+
+.rc-th-subject { width: 22%; }
+.rc-th-marks   { width: 10%; text-align: right !important; }
+.rc-th-dev     { width: 8%;  text-align: right !important; }
+.rc-th-grade   { width: 8%;  text-align: center !important; }
+.rc-th-rank    { width: 8%;  text-align: center !important; }
+.rc-th-comment { width: 26%; }
+.rc-th-teacher { width: 18%; }
+
+.rc-td-marks   { text-align: right; font-weight: 600; }
+.rc-td-dev     { text-align: right; }
+.rc-td-grade   { text-align: center; font-weight: 600; }
+.rc-td-rank    { text-align: center; }
+.rc-td-comment { font-size: 8pt; }
+.rc-td-teacher { font-size: 8pt; color: #666; }
+
+.rc-pos { color: #2d7d5c; }
+.rc-neg { color: #a93535; }
+
+/* Footer grid */
+.rc-footer-grid {
+  display: flex;
+  gap: 12pt;
+  margin-bottom: 8pt;
+}
+
+.rc-remarks {
+  flex: 2;
+}
+
+.rc-side {
+  flex: 1;
+}
+
+.rc-section-title {
+  font-size: 9pt;
+  font-weight: 600;
+  color: #1f3a4d;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin: 0 0 6pt 0;
+  border-bottom: 1pt solid #b08d57;
+  padding-bottom: 3pt;
+}
+
+.rc-remark {
+  margin-bottom: 8pt;
+}
+
+.rc-remark strong {
+  display: block;
+  font-size: 8pt;
+  color: #1f3a4d;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 2pt;
+}
+
+.rc-remark p {
+  margin: 0;
+  font-size: 9pt;
+  line-height: 1.4;
+  min-height: 14pt;
+}
+
+.rc-signature-line {
+  display: flex;
+  align-items: center;
+  gap: 8pt;
+  margin-top: 12pt;
+  font-size: 8pt;
+  color: #666;
+}
+
+.rc-signature-blank {
+  flex: 1;
+  border-bottom: 1pt solid #999;
+  height: 14pt;
+}
+
+.rc-dates p {
+  margin: 2pt 0;
+  font-size: 8.5pt;
+}
+
+.rc-verify {
+  margin-top: 10pt;
+}
+
+.rc-verify-code {
+  font-family: 'JetBrainsMono', monospace;
+  font-size: 12pt;
+  font-weight: 600;
+  color: #1f3a4d;
+  letter-spacing: 0.1em;
+  margin: 2pt 0;
+}
+
+.rc-verify-url {
+  font-size: 7pt;
+  color: #666;
+  word-break: break-all;
+  margin: 2pt 0;
+}
+
+/* Motto */
+.rc-motto {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 8pt;
+  color: #666;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  border-top: 1pt solid #ddd;
+  padding-top: 6pt;
+  margin-top: 12pt;
+}

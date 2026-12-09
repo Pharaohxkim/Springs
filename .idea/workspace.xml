@@ -4,7 +4,14 @@
     <option name="autoReloadType" value="NONE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="99a3649e-02c3-44ec-a2a8-bdff04253533" name="Changes" comment="" />
+    <list default="true" id="99a3649e-02c3-44ec-a2a8-bdff04253533" name="Changes" comment="">
+      <change beforePath="$PROJECT_DIR$/frontend/src/domains/assessment/api/index.ts" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/domains/assessment/api/index.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/domains/assessment/hooks/index.ts" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/domains/assessment/hooks/index.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/domains/assessment/index.ts" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/domains/assessment/index.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/domains/assessment/register.ts" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/domains/assessment/type.ts" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/domains/assessment/type.ts" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/src/foundation/routing/routes.ts" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/src/foundation/routing/routes.ts" afterDir="false" />
+    </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -13,9 +20,18 @@
   <component name="ClangdSettings">
     <option name="formatViaClangd" value="false" />
   </component>
-  <component name="ProjectColorInfo"><![CDATA[{
-  "associatedIndex": 2
+  <component name="Git.Settings">
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
+  </component>
+  <component name="GithubPullRequestsUISettings"><![CDATA[{
+  "selectedUrlAndAccountId": {
+    "url": "https://github.com/Pharaohxkim/Springs.git",
+    "accountId": "1c0d808a-28c3-4151-a813-4c063bc88def"
+  }
 }]]></component>
+  <component name="ProjectColorInfo">{
+  &quot;associatedIndex&quot;: 2
+}</component>
   <component name="ProjectId" id="3LkvgktzR64Z0XtXtHJ2RCCyiEJ" />
   <component name="ProjectViewState">
     <option name="hideEmptyMiddlePackages" value="true" />
@@ -24,12 +40,17 @@
   <component name="PropertiesComponent"><![CDATA[{
   "keyToString": {
     "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
     "RunOnceActivity.cidr.known.project.marker": "true",
+    "RunOnceActivity.git.unshallow": "true",
     "RunOnceActivity.readMode.enableVisualFormatting": "true",
     "cf.first.check.clang-format": "false",
     "cidr.known.project.marker": "true",
+    "dart.analysis.tool.window.visible": "false",
+    "git-widget-placeholder": "master",
     "kotlin-language-version-configured": "true",
-    "settings.editor.selected.configurable": "AndroidSdkUpdater"
+    "settings.editor.selected.configurable": "AndroidSdkUpdater",
+    "show.migrate.to.gradle.popup": "false"
   }
 }]]></component>
   <component name="TaskManager">
