@@ -44,7 +44,7 @@ export function register(): void {
     component: TeachingSettingsSection,
   });
 
-  // Home primary sections
+  // Home primary sections 
   registerHomePrimarySection({
     id: 'teaching.admin-overview',
     scope: 'admin',

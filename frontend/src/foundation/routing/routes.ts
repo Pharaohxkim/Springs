@@ -341,6 +341,7 @@ export const ROUTES: RouteMeta[] = [
   },
 
     // ---- Domain 3 — Teaching (Part 3.1: Subjects) --------------------------
+
   {
     path: '/teaching/subjects',
     label: 'Subjects',
@@ -365,9 +366,12 @@ export const ROUTES: RouteMeta[] = [
     parentPath: '/teaching/subjects',
     resolveCrumb: (params) => params.id ? `Subject ${params.id.slice(0, 8)}` : 'Subject',
   },
+  
   // ---- End Domain 3 Part 3.1 --------------------------------------------
 
+  
   // ---- Domain 3 — Teaching (Part 3.2: Allocations) -----------------------
+
   {
     path: '/teaching/allocations',
     label: 'Allocations',
@@ -608,6 +612,7 @@ export const ROUTES: RouteMeta[] = [
   // ---- End Domain 4 Part 4.4 ---------------------------------------------
     
   // ---- Developer / preview routes ----------------------------------------
+  // ---- make sure to delete this snippet on prouction  --------------------
   {
     path: '/_smoke',
     label: 'Smoke (dev)',
