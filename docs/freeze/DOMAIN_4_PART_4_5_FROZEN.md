@@ -133,3 +133,13 @@ enhancements.
 
 ## Revision history
 - v1.0.0 — 2026-12-02 — Part 4.5 initial freeze. Domain 4 complete.
+
+## Revision history
+- v1.0.0 — 2026-12-02 — Domain 4 complete.
+- v1.1.0 — 2026-12-13 — Attendance block in report cards. Migration 0036
+  adds `assessment_fetch_attendance_for_publish` and recreates
+  `assessment_publish_exam` to embed per-student attendance summary in
+  snapshot payloads. Report card template updated to render attendance
+  when present. Resolves **D-05** in coordination with Domain 5 Part 5.3.
+  No changes to any RPC signatures visible to the frontend, no schema
+  changes to existing tables.

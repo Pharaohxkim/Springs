@@ -5,11 +5,11 @@
   <title>{{ document.title }}</title>
   <link rel="stylesheet" href="pdf.css">
   <link rel="stylesheet" href="report_card.css">
+  <link rel="stylesheet" href="report_card_attendance.css">
 </head>
 <body class="report-card">
   <div class="rc-page">
 
-    <!-- Header -->
     <header class="rc-header">
       <div class="rc-logo">
         <div class="rc-crest">SS</div>
@@ -22,12 +22,10 @@
       <div class="rc-logo-right"></div>
     </header>
 
-    <!-- Banner -->
     <div class="rc-banner">
       ACADEMIC REPORT FORM — {{ data.exam_meta.exam_type|upper }} — ({{ data.exam_meta.name }})
     </div>
 
-    <!-- Student + Summary -->
     <section class="rc-student">
       <div class="rc-photo">
         {% if data.student.photo_url %}
@@ -66,7 +64,6 @@
       </div>
     </section>
 
-    <!-- Subjects table -->
     <table class="rc-subjects">
       <thead>
         <tr>
@@ -100,7 +97,38 @@
       </tbody>
     </table>
 
-    <!-- Remarks + dates -->
+    {% if data.student.attendance_summary and data.student.attendance_summary.total_days and data.student.attendance_summary.total_days > 0 %}
+    <section class="rc-attendance">
+      <h3 class="rc-section-title">Attendance — {{ data.student.attendance_summary.term_name if data.student.attendance_summary.term_name else 'Current Term' }}</h3>
+      <div class="rc-attendance-grid">
+        <div class="rc-att-item">
+          <span class="rc-att-label">Present</span>
+          <span class="rc-att-value">{{ data.student.attendance_summary.present_days }}</span>
+        </div>
+        <div class="rc-att-item">
+          <span class="rc-att-label">Absent</span>
+          <span class="rc-att-value">{{ data.student.attendance_summary.absent_days }}</span>
+        </div>
+        <div class="rc-att-item">
+          <span class="rc-att-label">Late</span>
+          <span class="rc-att-value">{{ data.student.attendance_summary.late_days }}</span>
+        </div>
+        <div class="rc-att-item">
+          <span class="rc-att-label">Days</span>
+          <span class="rc-att-value">{{ data.student.attendance_summary.total_days }}</span>
+        </div>
+        <div class="rc-att-item rc-att-pct">
+          <span class="rc-att-label">Percentage</span>
+          <span class="rc-att-value">
+            {% if data.student.attendance_summary.percentage is not none %}
+              {{ '%.1f' % data.student.attendance_summary.percentage }}%
+            {% else %}—{% endif %}
+          </span>
+        </div>
+      </div>
+    </section>
+    {% endif %}
+
     <section class="rc-footer-grid">
       <div class="rc-remarks">
         <h3 class="rc-section-title">Remarks</h3>
@@ -132,7 +160,6 @@
       </div>
     </section>
 
-    <!-- Motto strip -->
     <div class="rc-motto">
       {{ branding.motto or 'Independence · Discipline · Focus' }}
     </div>

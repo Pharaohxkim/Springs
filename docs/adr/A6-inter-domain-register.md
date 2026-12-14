@@ -129,6 +129,13 @@ where the dependency closes.
 | D-66 | `default_grade_scale_id` read by report card generator | 4 internal | Domain 4 Part 4.5 freeze |
 | D-67 | Readiness evaluator extension (`assessment_register_exam_check`) | 5/8/10 → 4 | **Resolved at Domain 4 Part 4.2 freeze** |
 | D-64 | Exam "exam week" indicator surface for Domain 5 | 5 → 4 | **Resolved at Domain 4 Part 4.2 freeze** |
+| D-71 | `attendance_events` pg_notify channel | 8/10 → 5 | **Resolved at Domain 5 Part 5.1 freeze** |
+| D-74 | Per-exam invigilator attendance deferred to v5.x | 5 internal | **Resolved at Domain 5 Part 5.1 freeze** (supersedes D-08 v1.0 intent) |
+| D-04 | `is_exam_period()` in Domain 5 reads `exams` | 5 → 4 | **Resolved at Domain 5 Part 5.1 freeze** — `attendance_is_exam_week(date)` helper |
+| D-05 | Report-card attendance summary read | 4 ← 5 | **Resolved at Domain 5 Part 5.3 freeze** — `attendance_get_student_summary` embedded in snapshot via Domain 4 v1.1 patch |
+| D-75 | Report card attendance block (template) | 4 internal | **Resolved at Domain 5 Part 5.3 freeze** |
+| D-26 | `attendance_snapshots.payload` read by Domain 10 | 10 → 5 | **Resolved at Domain 5 Part 5.4 freeze** |
+| D-76 | `attendance.snapshot_published` event on `attendance_events` | 10 → 5 | **Resolved at Domain 5 Part 5.4 freeze** |
 
 ## Test fixture entries (T-series)
 

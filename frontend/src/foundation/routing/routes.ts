@@ -611,6 +611,52 @@ export const ROUTES: RouteMeta[] = [
   },
   // ---- End Domain 4 Part 4.4 ---------------------------------------------
     
+  // ---- Domain 5 — Attendance & Registers (Part 5.1) ----------------------
+  {
+    path: '/attendance',
+    label: 'Attendance',
+    permission: 'attendance.register.read',
+    nav: 'side',
+    component: lazy(() => import('@/domains/attendance/pages/AttendanceDashboardPage')),
+  },
+  {
+    path: '/attendance/register/:streamId/:date',
+    label: 'Register',
+    permission: 'attendance.register.read',
+    nav: 'hidden',
+    component: lazy(() => import('@/domains/attendance/pages/RegisterDetailPage')),
+    parentPath: '/attendance',
+  },
+  // ---- End Domain 5 Part 5.1 --------------------------------------------
+  // ---- Domain 5 — Attendance & Registers (Part 5.2) ----------------------
+  {
+    path: '/attendance/students/:studentId',
+    label: 'Student attendance',
+    permission: 'attendance.aggregate.read',
+    nav: 'hidden',
+    component: lazy(() => import('@/domains/attendance/pages/StudentAttendancePage')),
+    parentPath: '/attendance',
+  },
+  {
+    path: '/attendance/children',
+    label: 'Children attendance',
+    permission: 'attendance.aggregate.read',
+    nav: 'hidden',
+    component: lazy(() => import('@/domains/attendance/pages/GuardianChildrenAttendancePage')),
+    parentPath: '/attendance',
+  },
+  // ---- End Domain 5 Part 5.2 --------------------------------------------
+  
+  // ---- Domain 5 — Attendance & Registers (Part 5.3) ----------------------
+  {
+    path: '/attendance/snapshots/:termId',
+    label: 'Snapshots',
+    permission: 'attendance.snapshot.read',
+    nav: 'hidden',
+    component: lazy(() => import('@/domains/attendance/pages/SnapshotListPage')),
+    parentPath: '/attendance',
+  },
+  // ---- End Domain 5 Part 5.3 ---------------------------------------------  
   // ---- Developer / preview routes ----------------------------------------
   // ---- make sure to delete this snippet on prouction  --------------------
   {

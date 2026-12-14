@@ -1,0 +1,38 @@
+.rc-attendance {
+  margin-bottom: 12pt;
+}
+
+.rc-attendance-grid {
+  display: flex;
+  gap: 6pt;
+}
+
+.rc-att-item {
+  flex: 1;
+  background: #f5f1e8;
+  border: 1pt solid #ddd;
+  padding: 4pt 6pt;
+  text-align: center;
+}
+
+.rc-att-pct {
+  background: #e8ede4;
+  border-color: #b08d57;
+}
+
+.rc-att-label {
+  display: block;
+  font-size: 7pt;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #666;
+  margin-bottom: 2pt;
+}
+
+.rc-att-value {
+  display: block;
+  font-family: 'Fraunces', Georgia, serif;
+  font-size: 11pt;
+  font-weight: 600;
+  color: #1f3a4d;
+}
